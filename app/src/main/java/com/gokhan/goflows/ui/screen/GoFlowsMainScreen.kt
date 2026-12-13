@@ -7668,7 +7668,8 @@ private fun CompactCardContent(title: String, value: String, subtitle: String, v
     ) {
         Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, color = valueColor, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, maxLines = 1)
-        Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Uzun dillerde (Almanca, Japonca) alt yazı iki satıra sığsın diye satır aralığı sıkı tutulur.
+        Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
