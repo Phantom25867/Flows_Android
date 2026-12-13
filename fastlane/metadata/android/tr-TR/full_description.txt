@@ -1,0 +1,29 @@
+GoFlows, paranın nereye gittiğini ve gönül rahatlığıyla ne kadar harcayabileceğini kolayca görmeni sağlar.
+
+★ SANİYELER İÇİNDE HARCAMA EKLE
+• Fişi tara: toplam, KDV ve mağaza adı otomatik okunur
+• Söyle: "150 TL market" doğru kategoride harcamaya dönüşür
+• Ya da akıllı kategori ve alt kategorilerle elle gir
+
+★ SANA UYAN BÜTÇE
+• Kategori bazında aylık limitler, %80 ve %100'de uyarı
+• Günlük, haftalık ve aylık güvenli harcama önerisi
+• Bütçe döneminin başlayacağı günü seç (ör. maaş günü)
+
+★ ÖDEMELERİ KAÇIRMA
+• Tekrarlayan gelir ve faturalar
+• Yaklaşan ödemeler kartı ve vadeden önce hatırlatma
+
+★ BİRİKİM VE RAPORLAR
+• Birikim hedefi ve kumbara
+• Kategori dağılımı, ödeme yöntemleri ve 6 aylık trend
+
+★ ÇOKLU PARA BİRİMİ
+• Her işlemi kendi para biriminde kaydet
+• Toplamlar günlük kurla ana para birimine çevrilir
+
+★ VERİN SENİN KONTROLÜNDE
+• Bakiyeleri tek dokunuşla gizle
+• CSV (Excel) olarak dışa aktar, JSON ile yedekle ve geri yükle
+
+English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 ve 한국어 dillerinde.

@@ -1,0 +1,29 @@
+GoFlows ti mostra in modo semplice dove vanno i tuoi soldi e quanto puoi spendere in tranquillità.
+
+★ AGGIUNGI UNA SPESA IN POCHI SECONDI
+• Scansiona lo scontrino: totale, IVA e negozio vengono letti automaticamente
+• Dillo a voce: "12 euro caffè" diventa una spesa nella categoria giusta
+• Oppure inseriscila a mano con categorie e sottocategorie intelligenti
+
+★ UN BUDGET SU MISURA
+• Limiti mensili per categoria con avvisi all'80% e al 100%
+• Consiglio di spesa giornaliero, settimanale e mensile
+• Scegli il giorno di inizio del periodo (es. il giorno dello stipendio)
+
+★ NON PERDERE NESSUN PAGAMENTO
+• Entrate e bollette ricorrenti
+• Scheda dei pagamenti in arrivo e promemoria prima della scadenza
+
+★ RISPARMI E REPORT
+• Obiettivo di risparmio e salvadanaio
+• Ripartizione per categoria e metodo di pagamento, andamento a 6 mesi
+
+★ PIÙ VALUTE
+• Registra ogni transazione nella sua valuta
+• I totali vengono convertiti nella valuta principale al cambio del giorno
+
+★ I TUOI DATI SOTTO CONTROLLO
+• Nascondi i saldi con un tocco
+• Esporta in CSV (Excel), backup e ripristino in JSON
+
+Disponibile in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 e 한국어.

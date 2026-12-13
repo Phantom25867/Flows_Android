@@ -1,0 +1,29 @@
+GoFlows te muestra de forma sencilla en qué se va tu dinero y cuánto puedes gastar con tranquilidad.
+
+★ AÑADE GASTOS EN SEGUNDOS
+• Escanea un ticket: el total, el IVA y la tienda se leen automáticamente
+• Dilo en voz alta: «12 euros café» se convierte en un gasto en la categoría correcta
+• O introdúcelo a mano con categorías y subcategorías inteligentes
+
+★ UN PRESUPUESTO A TU MEDIDA
+• Límites mensuales por categoría con avisos al 80 % y al 100 %
+• Sugerencia de gasto diaria, semanal y mensual
+• Elige el día en que empieza tu periodo (p. ej., el día de cobro)
+
+★ NO OLVIDES NINGÚN PAGO
+• Ingresos y facturas recurrentes
+• Tarjeta de próximos pagos y recordatorios antes del vencimiento
+
+★ AHORRO E INFORMES
+• Meta de ahorro y hucha
+• Distribución por categoría y método de pago, tendencia de 6 meses
+
+★ VARIAS MONEDAS
+• Registra cada movimiento en su propia moneda
+• Los totales se convierten a tu moneda principal al tipo del día
+
+★ TUS DATOS, BAJO TU CONTROL
+• Oculta los saldos con un toque
+• Exporta a CSV (Excel) y haz copias de seguridad en JSON
+
+Disponible en English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 y 한국어.

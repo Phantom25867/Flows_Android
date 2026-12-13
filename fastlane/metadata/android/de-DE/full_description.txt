@@ -1,0 +1,29 @@
+Mit GoFlows siehst du auf einen Blick, wohin dein Geld fließt und wie viel du sicher ausgeben kannst.
+
+★ AUSGABEN IN SEKUNDEN ERFASSEN
+• Beleg scannen: Summe, MwSt. und Geschäft werden automatisch erkannt
+• Einfach sagen: „12 Euro Kaffee“ wird zur Ausgabe in der richtigen Kategorie
+• Oder manuell mit smarten Kategorien und Unterkategorien
+
+★ BUDGETS, DIE ZU DIR PASSEN
+• Monatslimits pro Kategorie mit Hinweis bei 80 % und 100 %
+• Tägliche, wöchentliche und monatliche Ausgabenempfehlung
+• Wähle den Starttag deines Budgetzeitraums (z. B. Zahltag)
+
+★ KEINE ZAHLUNG VERPASSEN
+• Wiederkehrende Einnahmen und Rechnungen
+• Karte für anstehende Zahlungen und Erinnerungen vor Fälligkeit
+
+★ SPAREN UND BERICHTE
+• Sparziel und Sparschwein
+• Verteilung nach Kategorie und Zahlungsart, 6-Monats-Trend
+
+★ MEHRERE WÄHRUNGEN
+• Jede Buchung in ihrer eigenen Währung erfassen
+• Summen werden zum Tageskurs in deine Hauptwährung umgerechnet
+
+★ DEINE DATEN, DEINE KONTROLLE
+• Salden mit einem Tipp verbergen
+• Export als CSV (Excel), Sicherung und Wiederherstellung als JSON
+
+Verfügbar auf English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 und 한국어.

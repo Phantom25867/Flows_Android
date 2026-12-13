@@ -1,0 +1,29 @@
+GoFlows makes it easy to see where your money goes and what you can safely spend.
+
+★ ADD EXPENSES IN SECONDS
+• Scan a receipt: the total, tax and store name are read automatically
+• Say it: "12 coffee" becomes an expense in the right category
+• Or enter it manually with smart categories and subcategories
+
+★ BUDGETS THAT WORK FOR YOU
+• Monthly limits per category with alerts at 80% and 100%
+• A daily, weekly and monthly safe-to-spend guide
+• Choose the day your budget period starts (e.g. payday)
+
+★ NEVER MISS A PAYMENT
+• Recurring income and bills
+• Upcoming payments card and reminders before the due date
+
+★ SAVINGS AND REPORTS
+• Savings goal and piggy bank
+• Category breakdown, payment methods and a 6-month trend
+
+★ MULTIPLE CURRENCIES
+• Record each transaction in its own currency
+• Totals are converted to your main currency at daily exchange rates
+
+★ YOUR DATA, YOUR CONTROL
+• Hide balances with one tap
+• Export to CSV (Excel) and back up / restore as JSON
+
+Available in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 and 한국어.

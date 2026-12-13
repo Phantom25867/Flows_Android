@@ -1,0 +1,29 @@
+GoFlows pokazuje w prosty sposób, na co idą Twoje pieniądze i ile możesz bezpiecznie wydać.
+
+★ DODAWAJ WYDATKI W KILKA SEKUND
+• Zeskanuj paragon: suma, PTU i nazwa sklepu są odczytywane automatycznie
+• Powiedz: „50 zł zakupy” i wydatek trafi do właściwej kategorii
+• Albo wpisz ręcznie, korzystając z inteligentnych kategorii i podkategorii
+
+★ BUDŻET DOPASOWANY DO CIEBIE
+• Miesięczne limity dla kategorii z alertami przy 80% i 100%
+• Sugerowany wydatek dzienny, tygodniowy i miesięczny
+• Wybierz dzień rozpoczęcia okresu budżetowego (np. dzień wypłaty)
+
+★ NIE PRZEGAP ŻADNEJ PŁATNOŚCI
+• Cykliczne przychody i rachunki
+• Karta nadchodzących płatności i przypomnienia przed terminem
+
+★ OSZCZĘDNOŚCI I RAPORTY
+• Cel oszczędnościowy i skarbonka
+• Podział na kategorie i metody płatności, trend z 6 miesięcy
+
+★ WIELE WALUT
+• Zapisuj każdą transakcję w jej walucie
+• Sumy są przeliczane na walutę główną po kursie dziennym
+
+★ TWOJE DANE POD KONTROLĄ
+• Ukryj salda jednym dotknięciem
+• Eksport do CSV (Excel), kopia zapasowa i przywracanie w JSON
+
+Dostępne w językach: English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 i 한국어.

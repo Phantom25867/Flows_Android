@@ -1,0 +1,29 @@
+O GoFlows mostra de forma simples para onde vai o seu dinheiro e quanto você pode gastar com tranquilidade.
+
+★ REGISTRE GASTOS EM SEGUNDOS
+• Escaneie a nota: total, impostos e nome da loja são lidos automaticamente
+• Fale: "30 reais mercado" vira uma despesa na categoria certa
+• Ou digite com categorias e subcategorias inteligentes
+
+★ UM ORÇAMENTO DO SEU JEITO
+• Limites mensais por categoria com alertas em 80% e 100%
+• Sugestão de gasto diária, semanal e mensal
+• Escolha o dia em que seu período começa (ex.: dia do pagamento)
+
+★ NÃO PERCA NENHUM PAGAMENTO
+• Receitas e contas recorrentes
+• Cartão de próximos pagamentos e lembretes antes do vencimento
+
+★ ECONOMIA E RELATÓRIOS
+• Meta de economia e cofrinho
+• Distribuição por categoria e forma de pagamento, tendência de 6 meses
+
+★ VÁRIAS MOEDAS
+• Registre cada transação na própria moeda
+• Os totais são convertidos para a moeda principal pela cotação do dia
+
+★ SEUS DADOS SOB SEU CONTROLE
+• Oculte os saldos com um toque
+• Exporte em CSV (Excel) e faça backup e restauração em JSON
+
+Disponível em English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 e 한국어.

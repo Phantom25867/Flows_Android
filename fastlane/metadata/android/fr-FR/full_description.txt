@@ -1,0 +1,29 @@
+GoFlows vous montre simplement où va votre argent et combien vous pouvez dépenser sans risque.
+
+★ AJOUTEZ UNE DÉPENSE EN QUELQUES SECONDES
+• Scannez un ticket : total, TVA et nom du magasin sont lus automatiquement
+• Dites-le : « 12 euros café » devient une dépense dans la bonne catégorie
+• Ou saisissez-la à la main avec des catégories et sous-catégories intelligentes
+
+★ UN BUDGET QUI VOUS RESSEMBLE
+• Limites mensuelles par catégorie, alertes à 80 % et 100 %
+• Conseil de dépense quotidien, hebdomadaire et mensuel
+• Choisissez le jour de début de votre période (ex. jour de paie)
+
+★ NE RATEZ AUCUN PAIEMENT
+• Revenus et factures récurrents
+• Carte des paiements à venir et rappels avant l'échéance
+
+★ ÉPARGNE ET RAPPORTS
+• Objectif d'épargne et tirelire
+• Répartition par catégorie et moyen de paiement, tendance sur 6 mois
+
+★ PLUSIEURS DEVISES
+• Chaque opération dans sa propre devise
+• Totaux convertis dans votre devise principale au taux du jour
+
+★ VOS DONNÉES SOUS CONTRÔLE
+• Masquez les soldes d'une touche
+• Export CSV (Excel), sauvegarde et restauration en JSON
+
+Disponible en English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 et 한국어.
