@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
 @Database(
     entities = [CategoryEntity::class, SubCategoryEntity::class, TransactionEntity::class],
     version = 1,
-    exportSchema = false
+    exportSchema = true
 )
 @TypeConverters(Converters::class)
 abstract class GoFlowsDatabase : RoomDatabase() {
