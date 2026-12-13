@@ -2,6 +2,7 @@ package com.gokhan.goflows.ui.screen
 
 import android.app.Activity
 import android.app.Application
+import com.gokhan.goflows.data.cloud.CloudModels
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -131,7 +132,9 @@ import com.gokhan.goflows.data.model.TransactionType
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gokhan.goflows.data.viewmodel.TransactionViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -564,6 +567,9 @@ data class TransactionItem(
 
 /** Kayıt bazlı para birimi geçişi yapıldı mı? (kullanıcı tercihlerinde tutulur) */
 private const val KEY_CURRENCY_PER_TRANSACTION = "currency_per_transaction_v1"
+/** Bu cihazın yerel verisi buluta ilk kez yüklendi mi (kullanıcıya özel prefs'te). */
+private const val KEY_CLOUD_UPLOADED = "cloud_uploaded_v1"
+private const val CLOUD_PUSH_DEBOUNCE_MS = 800L
 private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
 private const val KEY_NOTIFIED_BUDGET_ALERTS = "notified_budget_alerts"
 
@@ -1470,6 +1476,167 @@ fun GoFlowsMainScreen(
     }
     LaunchedEffect(savingsCurrent) {
         prefs.edit { putString("savings_current", savingsCurrent.toString()) }
+    }
+
+    // ---- Bulut eşitlemesi (telefon ↔ web, Firestore) ----
+    // Firestore asıl kaynaktır; buradaki liste ve tercihler onun yerel kopyasıdır.
+    // "cloudKnown*" değerleri buluttan son görülen durumu tutar: yerel değişiklik yalnızca bundan
+    // farklıysa yazılır, böylece buluttan gelen değişiklik geri yazılmaz.
+    val cloud = transactionViewModel.cloud
+    val cloudScope = rememberCoroutineScope()
+    var cloudListening by remember { mutableStateOf(false) }
+    var transactionsFromCloud by remember { mutableStateOf(false) }
+    var budgetFromCloud by remember { mutableStateOf(false) }
+    var contributionsFromCloud by remember { mutableStateOf(false) }
+    var settingsFromCloud by remember { mutableStateOf(false) }
+    val cloudKnownTransactions = remember { mutableMapOf<String, TransactionEntity>() }
+    val cloudKnownContributions = remember { mutableMapOf<String, CloudModels.Contribution>() }
+    var cloudKnownBudget by remember { mutableStateOf<CloudModels.Budget?>(null) }
+    var cloudKnownSettings by remember { mutableStateOf<CloudModels.SharedSettings?>(null) }
+
+    fun localBudget() = CloudModels.Budget(
+        categoryLimits = categoryLimits.toMap().mapKeys { it.key.id },
+        savingsTarget = savingsTarget,
+        savingsCurrent = savingsCurrent
+    )
+    fun localContributions() = savingsContributions.map { CloudModels.Contribution(it.id, it.amount, it.timestampMillis) }
+    fun localSharedSettings(state: SettingsUiState) = CloudModels.SharedSettings(
+        mainCurrency = AppCurrency.fromSetting(currency).code,
+        country = AppCountry.fromName(country).localeTag,
+        budgetStartDay = state.budgetStartDay,
+        storyHorizonDays = state.storyHorizonDays,
+        budgetAlertsEnabled = state.budgetAlertsEnabled,
+        paymentRemindersEnabled = state.paymentRemindersEnabled
+    )
+
+    // İlk eşitleme: bu cihazdaki veriler buluta bir kez yüklenir (kimlikler aynı olduğundan
+    // tekrar yüklense de çoğalmaz). Yazımlar beklenmez; çevrimdışıysa bağlantı gelince gider.
+    LaunchedEffect(roomInitialized) {
+        if (!roomInitialized || cloudListening) return@LaunchedEffect
+        if (!prefs.getBoolean(KEY_CLOUD_UPLOADED, false)) {
+            cloud.pushTransactionChanges(transactions.map { it.toRoomEntity() }, emptyList())
+            transactionViewModel.uploadLocalCategories()
+            val budget = localBudget()
+            if (budget.categoryLimits.isNotEmpty() || budget.savingsTarget > 0.0 || budget.savingsCurrent > 0.0) {
+                cloud.pushBudget(budget)
+            }
+            cloud.pushContributionChanges(localContributions(), emptyList())
+            cloud.pushSettings(localSharedSettings(settingsPrefs.settings.first()))
+            cloud.markMigrated()
+            prefs.edit { putBoolean(KEY_CLOUD_UPLOADED, true) }
+        }
+        transactionViewModel.startCategorySync()
+        cloudListening = true
+    }
+
+    DisposableEffect(cloudListening) {
+        if (!cloudListening) return@DisposableEffect onDispose { }
+        val registrations = listOf(
+            cloud.listenTransactions { docs ->
+                val localById = transactions.associateBy { it.id }
+                // Gelen kayıt uygulamanın kendi biçimine getirilir (gidiş-dönüş aynı kalsın diye).
+                val remote = docs.mapNotNull { (id, data) ->
+                    CloudModels.transactionFromMap(id, data, localById[id]?.receiptUri)
+                }.map { it.toUiItem() }.sortedByDescending { it.timestampMillis }
+                val remoteEntities = remote.map { it.toRoomEntity() }
+                cloudKnownTransactions.clear()
+                remoteEntities.forEach { cloudKnownTransactions[it.id] = it }
+                val localEntities = transactions.map { it.toRoomEntity() }
+                if (localEntities.toSet() != remoteEntities.toSet()) {
+                    transactions.clear()
+                    transactions.addAll(remote)
+                }
+                transactionsFromCloud = true
+            },
+            cloud.listenBudget { remote ->
+                if (remote != null) {
+                    cloudKnownBudget = remote
+                    val limits = remote.categoryLimits.mapNotNull { (id, amount) ->
+                        TransactionCategory.fromId(id)?.takeIf { it.canHaveLimit }?.let { it to amount }
+                    }.toMap()
+                    if (categoryLimits.toMap() != limits) {
+                        categoryLimits.clear()
+                        categoryLimits.putAll(limits)
+                    }
+                    savingsTarget = remote.savingsTarget
+                    savingsCurrent = remote.savingsCurrent
+                }
+                budgetFromCloud = true
+            },
+            cloud.listenContributions { remote ->
+                cloudKnownContributions.clear()
+                remote.forEach { cloudKnownContributions[it.id] = it }
+                if (localContributions().toSet() != remote.toSet()) {
+                    savingsContributions.clear()
+                    savingsContributions.addAll(
+                        remote.sortedBy { it.timestampMillis }
+                            .map { SavingsContribution(id = it.id, amount = it.amount, timestampMillis = it.timestampMillis) }
+                    )
+                }
+                contributionsFromCloud = true
+            },
+            cloud.listenSettings { raw ->
+                if (raw != null) {
+                    cloudScope.launch {
+                        val local = localSharedSettings(settingsPrefs.settings.first())
+                        val remote = CloudModels.settingsFromMap(raw, local)
+                        cloudKnownSettings = remote
+                        AppCurrency.fromCode(remote.mainCurrency)?.let { currency = it.displayLabel }
+                        AppCountry.entries.firstOrNull { it.localeTag == remote.country }?.let { country = it.storageName }
+                        if (local.budgetStartDay != remote.budgetStartDay) settingsPrefs.setBudgetStartDay(remote.budgetStartDay)
+                        if (local.storyHorizonDays != remote.storyHorizonDays) settingsPrefs.setStoryHorizonDays(remote.storyHorizonDays)
+                        if (local.budgetAlertsEnabled != remote.budgetAlertsEnabled) settingsPrefs.setBudgetAlertsEnabled(remote.budgetAlertsEnabled)
+                        if (local.paymentRemindersEnabled != remote.paymentRemindersEnabled) settingsPrefs.setPaymentRemindersEnabled(remote.paymentRemindersEnabled)
+                        settingsFromCloud = true
+                    }
+                } else {
+                    settingsFromCloud = true
+                }
+            }
+        )
+        onDispose { registrations.forEach { it.remove() } }
+    }
+
+    // Yerel değişiklikleri buluta yaz. İşlemler hemen; diğerleri kısa bir beklemeyle
+    // (buluttan gelen değer yerel duruma yansırken araya geri yazım girmesin diye).
+    LaunchedEffect(transactionsFromCloud, transactions.toList()) {
+        if (!transactionsFromCloud) return@LaunchedEffect
+        val (upserts, deletes) = CloudModels.diff(transactions.map { it.toRoomEntity() }, cloudKnownTransactions)
+        if (upserts.isEmpty() && deletes.isEmpty()) return@LaunchedEffect
+        cloud.pushTransactionChanges(upserts, deletes)
+        upserts.forEach { cloudKnownTransactions[it.id] = it }
+        deletes.forEach { cloudKnownTransactions.remove(it) }
+    }
+    LaunchedEffect(budgetFromCloud, categoryLimits.toMap(), savingsTarget, savingsCurrent) {
+        if (!budgetFromCloud) return@LaunchedEffect
+        delay(CLOUD_PUSH_DEBOUNCE_MS)
+        val budget = localBudget()
+        if (budget == cloudKnownBudget) return@LaunchedEffect
+        if (cloudKnownBudget == null && budget.categoryLimits.isEmpty() && budget.savingsTarget == 0.0 && budget.savingsCurrent == 0.0) {
+            return@LaunchedEffect
+        }
+        cloud.pushBudget(budget)
+        cloudKnownBudget = budget
+    }
+    LaunchedEffect(contributionsFromCloud, savingsContributions.toList()) {
+        if (!contributionsFromCloud) return@LaunchedEffect
+        delay(CLOUD_PUSH_DEBOUNCE_MS)
+        val local = localContributions()
+        val localIds = local.map { it.id }.toSet()
+        val upserts = local.filter { cloudKnownContributions[it.id] != it }
+        val deletes = cloudKnownContributions.keys.filter { it !in localIds }
+        if (upserts.isEmpty() && deletes.isEmpty()) return@LaunchedEffect
+        cloud.pushContributionChanges(upserts, deletes)
+        upserts.forEach { cloudKnownContributions[it.id] = it }
+        deletes.forEach { cloudKnownContributions.remove(it) }
+    }
+    LaunchedEffect(settingsFromCloud, currency, country, settingsState) {
+        if (!settingsFromCloud) return@LaunchedEffect
+        delay(CLOUD_PUSH_DEBOUNCE_MS)
+        val local = localSharedSettings(settingsPrefs.settings.first())
+        if (local == cloudKnownSettings) return@LaunchedEffect
+        cloud.pushSettings(local)
+        cloudKnownSettings = local
     }
 
     var editorInitialType by remember { mutableStateOf<TransactionType?>(null) }

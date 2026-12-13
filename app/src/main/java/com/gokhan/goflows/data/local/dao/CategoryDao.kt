@@ -54,4 +54,21 @@ interface CategoryDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCustomSubCategory(subCategory: SubCategoryEntity)
+
+    // ---- Bulut eşitlemesi ----
+
+    @Upsert
+    suspend fun upsertSubCategories(subCategories: List<SubCategoryEntity>)
+
+    @Query("SELECT * FROM categories WHERE isCustom = 1")
+    suspend fun getCustomCategories(): List<CategoryEntity>
+
+    @Query("SELECT * FROM subcategories WHERE isCustom = 1")
+    suspend fun getCustomSubCategories(): List<SubCategoryEntity>
+
+    @Query("SELECT id FROM categories")
+    suspend fun getAllCategoryIds(): List<String>
+
+    @Query("SELECT id FROM subcategories")
+    suspend fun getAllSubCategoryIds(): List<String>
 }
