@@ -2297,6 +2297,9 @@ fun GoFlowsMainScreen(
 
         // Fiş tarama kamerası (tam ekran overlay).
         if (showReceiptScanner) {
+            // Geri tuşu yalnızca tarama ekranını kapatır (yoksa sistem uygulamayı kapatıyordu).
+            // Yedek kameranın kendi BackHandler'ı sonra eklendiği için o açıkken öncelik ondadır.
+            BackHandler { showReceiptScanner = false }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
