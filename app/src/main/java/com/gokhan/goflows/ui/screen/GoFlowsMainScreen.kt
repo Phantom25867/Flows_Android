@@ -689,8 +689,12 @@ internal object CurrencyPreference {
     val symbol: String get() = main.symbol
 }
 
-/** Tarih ve metin işlemleri uygulama dili Türkçe olduğu için Türkçe kurallarla yapılır. */
+/** Yalnızca arama anahtarı (searchKey) için: Türkçe I/İ harflerini doğru küçültür. Tarihler Strings.locale kullanır. */
 private val TurkishLocale: Locale = Locale.forLanguageTag("tr-TR")
+
+/** Yüzdeyi arayüz dilinin kuralıyla yazar: tr "%42", en "42%", fr "42 %". */
+private fun formatPercent(value: Int): String =
+    java.text.NumberFormat.getPercentInstance(Strings.locale).format(value / 100.0)
 
 /**
  * Tutarı para birimi sembolüyle, seçili ülkenin biçim kurallarına göre yazar
@@ -2839,7 +2843,7 @@ fun RaporlarContent(
                 )
                 ReportKpiTile(
                     title = txt(R.string.tasarruf_orani),
-                    value = savingsRate?.let { "%$it" } ?: "—",
+                    value = savingsRate?.let { formatPercent(it) } ?: "—",
                     accent = when {
                         savingsRate == null -> GoFlowsColors.textSecondary
                         savingsRate >= 20 -> GoFlowsColors.green
@@ -3185,7 +3189,7 @@ private fun CategoryDonutBreakdownCard(
                         )
                         val pct = (((activePair?.second ?: totalAmount) / totalAmount) * 100).roundToInt()
                         Text(
-                            text = "%$pct",
+                            text = formatPercent(pct),
                             color = GoFlowsColors.textSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
@@ -3235,7 +3239,7 @@ private fun CategoryDonutBreakdownCard(
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "%$percent",
+                                text = formatPercent(percent),
                                 color = GoFlowsColors.textSecondary,
                                 fontSize = 12.sp,
                                 modifier = Modifier.padding(end = 10.dp)
@@ -3322,7 +3326,7 @@ private fun PaymentMethodBreakdownCard(
                         }
                         val pct = if (totalExpense > 0.0) (ratio * 100).roundToInt() else 0
                         Text(
-                            text = "${formatCurrency(amount)} (%$pct)",
+                            text = "${formatCurrency(amount)} (${formatPercent(pct)})",
                             color = GoFlowsColors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -3887,7 +3891,7 @@ private fun BudgetCockpitCard(
                             fontSize = 10.sp
                         )
                         Text(
-                            text = usagePercent?.let { "%$it" } ?: "—",
+                            text = usagePercent?.let { formatPercent(it) } ?: "—",
                             color = heroColor,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold
@@ -4446,7 +4450,7 @@ private fun SavingsGoalBudgetCard(
                     )
                     Text(
                         text = if (target > 0.0) {
-                            "${formatCurrency(current)} / ${formatCurrency(target)} (%${(progress * 100).roundToInt()})"
+                            "${formatCurrency(current)} / ${formatCurrency(target)} (${formatPercent((progress * 100).roundToInt())})"
                         } else {
                             txt(R.string.hedef_belirlenmedi, formatCurrency(current))
                         },
@@ -7613,7 +7617,7 @@ private fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigures
         )
         DashboardCardType.GOALS -> CompactCardContent(
             txt(R.string.finansal_hedefler),
-            if (savingsPercent != null) "%$savingsPercent" else "—",
+            if (savingsPercent != null) formatPercent(savingsPercent) else "—",
             if (savingsPercent != null) txt(R.string.birikim_hedefi, formatCurrency(figures.savingsTarget, showDecimals = false)) else txt(R.string.hedef_belirlenmedi_2),
             GoFlowsColors.green
         )
