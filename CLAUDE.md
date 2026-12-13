@@ -73,3 +73,5 @@ State lives in `GoFlowsMainScreen` as Compose state, and `LaunchedEffect` blocks
 ## Git kuralı
 
 Her değişiklikten sonra git add ile ilgili dosyaları ekle, commit at ve git push yap. .idea/, .kotlin/ ve local.properties commit'e girmesin.
+
+## Dil" başlığı altında "Kullanıcıyla konuşurken Türkçe yanıt ver."
