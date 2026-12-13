@@ -667,7 +667,7 @@ private fun AccountEditorDialog(
 }
 
 @Composable
-private fun dialogFieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun dialogFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White,
     unfocusedTextColor = Color.White,
     focusedBorderColor = GoFlowsColors.green,

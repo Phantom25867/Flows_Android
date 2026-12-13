@@ -512,3 +512,71 @@ transfer_same_account	Quell- und Zielkonto müssen verschieden sein.
 transfer_info	Umbuchungen zählen nicht als Einnahmen oder Ausgaben und beeinflussen weder Budget noch Berichte.
 transfer_need_two	Für eine Umbuchung brauchst du mindestens zwei Konten.
 transfer_note	Notiz (optional)
+inv_title	Investments
+inv_card_desc	Dein Portfolio aus Gold, Aktien und Krypto
+inv_card_empty	Gold, Aktien oder Krypto hinzufügen
+inv_add	Investment hinzufügen
+inv_refresh	Kurse aktualisieren
+inv_total	Portfoliowert
+inv_profit	Gewinn/Verlust
+inv_approx	einige Kurse fehlen
+inv_empty	Noch keine Investments. Füge Gold, Aktien oder Krypto hinzu – die Kurse werden automatisch aus dem Internet aktualisiert.
+inv_closed_section	Geschlossene Positionen
+inv_updated	Zuletzt aktualisiert: %1$s
+inv_refresh_failed	Einige Kurse konnten nicht aktualisiert werden; die zuletzt bekannten Kurse werden angezeigt.
+inv_sources	Kursquellen: %1$s. Die Kurse dienen nur zur Information und können verzögert sein.
+inv_today	Heute %1$s
+inv_tab_metals	Gold und Silber
+inv_tab_stocks	Aktien und Fonds
+inv_tab_crypto	Krypto
+inv_search_stock_hint	Firmenname oder Kürzel (z. B. SAP)
+inv_search_crypto_hint	Krypto suchen (z. B. Bitcoin)
+inv_search_failed	Suche fehlgeschlagen. Prüfe deine Internetverbindung.
+inv_no_results	Keine Ergebnisse
+inv_popular	Beliebt
+inv_buy	Kaufen
+inv_sell	Verkaufen
+inv_buy_title	Kauf: %1$s
+inv_sell_title	Verkauf: %1$s
+inv_quantity	Menge
+inv_unit_price	Stückpreis
+inv_total_amount	Gesamt: %1$s
+inv_current_price	Aktueller Kurs: %1$s
+inv_price_loading	Aktueller Kurs wird abgerufen…
+inv_price_unavailable	Aktueller Kurs nicht verfügbar; du kannst den Preis selbst eingeben.
+inv_available	Bestand: %1$s
+inv_sell_too_much	Du kannst nicht mehr verkaufen, als du besitzt
+inv_link_account	Kontostand anpassen
+inv_link_account_hint	Ein Kauf wird vom Konto abgezogen, ein Verkauf gutgeschrieben.
+inv_cash_out	Vom Konto: %1$s
+inv_cash_in	Aufs Konto: %1$s
+inv_no_rate	Für die Währung dieses Kontos wurde kein Wechselkurs gefunden.
+inv_avg_cost	Durchschnittlicher Einstandspreis
+inv_value	Wert
+inv_realized	Realisierter Gewinn/Verlust
+inv_trades	Käufe und Verkäufe
+inv_trade_buy	Kauf
+inv_trade_sell	Verkauf
+inv_delete_asset	Position löschen
+inv_delete_asset_confirm	%1$s und alle Kauf-/Verkaufsbuchungen löschen?
+inv_kind_gold	Gold
+inv_kind_silver	Silber
+inv_kind_crypto	Kryptowährung
+inv_unit_gram	g
+inv_unit_ounce	oz
+inv_unit_piece	Stk.
+inv_count#one	%1$s Position
+inv_count#other	%1$s Positionen
+metal_gold_gram	Gold (Gramm)
+metal_gold_quarter	Viertel-Goldmünze (Çeyrek)
+metal_gold_half	Halbe Goldmünze (Yarım)
+metal_gold_full	Ganze Goldmünze (Tam)
+metal_gold_ata	Ata-Goldmünze (Cumhuriyet)
+metal_gold_ata5	Ata-Fünferstück (Beşli)
+metal_gold_gremse	Gremse-Goldmünze
+metal_gold_22k	22-Karat-Armreif (Gramm)
+metal_gold_18k	18-Karat-Gold (Gramm)
+metal_gold_14k	14-Karat-Gold (Gramm)
+metal_silver_gram	Silber (Gramm)
+metal_gold_ounce	Gold (Feinunze)
+metal_silver_ounce	Silber (Feinunze)

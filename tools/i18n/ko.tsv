@@ -498,3 +498,70 @@ transfer_same_account	보내는 계좌와 받는 계좌가 달라야 합니다.
 transfer_info	이체는 수입이나 지출로 계산되지 않으며 예산과 보고서에 영향을 주지 않습니다.
 transfer_need_two	이체하려면 계좌가 2개 이상 필요합니다.
 transfer_note	메모(선택)
+inv_title	투자
+inv_card_desc	금·주식·암호화폐 포트폴리오
+inv_card_empty	금, 주식 또는 암호화폐 추가
+inv_add	투자 추가
+inv_refresh	시세 새로고침
+inv_total	평가 금액
+inv_profit	손익
+inv_approx	일부 시세 없음
+inv_empty	아직 투자가 없습니다. 금, 주식 또는 암호화폐를 추가하면 시세가 인터넷에서 자동으로 업데이트됩니다.
+inv_closed_section	청산된 포지션
+inv_updated	마지막 업데이트: %1$s
+inv_refresh_failed	일부 시세를 업데이트하지 못했습니다. 마지막으로 확인된 시세를 표시합니다.
+inv_sources	시세 제공: %1$s. 시세는 참고용이며 지연될 수 있습니다.
+inv_today	오늘 %1$s
+inv_tab_metals	금·은
+inv_tab_stocks	주식·펀드
+inv_tab_crypto	암호화폐
+inv_search_stock_hint	회사명 또는 종목코드 (예: 005930)
+inv_search_crypto_hint	암호화폐 검색 (예: Bitcoin)
+inv_search_failed	검색하지 못했습니다. 인터넷 연결을 확인하세요.
+inv_no_results	결과 없음
+inv_popular	인기
+inv_buy	매수
+inv_sell	매도
+inv_buy_title	매수: %1$s
+inv_sell_title	매도: %1$s
+inv_quantity	수량
+inv_unit_price	단가
+inv_total_amount	합계: %1$s
+inv_current_price	현재가: %1$s
+inv_price_loading	현재가를 가져오는 중…
+inv_price_unavailable	현재가를 가져오지 못했습니다. 가격을 직접 입력할 수 있습니다.
+inv_available	보유 수량: %1$s
+inv_sell_too_much	보유 수량보다 많이 매도할 수 없습니다
+inv_link_account	계좌 잔액에 반영
+inv_link_account_hint	매수 시 계좌에서 차감되고 매도 시 계좌로 입금됩니다.
+inv_cash_out	계좌에서 출금: %1$s
+inv_cash_in	계좌로 입금: %1$s
+inv_no_rate	이 계좌 통화의 환율을 찾을 수 없습니다.
+inv_avg_cost	평균 매입가
+inv_value	평가 금액
+inv_realized	실현 손익
+inv_trades	매수·매도 내역
+inv_trade_buy	매수
+inv_trade_sell	매도
+inv_delete_asset	종목 삭제
+inv_delete_asset_confirm	%1$s 및 모든 매수·매도 기록을 삭제할까요?
+inv_kind_gold	금
+inv_kind_silver	은
+inv_kind_crypto	암호화폐
+inv_unit_gram	g
+inv_unit_ounce	oz
+inv_unit_piece	주·개
+inv_count#other	%1$s개 종목
+metal_gold_gram	금 (그램)
+metal_gold_quarter	쿼터 금화 (çeyrek)
+metal_gold_half	하프 금화 (yarım)
+metal_gold_full	풀 금화 (tam)
+metal_gold_ata	아타 금화 (Cumhuriyet)
+metal_gold_ata5	아타 5개 세트 (beşli)
+metal_gold_gremse	그렘세 금화
+metal_gold_22k	22K 금팔찌 (그램)
+metal_gold_18k	18K 금 (그램)
+metal_gold_14k	14K 금 (그램)
+metal_silver_gram	은 (그램)
+metal_gold_ounce	금 (트로이온스)
+metal_silver_ounce	은 (트로이온스)

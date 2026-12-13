@@ -512,3 +512,71 @@ transfer_same_account	Gönderen ve alan hesap farklı olmalı.
 transfer_info	Transferler gelir veya gider sayılmaz; bütçeyi ve raporları etkilemez.
 transfer_need_two	Transfer için en az iki hesap gerekir.
 transfer_note	Not (isteğe bağlı)
+inv_title	Yatırımlar
+inv_card_desc	Altın, hisse ve kripto portföyün
+inv_card_empty	Altın, hisse veya kripto ekle
+inv_add	Yatırım ekle
+inv_refresh	Fiyatları yenile
+inv_total	Portföy değeri
+inv_profit	Kâr/zarar
+inv_approx	bazı fiyatlar eksik
+inv_empty	Henüz yatırım yok. Altın, hisse veya kripto ekle; fiyatlar internetten otomatik güncellenir.
+inv_closed_section	Kapanan pozisyonlar
+inv_updated	Son güncelleme: %1$s
+inv_refresh_failed	Bazı fiyatlar güncellenemedi; son bilinen fiyatlar gösteriliyor.
+inv_sources	Fiyat kaynakları: %1$s. Fiyatlar bilgi amaçlıdır ve gecikmeli olabilir.
+inv_today	Bugün %1$s
+inv_tab_metals	Altın ve gümüş
+inv_tab_stocks	Hisse ve fon
+inv_tab_crypto	Kripto
+inv_search_stock_hint	Şirket adı veya sembol (ör. THYAO)
+inv_search_crypto_hint	Kripto ara (ör. Bitcoin)
+inv_search_failed	Arama yapılamadı. İnternet bağlantını kontrol et.
+inv_no_results	Sonuç bulunamadı
+inv_popular	Popüler
+inv_buy	Al
+inv_sell	Sat
+inv_buy_title	Alım: %1$s
+inv_sell_title	Satış: %1$s
+inv_quantity	Miktar
+inv_unit_price	Birim fiyat
+inv_total_amount	Toplam: %1$s
+inv_current_price	Güncel fiyat: %1$s
+inv_price_loading	Güncel fiyat alınıyor…
+inv_price_unavailable	Güncel fiyat alınamadı; fiyatı kendin girebilirsin.
+inv_available	Eldeki miktar: %1$s
+inv_sell_too_much	Eldeki miktardan fazlası satılamaz
+inv_link_account	Hesap bakiyesine yansıt
+inv_link_account_hint	Alımda tutar hesaptan düşer, satışta hesaba eklenir.
+inv_cash_out	Hesaptan çıkacak: %1$s
+inv_cash_in	Hesaba girecek: %1$s
+inv_no_rate	Bu hesabın para birimi için kur bulunamadı.
+inv_avg_cost	Ortalama maliyet
+inv_value	Değer
+inv_realized	Gerçekleşen kâr/zarar
+inv_trades	Alım ve satımlar
+inv_trade_buy	Alım
+inv_trade_sell	Satış
+inv_delete_asset	Varlığı sil
+inv_delete_asset_confirm	%1$s ve tüm alım/satım kayıtları silinsin mi?
+inv_kind_gold	Altın
+inv_kind_silver	Gümüş
+inv_kind_crypto	Kripto para
+inv_unit_gram	gram
+inv_unit_ounce	ons
+inv_unit_piece	adet
+inv_count#one	%1$s varlık
+inv_count#other	%1$s varlık
+metal_gold_gram	Gram altın
+metal_gold_quarter	Çeyrek altın
+metal_gold_half	Yarım altın
+metal_gold_full	Tam altın
+metal_gold_ata	Ata altın (Cumhuriyet)
+metal_gold_ata5	Ata beşli
+metal_gold_gremse	Gremse altın
+metal_gold_22k	22 ayar bilezik (gram)
+metal_gold_18k	18 ayar altın (gram)
+metal_gold_14k	14 ayar altın (gram)
+metal_silver_gram	Gram gümüş
+metal_gold_ounce	Altın (ons)
+metal_silver_ounce	Gümüş (ons)

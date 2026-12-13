@@ -526,3 +526,72 @@ transfer_same_account	Las cuentas de origen y destino deben ser distintas.
 transfer_info	Las transferencias no cuentan como ingresos ni gastos; no afectan al presupuesto ni a los informes.
 transfer_need_two	Necesitas al menos dos cuentas para hacer una transferencia.
 transfer_note	Nota (opcional)
+inv_title	Inversiones
+inv_card_desc	Tu cartera de oro, acciones y cripto
+inv_card_empty	Añade oro, acciones o cripto
+inv_add	Añadir inversión
+inv_refresh	Actualizar precios
+inv_total	Valor de la cartera
+inv_profit	Ganancia/pérdida
+inv_approx	faltan algunos precios
+inv_empty	Aún no tienes inversiones. Añade oro, acciones o cripto; los precios se actualizan automáticamente desde internet.
+inv_closed_section	Posiciones cerradas
+inv_updated	Última actualización: %1$s
+inv_refresh_failed	No se pudieron actualizar algunos precios; se muestran los últimos conocidos.
+inv_sources	Fuentes de precios: %1$s. Los precios son orientativos y pueden tener retraso.
+inv_today	Hoy %1$s
+inv_tab_metals	Oro y plata
+inv_tab_stocks	Acciones y fondos
+inv_tab_crypto	Cripto
+inv_search_stock_hint	Nombre de la empresa o símbolo (p. ej. SAN.MC)
+inv_search_crypto_hint	Buscar cripto (p. ej. Bitcoin)
+inv_search_failed	No se pudo buscar. Revisa tu conexión a internet.
+inv_no_results	Sin resultados
+inv_popular	Populares
+inv_buy	Comprar
+inv_sell	Vender
+inv_buy_title	Compra: %1$s
+inv_sell_title	Venta: %1$s
+inv_quantity	Cantidad
+inv_unit_price	Precio unitario
+inv_total_amount	Total: %1$s
+inv_current_price	Precio actual: %1$s
+inv_price_loading	Obteniendo el precio actual…
+inv_price_unavailable	No se pudo obtener el precio actual; puedes introducirlo tú.
+inv_available	En cartera: %1$s
+inv_sell_too_much	No puedes vender más de lo que tienes
+inv_link_account	Reflejar en el saldo de la cuenta
+inv_link_account_hint	La compra se descuenta de la cuenta y la venta se abona en ella.
+inv_cash_out	Sale de la cuenta: %1$s
+inv_cash_in	Entra en la cuenta: %1$s
+inv_no_rate	No hay tipo de cambio para la moneda de esta cuenta.
+inv_avg_cost	Coste medio
+inv_value	Valor
+inv_realized	Ganancia/pérdida realizada
+inv_trades	Compras y ventas
+inv_trade_buy	Compra
+inv_trade_sell	Venta
+inv_delete_asset	Eliminar activo
+inv_delete_asset_confirm	¿Eliminar %1$s y todas sus compras y ventas?
+inv_kind_gold	Oro
+inv_kind_silver	Plata
+inv_kind_crypto	Criptomoneda
+inv_unit_gram	g
+inv_unit_ounce	oz
+inv_unit_piece	uds.
+inv_count#one	%1$s activo
+inv_count#many	%1$s activos
+inv_count#other	%1$s activos
+metal_gold_gram	Oro (gramo)
+metal_gold_quarter	Cuarto de moneda de oro (çeyrek)
+metal_gold_half	Media moneda de oro (yarım)
+metal_gold_full	Moneda de oro entera (tam)
+metal_gold_ata	Moneda de oro Ata (Cumhuriyet)
+metal_gold_ata5	Ata de cinco (beşli)
+metal_gold_gremse	Moneda de oro Gremse
+metal_gold_22k	Brazalete de oro de 22 quilates (gramo)
+metal_gold_18k	Oro de 18 quilates (gramo)
+metal_gold_14k	Oro de 14 quilates (gramo)
+metal_silver_gram	Plata (gramo)
+metal_gold_ounce	Oro (onza troy)
+metal_silver_ounce	Plata (onza troy)

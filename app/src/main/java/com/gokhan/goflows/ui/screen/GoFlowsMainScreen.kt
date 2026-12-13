@@ -114,6 +114,7 @@ import com.gokhan.goflows.settings.OneHandedMode
 import com.gokhan.goflows.settings.SettingsPreferences
 import com.gokhan.goflows.settings.SettingsUiState
 import com.gokhan.goflows.data.accounts.AccountBalances
+import com.gokhan.goflows.data.investments.PriceRepository
 import com.gokhan.goflows.data.accounts.AccountInfo
 import com.gokhan.goflows.data.accounts.AccountMovement
 import com.gokhan.goflows.data.local.CategoryWithSubCategories
@@ -188,6 +189,7 @@ enum class DashboardCardType(
     SAVINGS("savings", R.string.birikim, R.string.hedeflenen_birikim_ve_kumbara, false, true),
     PAYMENTS("payments", R.string.odemeler, R.string.yaklasan_faturalar_ve_sabit, false, true),
     ACCOUNTS("accounts", R.string.acc_title, R.string.acc_card_desc, false, true),
+    INVESTMENTS("investments", R.string.inv_title, R.string.inv_card_desc, false, true),
     CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, false, false),
     LIMITS("limits", R.string.kategori_limitleri, R.string.market_yakit_ve_fatura, true, false),
     GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, false);
@@ -1214,7 +1216,7 @@ private fun startOfDayMillis(millis: Long): Long {
 }
 
 /** Arayüz dilinin yerel kurallarına göre tarih biçimi ("Aralık 2026", "December 2026", "2026年12月"). */
-private fun formatLocalized(skeleton: String, millis: Long): String {
+internal fun formatLocalized(skeleton: String, millis: Long): String {
     val locale = Strings.locale
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton)
     return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(millis))
@@ -1365,6 +1367,9 @@ fun GoFlowsMainScreen(
     val accounts = remember(accountEntities) { accountEntities.map { AccountUi(it) } }
     val activeAccounts = remember(accounts) { accounts.filterNot { it.isArchived } }
     var showAccounts by rememberSaveable { mutableStateOf(false) }
+    val assetEntities by transactionViewModel.assets.collectAsState()
+    val tradeEntities by transactionViewModel.assetTrades.collectAsState()
+    var showInvestments by rememberSaveable { mutableStateOf(false) }
     // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
     val settingsPrefs = remember(context) { SettingsPreferences(context) }
@@ -1483,10 +1488,11 @@ fun GoFlowsMainScreen(
             it.originalAmount == null && !it.currencyCode.equals(mainCurrency.code, ignoreCase = true)
     }
     // Hesap bakiyeleri (her hesap kendi biriminde) ve ana birimdeki toplam varlık.
-    val accountBalances = remember(accountEntities, transactions.toList(), exchangeRates) {
+    val accountBalances = remember(accountEntities, transactions.toList(), tradeEntities, exchangeRates) {
         AccountBalances.compute(
             accountEntities.map { AccountInfo(it.id, it.currencyCode, it.openingBalance) },
-            transactions.map { it.toMovement() },
+            // Yatırım alım/satımları yalnızca bakiyeyi etkiler; gelir/gider sayılmaz.
+            transactions.map { it.toMovement() } + tradeMovements(tradeEntities, accountEntities),
             exchangeRates
         )
     }
@@ -1498,14 +1504,24 @@ fun GoFlowsMainScreen(
             exchangeRates
         )
     }
-    val accountsWithRecords = remember(transactions.toList()) {
+    val accountsWithRecords = remember(transactions.toList(), tradeEntities) {
         buildSet {
+            tradeEntities.forEach { trade -> trade.accountId?.let { add(it) } }
             transactions.forEach { item ->
                 add(item.accountId)
                 item.transferToAccountId?.let { add(it) }
             }
         }
     }
+    // Yatırım portföyü (ana birimde); fiyatlar PriceRepository durumundan okunur.
+    LaunchedEffect(context) { PriceRepository.loadCached(context) }
+    LaunchedEffect(assetEntities.map { it.id to it.currencyCode }, mainCurrency) {
+        if (assetEntities.isNotEmpty()) {
+            PriceRepository.refresh(context, assetEntities.map { it.priceRequest(mainCurrency.code) })
+        }
+    }
+    val portfolio = summarize(computeHoldings(assetEntities, tradeEntities, exchangeRates, mainCurrency.code))
+
     // ---- Bildirimler ----
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -1868,6 +1884,11 @@ fun GoFlowsMainScreen(
                 }
                 if (item != transactions[index]) transactions[index] = item
             }
+            val convertedTrades = tradeEntities.filter { it.accountId in convertedAccounts && it.cashAmount != null }.map { trade ->
+                val converted = rates.convert(trade.cashAmount ?: 0.0, from.code, target.code)
+                trade.copy(cashAmount = converted?.let { roundMoney(it, target.fractionDigits) } ?: trade.cashAmount)
+            }
+            if (convertedTrades.isNotEmpty()) coroutineScope.launch { transactionViewModel.saveTrades(convertedTrades) }
         }
         currency = target.displayLabel
         coroutineScope.launch {
@@ -1880,7 +1901,7 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
-    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts) {
+    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts && !showInvestments) {
         activity?.moveTaskToBack(true)
     }
 
@@ -1976,7 +1997,9 @@ fun GoFlowsMainScreen(
                         accountsTotal = accountsTotal,
                         accountsTotalApproximate = accountsTotalApproximate,
                         accountCount = activeAccounts.size,
-                        onAccountsCardClick = { showAccounts = true }
+                        onAccountsCardClick = { showAccounts = true },
+                        portfolio = portfolio,
+                        onInvestmentsCardClick = { showInvestments = true }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
@@ -2176,6 +2199,27 @@ fun GoFlowsMainScreen(
             )
         }
 
+        // Yatırımlar ekranı (tam ekran overlay): altın, hisse, kripto; fiyatlar otomatik.
+        if (showInvestments) {
+            InvestmentsScreen(
+                assets = assetEntities,
+                trades = tradeEntities,
+                accounts = accounts,
+                rates = exchangeRates,
+                country = selectedCountry,
+                onBack = { showInvestments = false },
+                onSaveTrade = { asset, trade -> coroutineScope.launch { transactionViewModel.saveTrade(asset, trade) } },
+                onDeleteTrade = { trade -> coroutineScope.launch { transactionViewModel.deleteTrade(trade.id) } },
+                onDeleteAsset = { asset ->
+                    coroutineScope.launch {
+                        transactionViewModel.deleteAsset(asset.id)
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(message = txt(R.string.silindi, asset.displayName), duration = SnackbarDuration.Short)
+                    }
+                }
+            )
+        }
+
         transferEditor?.let { request ->
             TransferEditorDialog(
                 accounts = accounts,
@@ -2295,6 +2339,7 @@ fun GoFlowsMainScreen(
                         // Limitler ve birikim ana para biriminde tutulduğu için birimi de yedeklenir.
                         put("main_currency", mainCurrency.code)
                         put("accounts_json", encodeAccounts(accountEntities))
+                        put("investments_json", encodeInvestments(assetEntities, tradeEntities))
                     }.toString()
                 },
                 onRestoreBackup = { json ->
@@ -2328,6 +2373,9 @@ fun GoFlowsMainScreen(
                                 transactionViewModel.replaceAccounts(restoredAccounts, (restoredMain ?: mainCurrency).code)
                             }
                         }
+                        obj.optString("investments_json", "").takeIf { it.isNotBlank() }?.let(::decodeInvestments)?.let { (assets, trades) ->
+                            coroutineScope.launch { transactionViewModel.replaceInvestments(assets, trades) }
+                        }
                         true
                     } catch (e: Exception) {
                         e.printStackTrace()
@@ -2344,6 +2392,7 @@ fun GoFlowsMainScreen(
                     savingsTarget = 0.0
                     // Hesaplar da sıfırlanır: yalnızca boş ana hesap kalır.
                     coroutineScope.launch { transactionViewModel.replaceAccounts(emptyList(), mainCurrency.code) }
+                    coroutineScope.launch { transactionViewModel.replaceInvestments(emptyList(), emptyList()) }
                     prefs.edit { remove(KEY_NOTIFIED_BUDGET_ALERTS) }
                 },
                 onNavigateToTab = { tab ->
@@ -7399,7 +7448,9 @@ fun GenelBakisContent(
     accountsTotal: Double = 0.0,
     accountsTotalApproximate: Boolean = false,
     accountCount: Int = 0,
-    onAccountsCardClick: () -> Unit = {}
+    onAccountsCardClick: () -> Unit = {},
+    portfolio: PortfolioSummary? = null,
+    onInvestmentsCardClick: () -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -7417,7 +7468,7 @@ fun GenelBakisContent(
     val upcoming = remember(transactions.toList(), upcomingHorizonDays) {
         UpcomingPayments.compute(transactions.toRecurringRecords(), upcomingHorizonDays)
     }
-    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount) {
+    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount, portfolio) {
         val monthExpenses = currentMonthTransactions.filter { it.type == TransactionType.EXPENSE }
         val trackedSpent = monthExpenses.filter { it.category in categoryLimits }.sumOf { it.amount }
         DashboardFigures(
@@ -7435,7 +7486,8 @@ fun GenelBakisContent(
                 .sumOf { it.amount },
             accountsTotal = accountsTotal,
             accountsTotalApproximate = accountsTotalApproximate,
-            accountCount = accountCount
+            accountCount = accountCount,
+            portfolio = portfolio
         )
     }
 
@@ -7617,6 +7669,8 @@ fun GenelBakisContent(
                                 onBudgetCardClick()
                             } else if (card.type == DashboardCardType.ACCOUNTS && selectedId == null) {
                                 onAccountsCardClick()
+                            } else if (card.type == DashboardCardType.INVESTMENTS && selectedId == null) {
+                                onInvestmentsCardClick()
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null
@@ -7846,7 +7900,8 @@ data class DashboardFigures(
     val creditCardSpending: Double,
     val accountsTotal: Double = 0.0,
     val accountsTotalApproximate: Boolean = false,
-    val accountCount: Int = 0
+    val accountCount: Int = 0,
+    val portfolio: PortfolioSummary? = null
 ) {
     val savingsPercent: Int?
         get() = if (savingsTarget > 0.0) ((savingsCurrent / savingsTarget) * 100).roundToInt() else null
@@ -7880,6 +7935,15 @@ private fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigures
             accountCountLabel(figures.accountCount),
             GoFlowsColors.blue
         )
+        DashboardCardType.INVESTMENTS -> {
+            val portfolio = figures.portfolio
+            CompactCardContent(
+                txt(R.string.inv_title),
+                (if (portfolio?.approximate == true) "≈ " else "") + formatCurrency(portfolio?.total ?: 0.0),
+                portfolio?.takeIf { it.count > 0 }?.let { txtPlural(R.plurals.inv_count, it.count) } ?: txt(R.string.inv_card_empty),
+                Color(0xFFF5C542)
+            )
+        }
         DashboardCardType.CARDS -> CompactCardContent(
             txt(R.string.kartlarim),
             formatCurrency(figures.creditCardSpending),

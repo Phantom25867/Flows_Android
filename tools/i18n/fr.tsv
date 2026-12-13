@@ -526,3 +526,72 @@ transfer_same_account	Les comptes débité et crédité doivent être différent
 transfer_info	Les virements ne sont comptés ni comme revenus ni comme dépenses ; ils n'affectent ni le budget ni les rapports.
 transfer_need_two	Il faut au moins deux comptes pour faire un virement.
 transfer_note	Note (facultatif)
+inv_title	Investissements
+inv_card_desc	Ton portefeuille or, actions et crypto
+inv_card_empty	Ajoute de l’or, des actions ou des cryptos
+inv_add	Ajouter un investissement
+inv_refresh	Actualiser les cours
+inv_total	Valeur du portefeuille
+inv_profit	Plus/moins-value
+inv_approx	certains cours manquent
+inv_empty	Aucun investissement pour l’instant. Ajoute de l’or, des actions ou des cryptos ; les cours se mettent à jour automatiquement depuis Internet.
+inv_closed_section	Positions clôturées
+inv_updated	Dernière mise à jour : %1$s
+inv_refresh_failed	Certains cours n’ont pas pu être mis à jour ; les derniers cours connus sont affichés.
+inv_sources	Sources des cours : %1$s. Les cours sont donnés à titre indicatif et peuvent être différés.
+inv_today	Aujourd’hui %1$s
+inv_tab_metals	Or et argent
+inv_tab_stocks	Actions et fonds
+inv_tab_crypto	Crypto
+inv_search_stock_hint	Nom de société ou symbole (ex. AIR.PA)
+inv_search_crypto_hint	Rechercher une crypto (ex. Bitcoin)
+inv_search_failed	La recherche a échoué. Vérifie ta connexion Internet.
+inv_no_results	Aucun résultat
+inv_popular	Populaires
+inv_buy	Acheter
+inv_sell	Vendre
+inv_buy_title	Achat : %1$s
+inv_sell_title	Vente : %1$s
+inv_quantity	Quantité
+inv_unit_price	Prix unitaire
+inv_total_amount	Total : %1$s
+inv_current_price	Cours actuel : %1$s
+inv_price_loading	Récupération du cours actuel…
+inv_price_unavailable	Cours actuel indisponible ; tu peux saisir le prix toi-même.
+inv_available	Détenu : %1$s
+inv_sell_too_much	Tu ne peux pas vendre plus que ce que tu détiens
+inv_link_account	Répercuter sur le solde du compte
+inv_link_account_hint	Un achat est débité du compte, une vente y est créditée.
+inv_cash_out	Débité du compte : %1$s
+inv_cash_in	Crédité sur le compte : %1$s
+inv_no_rate	Aucun taux de change trouvé pour la devise de ce compte.
+inv_avg_cost	Prix de revient moyen
+inv_value	Valeur
+inv_realized	Plus/moins-value réalisée
+inv_trades	Achats et ventes
+inv_trade_buy	Achat
+inv_trade_sell	Vente
+inv_delete_asset	Supprimer l’actif
+inv_delete_asset_confirm	Supprimer %1$s et tous ses achats/ventes ?
+inv_kind_gold	Or
+inv_kind_silver	Argent
+inv_kind_crypto	Cryptomonnaie
+inv_unit_gram	g
+inv_unit_ounce	oz
+inv_unit_piece	unité(s)
+inv_count#one	%1$s actif
+inv_count#many	%1$s actifs
+inv_count#other	%1$s actifs
+metal_gold_gram	Or (gramme)
+metal_gold_quarter	Quart de pièce d’or (çeyrek)
+metal_gold_half	Demi-pièce d’or (yarım)
+metal_gold_full	Pièce d’or entière (tam)
+metal_gold_ata	Pièce d’or Ata (Cumhuriyet)
+metal_gold_ata5	Ata cinq pièces (beşli)
+metal_gold_gremse	Pièce d’or Gremse
+metal_gold_22k	Bracelet or 22 carats (gramme)
+metal_gold_18k	Or 18 carats (gramme)
+metal_gold_14k	Or 14 carats (gramme)
+metal_silver_gram	Argent (gramme)
+metal_gold_ounce	Or (once troy)
+metal_silver_ounce	Argent (once troy)

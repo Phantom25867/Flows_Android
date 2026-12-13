@@ -11,6 +11,8 @@ import com.gokhan.goflows.data.accounts.AccountBalances
 import com.gokhan.goflows.data.accounts.AccountType
 import com.gokhan.goflows.data.local.GoFlowsDatabase
 import com.gokhan.goflows.data.local.entity.AccountEntity
+import com.gokhan.goflows.data.local.entity.AssetEntity
+import com.gokhan.goflows.data.local.entity.AssetTradeEntity
 import com.gokhan.goflows.data.local.entity.CategoryEntity
 import com.gokhan.goflows.data.local.entity.SubCategoryEntity
 import com.gokhan.goflows.data.local.entity.TransactionEntity
@@ -31,6 +33,11 @@ class TransactionViewModel(
     private val categoryDao = database.categoryDao()
     private val transactionDao = database.transactionDao()
     private val accountDao = database.accountDao()
+    private val investmentDao = database.investmentDao()
+
+    /** Yatırım varlıkları ve alım/satım işlemleri. */
+    val assets = investmentDao.observeAssets().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val assetTrades = investmentDao.observeTrades().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Hesaplar (arşivlenenler dahil); sıralama kullanıcının belirlediği sıradır. */
     val accounts = accountDao
@@ -168,6 +175,32 @@ class TransactionViewModel(
             else listOf(defaultAccount(defaultCurrencyCode)) + accounts
             accountDao.replaceAll(withDefault)
         }
+
+    /**
+     * Alım/satım kaydeder. [asset] yeni bir varlıksa önce o yazılır; aynı kaynak+sembol+birimde
+     * varlık zaten varsa işlem ona bağlanır. Kaydedilen işlemin varlık kimliğini döndürür.
+     */
+    suspend fun saveTrade(asset: AssetEntity, trade: AssetTradeEntity): String = withContext(Dispatchers.IO) {
+        val existing = investmentDao.findAsset(asset.source, asset.symbol, asset.currencyCode)
+        val target = when {
+            existing != null -> existing
+            else -> asset.copy(sortOrder = investmentDao.nextSortOrder())
+        }
+        investmentDao.saveTrade(if (existing == null) target else null, trade.copy(assetId = target.id))
+        target.id
+    }
+
+    suspend fun deleteTrade(id: String) = withContext(Dispatchers.IO) { investmentDao.deleteTrade(id) }
+
+    /** Varlığı ve tüm işlemlerini siler (CASCADE). */
+    suspend fun deleteAsset(id: String) = withContext(Dispatchers.IO) { investmentDao.deleteAsset(id) }
+
+    suspend fun replaceInvestments(assets: List<AssetEntity>, trades: List<AssetTradeEntity>) =
+        withContext(Dispatchers.IO) { investmentDao.replaceAll(assets, trades) }
+
+    suspend fun saveAssets(assets: List<AssetEntity>) = withContext(Dispatchers.IO) { investmentDao.upsertAssets(assets) }
+
+    suspend fun saveTrades(trades: List<AssetTradeEntity>) = withContext(Dispatchers.IO) { investmentDao.upsertTrades(trades) }
 
     private fun defaultAccount(currencyCode: String) = AccountEntity(
         id = AccountBalances.DEFAULT_ACCOUNT_ID,
