@@ -1,0 +1,2630 @@
+package com.gokhan.goflows.ui.screen
+
+
+
+import android.Manifest
+
+import android.content.Context
+
+import android.content.Intent
+
+import android.content.pm.PackageManager
+
+import android.graphics.Bitmap
+
+import android.graphics.BitmapFactory
+
+import android.net.Uri
+
+import android.widget.Toast
+
+import androidx.activity.compose.BackHandler
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+
+import androidx.activity.result.contract.ActivityResultContracts
+
+import androidx.compose.foundation.BorderStroke
+
+import androidx.compose.foundation.Image
+
+import androidx.compose.foundation.background
+
+import androidx.compose.foundation.border
+
+import androidx.compose.foundation.clickable
+
+import androidx.compose.foundation.layout.Arrangement
+
+import androidx.compose.foundation.layout.Box
+
+import androidx.compose.foundation.layout.Column
+
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.filled.ManageAccounts
+
+import androidx.compose.foundation.layout.PaddingValues
+
+import androidx.compose.foundation.layout.Row
+
+import androidx.compose.foundation.layout.Spacer
+
+import androidx.compose.foundation.layout.fillMaxSize
+
+import androidx.compose.foundation.layout.fillMaxWidth
+
+import androidx.compose.foundation.layout.height
+
+import androidx.compose.foundation.layout.padding
+
+import androidx.compose.foundation.layout.size
+
+import androidx.compose.foundation.layout.statusBarsPadding
+
+import androidx.compose.foundation.layout.width
+
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
+import androidx.compose.foundation.shape.CircleShape
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import androidx.compose.foundation.text.KeyboardOptions
+
+import androidx.compose.material.icons.Icons
+
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Logout
+
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.CurrencyExchange
+
+import androidx.compose.material.icons.filled.Backup
+
+import androidx.compose.material.icons.filled.CalendarMonth
+
+import androidx.compose.material.icons.filled.CameraAlt
+
+import androidx.compose.material.icons.filled.Check
+
+import androidx.compose.material.icons.filled.ChevronRight
+
+import androidx.compose.material.icons.filled.CloudDownload
+
+import androidx.compose.material.icons.filled.DeleteForever
+
+import androidx.compose.material.icons.filled.Edit
+
+import androidx.compose.material.icons.filled.Email
+
+import androidx.compose.material.icons.filled.Info
+
+import androidx.compose.material.icons.filled.Language
+
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Logout
+
+import androidx.compose.material.icons.filled.Palette
+
+import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.runtime.DisposableEffect
+import com.gokhan.goflows.notifications.GoFlowsNotifications
+import com.gokhan.goflows.notifications.ReminderWorker
+import androidx.compose.material.icons.filled.Public
+
+import androidx.compose.material.icons.filled.Repeat
+
+import androidx.compose.material.icons.filled.Save
+
+import androidx.compose.material.icons.filled.Share
+
+import androidx.compose.material.icons.filled.SwapHoriz
+
+import androidx.compose.material.icons.filled.Tune
+
+import androidx.compose.material.icons.filled.VisibilityOff
+
+import androidx.compose.material3.AlertDialog
+
+import androidx.compose.material3.Button
+
+import androidx.compose.material3.ButtonDefaults
+
+import androidx.compose.material3.Card
+
+import androidx.compose.material3.CardDefaults
+
+import androidx.compose.material3.FilterChip
+
+import androidx.compose.material3.FilterChipDefaults
+
+import androidx.compose.material3.HorizontalDivider
+
+import androidx.compose.material3.Icon
+
+import androidx.compose.material3.IconButton
+
+import androidx.compose.material3.IconButtonDefaults
+
+import androidx.compose.material3.OutlinedTextField
+
+import androidx.compose.material3.OutlinedTextFieldDefaults
+
+import androidx.compose.material3.Slider
+
+import androidx.compose.material3.SliderDefaults
+
+import androidx.compose.material3.Switch
+
+import androidx.compose.material3.SwitchDefaults
+
+import androidx.compose.material3.Text
+
+import androidx.compose.material3.TextButton
+
+import androidx.compose.runtime.Composable
+
+import androidx.compose.runtime.collectAsState
+
+import androidx.compose.runtime.getValue
+
+import androidx.compose.runtime.mutableIntStateOf
+
+import androidx.compose.runtime.mutableStateOf
+
+import androidx.compose.runtime.produceState
+
+import androidx.compose.runtime.remember
+
+import androidx.compose.runtime.rememberCoroutineScope
+
+import androidx.compose.runtime.setValue
+
+import androidx.compose.ui.Alignment
+
+import androidx.compose.ui.Modifier
+
+import androidx.compose.ui.draw.clip
+
+import androidx.compose.ui.graphics.Color
+
+import androidx.compose.ui.graphics.asImageBitmap
+
+import androidx.compose.ui.layout.ContentScale
+
+import androidx.compose.ui.platform.LocalContext
+
+import androidx.compose.ui.text.font.FontWeight
+
+import androidx.compose.ui.text.input.KeyboardType
+
+import androidx.compose.ui.text.style.TextOverflow
+
+import androidx.compose.ui.unit.Dp
+
+import androidx.compose.ui.unit.TextUnit
+
+import androidx.compose.ui.unit.dp
+
+import androidx.compose.ui.unit.sp
+
+import androidx.core.content.ContextCompat
+
+import androidx.core.content.FileProvider
+
+import com.gokhan.goflows.data.model.TransactionType
+import com.gokhan.goflows.data.currency.AppCountry
+import com.gokhan.goflows.data.currency.AppCurrency
+
+import com.gokhan.goflows.settings.OneHandedMode
+
+import com.gokhan.goflows.settings.SettingsPreferences
+
+import com.gokhan.goflows.settings.SettingsUiState
+
+import kotlinx.coroutines.Dispatchers
+
+import kotlinx.coroutines.launch
+
+import kotlinx.coroutines.withContext
+
+import java.io.File
+
+import java.text.SimpleDateFormat
+
+import java.util.Date
+
+import java.util.Locale
+import com.gokhan.goflows.R
+import com.gokhan.goflows.i18n.txt
+import com.gokhan.goflows.i18n.txtPlural
+import com.gokhan.goflows.i18n.AppLanguage
+import com.gokhan.goflows.i18n.Strings
+import android.app.Activity
+import android.content.ContextWrapper
+
+
+
+// =============================================================================
+
+// SADELEŞTİRİLMİŞ AYARLAR EKRANI
+
+// =============================================================================
+
+
+
+/**
+
+ * Profil ikonu ile açılan, tek sütunlu ve başparmak dostu Ayarlar ekranı.
+
+ * Bazı tercihler mevcut ana ekran durumuyla köprülenir (para birimi, dil,
+
+ * tek el modu, profil fotoğrafı) ki değişiklik anında tüm uygulamaya yansısın;
+
+ * kalan tercihler Preferences DataStore'da saklanır.
+
+ */
+
+@Composable
+fun SettingsScreen(
+    onBack: () -> Unit,
+    profileName: String,
+    onUpdateProfileName: (String) -> Unit,
+    profileEmail: String,
+    onUpdateProfileEmail: (String) -> Unit,
+    profilePhotoPath: String?,
+    onUpdateProfilePhoto: (String?) -> Unit,
+    currency: String,
+    onUpdateCurrency: (String) -> Unit,
+    country: String,
+    onUpdateCountry: (String) -> Unit,
+    ratesStatus: String = "",
+    onRefreshRates: () -> Unit = {},
+    transactions: List<TransactionItem>,
+    onCreateBackup: () -> String,
+    onRestoreBackup: (String) -> Boolean,
+    onClearAllData: () -> Unit,
+    onNavigateToTab: (Int) -> Unit,
+    onLogout: () -> Unit = {}
+) {
+
+    BackHandler(onBack = onBack)
+
+
+
+    val context = LocalContext.current
+    val uiLocale = Strings.locale
+    val currentCurrency = AppCurrency.fromSetting(currency)
+    val currentCountry = AppCountry.fromName(country)
+    val currentLanguage = remember { AppLanguage.selected(context) }
+
+    val settingsPrefs = remember(context) { SettingsPreferences(context) }
+
+    val state by settingsPrefs.settings.collectAsState(initial = SettingsUiState())
+
+    val scope = rememberCoroutineScope()
+
+    // Bildirim izni durumu; sistem ayarlarından dönünce (ON_RESUME) yeniden okunur.
+    var canPostNotifications by remember { mutableStateOf(GoFlowsNotifications.canPost(context)) }
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                canPostNotifications = GoFlowsNotifications.canPost(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        canPostNotifications = GoFlowsNotifications.canPost(context)
+        if (granted) ReminderWorker.runNow(context)
+    }
+    /** İzni ister; kalıcı olarak reddedildiyse ya da uygulama bildirimleri kapalıysa sistem ayarını açar. */
+    fun requestNotificationAccess() {
+        val activity = context as? android.app.Activity
+        val permission = android.Manifest.permission.POST_NOTIFICATIONS
+        val needsRuntimePermission = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
+        val devicePrefs = context.getSharedPreferences("goflows_device", android.content.Context.MODE_PRIVATE)
+        val askedBefore = devicePrefs.getBoolean("notification_permission_requested", false)
+        val canShowDialog = activity != null &&
+            (!askedBefore || androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, permission))
+        if (needsRuntimePermission && canShowDialog) {
+            devicePrefs.edit().putBoolean("notification_permission_requested", true).apply()
+            notificationPermissionLauncher.launch(permission)
+        } else {
+            GoFlowsNotifications.openSystemSettings(context)
+        }
+    }
+
+
+
+    var showProfileEdit by remember { mutableStateOf(false) }
+    var showPhotoSourceDialog by remember { mutableStateOf(false) }
+    var showHorizonDialog by remember { mutableStateOf(false) }
+    var showBudgetDialog by remember { mutableStateOf(false) }
+    var isRegionalSettingsExpanded by remember { mutableStateOf(false) }
+    var isBudgetSettingsExpanded by remember { mutableStateOf(false) }
+    var isPrivacyExpanded by remember { mutableStateOf(false) }
+    var isBackupExpanded by remember { mutableStateOf(false) }
+    var isAccountExpanded by remember { mutableStateOf(false) }
+    var isGeneralExpanded by remember { mutableStateOf(true) }
+    var isBudgetExpanded by remember { mutableStateOf(true) }
+    var isDataExpanded by remember { mutableStateOf(true) }
+    var showCurrencyDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showCountryDialog by remember { mutableStateOf(false) }
+    var isNotificationsExpanded by remember { mutableStateOf(false) }
+    var resetStep by remember { mutableIntStateOf(0) }
+
+
+
+    // Kamera çekimi için geçici dosya
+
+    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+
+
+
+    // 1. Galeriden Seçme Başlatıcısı
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+
+        ActivityResultContracts.GetContent()
+
+    ) { uri: Uri? ->
+
+        if (uri != null) {
+
+            val savedPath = copyUriToProfileFile(context, uri)
+
+            if (savedPath != null) {
+
+                onUpdateProfilePhoto(savedPath)
+
+                Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
+
+            } else {
+
+                Toast.makeText(context, txt(R.string.gorsel_kaydedilemedi), Toast.LENGTH_SHORT).show()
+
+            }
+
+        }
+
+    }
+
+
+
+    // 2. Kamerayla Çekme Başlatıcısı
+
+    val cameraLauncher = rememberLauncherForActivityResult(
+
+        ActivityResultContracts.TakePicture()
+
+    ) { success: Boolean ->
+
+        val file = pendingCameraFile
+
+        if (success && file != null && file.exists() && file.length() > 0L) {
+
+            val targetFile = File(context.filesDir, "profile_avatar_${System.currentTimeMillis()}.jpg")
+
+            file.copyTo(targetFile, overwrite = true)
+
+            file.delete()
+
+            cleanupOldProfileAvatars(context, targetFile.name)
+
+            onUpdateProfilePhoto(targetFile.absolutePath)
+
+            Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
+
+        }
+
+        pendingCameraFile = null
+
+    }
+
+
+
+    val startCameraCapture: () -> Unit = {
+
+        runCatching {
+
+            val tempFile = File(context.cacheDir, "temp_avatar_${System.currentTimeMillis()}.jpg")
+
+            val uri = FileProvider.getUriForFile(
+
+                context,
+
+                "${context.packageName}.fileprovider",
+
+                tempFile
+
+            )
+
+            pendingCameraFile = tempFile
+
+            cameraLauncher.launch(uri)
+
+        }.onFailure {
+
+            Toast.makeText(context, txt(R.string.kamera_baslatilamadi), Toast.LENGTH_SHORT).show()
+
+        }
+
+    }
+
+
+
+    // 3. Kamera İzni Başlatıcısı
+
+    val cameraPermissionLauncher = rememberLauncherForActivityResult(
+
+        ActivityResultContracts.RequestPermission()
+
+    ) { granted: Boolean ->
+
+        if (granted) {
+
+            startCameraCapture()
+
+        } else {
+
+            Toast.makeText(context, txt(R.string.fotograf_cekmek_icin_kamera), Toast.LENGTH_SHORT).show()
+
+        }
+
+    }
+
+
+
+    val backupTimeText = if (state.lastBackupAtMillis > 0L) {
+
+        txt(R.string.son) + SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr"))
+
+            .format(Date(state.lastBackupAtMillis))
+
+    } else {
+
+        txt(R.string.henuz_yedek_alinmadi)
+
+    }
+
+
+
+    val restoreLauncher = rememberLauncherForActivityResult(
+
+        ActivityResultContracts.OpenDocument()
+
+    ) { uri ->
+
+        if (uri != null) {
+
+            val json = try {
+
+                context.contentResolver.openInputStream(uri)
+
+                    ?.use { it.readBytes().decodeToString() }
+
+                    .orEmpty()
+
+            } catch (e: Exception) {
+
+                e.printStackTrace()
+
+                ""
+
+            }
+
+            if (json.isBlank()) {
+
+                Toast.makeText(context, txt(R.string.dosya_okunamadi), Toast.LENGTH_SHORT).show()
+
+            } else if (onRestoreBackup(json)) {
+
+                Toast.makeText(context, txt(R.string.yedek_geri_yuklendi), Toast.LENGTH_LONG).show()
+
+            } else {
+
+                Toast.makeText(context, txt(R.string.gecersiz_yedek_dosyasi), Toast.LENGTH_LONG).show()
+
+            }
+
+        }
+
+    }
+
+
+
+    Column(
+
+        modifier = Modifier
+
+            .fillMaxSize()
+
+            .background(GoFlowsColors.background)
+
+            .statusBarsPadding()
+
+    ) {
+
+        // Üst Geri Dönüş Çubuğu
+
+        Row(
+
+            modifier = Modifier
+
+                .fillMaxWidth()
+
+                .padding(horizontal = 8.dp, vertical = 8.dp),
+
+            verticalAlignment = Alignment.CenterVertically
+
+        ) {
+
+            IconButton(onClick = onBack) {
+
+                Icon(
+
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+
+                    contentDescription = txt(R.string.geri),
+
+                    tint = Color.White
+
+                )
+
+            }
+
+            Text(
+
+                text = txt(R.string.ayarlar),
+
+                color = Color.White,
+
+                fontSize = 19.sp,
+
+                fontWeight = FontWeight.Bold
+
+            )
+
+        }
+
+
+
+        LazyColumn(
+
+            modifier = Modifier.fillMaxSize(),
+
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
+
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+
+        ) {
+
+            // -----------------------------------------------------------------
+
+            // ÜST PROFİL KARTI
+
+            // -----------------------------------------------------------------
+
+            item {
+
+                Card(
+
+                    modifier = Modifier.fillMaxWidth(),
+
+                    shape = RoundedCornerShape(18.dp),
+
+                    colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card),
+
+                    border = BorderStroke(1.dp, GoFlowsColors.divider)
+
+                ) {
+
+                    Row(
+
+                        modifier = Modifier
+
+                            .fillMaxWidth()
+
+                            .padding(16.dp),
+
+                        verticalAlignment = Alignment.CenterVertically,
+
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+
+                    ) {
+
+                        // Tıklanabilir Profil Simgesi -> Galeri / Kamera Seçeneği Açar
+
+                        Box(
+
+                            modifier = Modifier
+
+                                .size(54.dp)
+
+                                .clickable { showPhotoSourceDialog = true },
+
+                            contentAlignment = Alignment.Center
+
+                        ) {
+
+                            ProfileAvatarImage(
+
+                                photoPath = profilePhotoPath,
+
+                                profileName = profileName,
+
+                                size = 52.dp,
+
+                                backgroundColor = GoFlowsColors.green,
+
+                                fontSize = 16.sp
+
+                            )
+
+                            Box(
+
+                                modifier = Modifier
+
+                                    .align(Alignment.BottomEnd)
+
+                                    .size(20.dp)
+
+                                    .clip(CircleShape)
+
+                                    .background(GoFlowsColors.surface)
+
+                                    .border(1.dp, GoFlowsColors.divider, CircleShape),
+
+                                contentAlignment = Alignment.Center
+
+                            ) {
+
+                                Icon(
+
+                                    imageVector = Icons.Default.CameraAlt,
+
+                                    contentDescription = txt(R.string.profil_resmini_degistir),
+
+                                    tint = GoFlowsColors.green,
+
+                                    modifier = Modifier.size(11.dp)
+
+                                )
+
+                            }
+
+                        }
+
+
+
+                        Column(
+
+                            modifier = Modifier
+
+                                .weight(1f)
+
+                                .clickable { showProfileEdit = true }
+
+                        ) {
+
+                            Text(
+
+                                text = profileName,
+
+                                color = Color.White,
+
+                                fontSize = 16.sp,
+
+                                fontWeight = FontWeight.Bold,
+
+                                maxLines = 1,
+
+                                overflow = TextOverflow.Ellipsis
+
+                            )
+
+                            Spacer(Modifier.height(2.dp))
+
+                            Text(
+
+                                text = profileEmail,
+
+                                color = GoFlowsColors.textSecondary,
+
+                                fontSize = 12.sp,
+
+                                maxLines = 1,
+
+                                overflow = TextOverflow.Ellipsis
+
+                            )
+
+                        }
+
+
+
+                        IconButton(
+
+                            onClick = { showProfileEdit = true },
+
+                            colors = IconButtonDefaults.iconButtonColors(
+
+                                containerColor = GoFlowsColors.surface
+
+                            )
+
+                        ) {
+
+                            Icon(
+
+                                imageVector = Icons.Default.Edit,
+
+                                contentDescription = txt(R.string.profili_duzenle),
+
+                                tint = GoFlowsColors.green,
+
+                                modifier = Modifier.size(18.dp)
+
+                            )
+
+                        }
+
+                        Spacer(Modifier.width(6.dp))
+                        IconButton(
+                            onClick = onLogout,
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = GoFlowsColors.surface
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = txt(R.string.cikis_yap),
+                                tint = GoFlowsColors.red,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // GENEL TERCİHLER
+            // -----------------------------------------------------------------
+            item {
+                SettingsSectionHeader(
+                    title = txt(R.string.genel_tercihler),
+                    expanded = isGeneralExpanded,
+                    onClick = { isGeneralExpanded = !isGeneralExpanded }
+                )
+            }
+            if (isGeneralExpanded) {
+                item {
+                    SettingsCard {
+                        // Alt ayarlar girintili ayrı bir panelde gösterilir; böylece altındaki
+                        // ana satırlar alt seçenek gibi görünmez.
+                        SettingsExpandableRow(
+                            icon = Icons.Default.Language,
+                            title = txt(R.string.bolgesel_ayarlar),
+                            subtitle = txt(R.string.para_birimi_dil_ve),
+                            summary = "${currentCountry.displayName(uiLocale)} • ${currentCurrency.symbol}",
+                            expanded = isRegionalSettingsExpanded,
+                            onToggle = { isRegionalSettingsExpanded = !isRegionalSettingsExpanded }
+                        ) {
+                            SettingsSubRow(
+                                icon = Icons.Default.AccountBalanceWallet,
+                                title = txt(R.string.ana_para_birimi),
+                                subtitle = "${currentCurrency.symbol}  ${currentCurrency.displayName(uiLocale)} (${currentCurrency.code})",
+                                onClick = { showCurrencyDialog = true }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.CurrencyExchange,
+                                title = txt(R.string.doviz_kurlari),
+                                subtitle = ratesStatus.ifBlank { txt(R.string.farkli_para_birimindeki_islemler) },
+                                value = txt(R.string.yenile),
+                                onClick = onRefreshRates
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.Translate,
+                                title = txt(R.string.uygulama_dili),
+                                subtitle = languageLabel(currentLanguage, context),
+                                onClick = { showLanguageDialog = true }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.Public,
+                                title = txt(R.string.ulke),
+                                subtitle = currentCountry.displayName(uiLocale),
+                                onClick = { showCountryDialog = true }
+                            )
+                        }
+                    }
+                }
+                item {
+                    SettingsCard {
+                        val enabledCount = listOf(state.budgetAlertsEnabled, state.paymentRemindersEnabled).count { it }
+                        SettingsExpandableRow(
+                            icon = Icons.Default.NotificationsActive,
+                            title = txt(R.string.bildirimler),
+                            subtitle = txt(R.string.butce_ve_odeme_hatirlatici),
+                            summary = when (enabledCount) {
+                                0 -> txt(R.string.kapali)
+                                2 -> txt(R.string.acik)
+                                else -> txt(R.string.n_2_acik, enabledCount)
+                            },
+                            expanded = isNotificationsExpanded,
+                            onToggle = { isNotificationsExpanded = !isNotificationsExpanded }
+                        ) {
+                            if (!canPostNotifications && enabledCount > 0) {
+                                SettingsSubRow(
+                                    icon = Icons.Default.NotificationsOff,
+                                    title = txt(R.string.bildirim_izni_kapali),
+                                    subtitle = txt(R.string.uyarilarin_telefonuna_gelmesi),
+                                    value = txt(R.string.izin_ver),
+                                    titleColor = GoFlowsColors.orange,
+                                    onClick = { requestNotificationAccess() }
+                                )
+                                SettingsSubDivider()
+                            }
+                            SettingsSubSwitchRow(
+                                icon = Icons.Default.NotificationsActive,
+                                title = txt(R.string.butce_siniri_uyarilari),
+                                subtitle = txt(R.string.kategori_limitinin_80_ine),
+                                checked = state.budgetAlertsEnabled,
+                                onCheckedChange = { checked ->
+                                    scope.launch { settingsPrefs.setBudgetAlertsEnabled(checked) }
+                                    if (checked && !canPostNotifications) requestNotificationAccess()
+                                }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubSwitchRow(
+                                icon = Icons.Default.Repeat,
+                                title = txt(R.string.odeme_hatirlaticilari),
+                                subtitle = txtPlural(R.plurals.sabit_odemeler_vadesinden_gun, state.storyHorizonDays),
+                                checked = state.paymentRemindersEnabled,
+                                onCheckedChange = { checked ->
+                                    scope.launch { settingsPrefs.setPaymentRemindersEnabled(checked) }
+                                    if (checked && !canPostNotifications) requestNotificationAccess()
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // BÜTÇE VE GÖRÜNÜM
+            // -----------------------------------------------------------------
+            item {
+                SettingsSectionHeader(
+                    title = txt(R.string.butce_ve_gorunum),
+                    expanded = isBudgetExpanded,
+                    onClick = { isBudgetExpanded = !isBudgetExpanded }
+                )
+            }
+            if (isBudgetExpanded) {
+                item {
+                    SettingsCard {
+                        SettingsExpandableRow(
+                            icon = Icons.Default.CalendarMonth,
+                            title = txt(R.string.butce_ayarlari),
+                            subtitle = txt(R.string.butce_donemi_ve_yaklasan),
+                            summary = txt(R.string.gun, state.budgetStartDay),
+                            expanded = isBudgetSettingsExpanded,
+                            onToggle = { isBudgetSettingsExpanded = !isBudgetSettingsExpanded }
+                        ) {
+                            SettingsSubRow(
+                                icon = Icons.Default.CalendarMonth,
+                                title = txt(R.string.butce_donem_baslangici),
+                                subtitle = txt(R.string.aylik_butce_dongusunun_basladigi),
+                                value = txt(R.string.gun, state.budgetStartDay),
+                                onClick = { showBudgetDialog = true }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.Repeat,
+                                title = txt(R.string.yaklasan_odemeler),
+                                subtitle = txt(R.string.odemeler_karti_ve_hatirlaticilar),
+                                value = horizonLabel(state.storyHorizonDays),
+                                onClick = { showHorizonDialog = true }
+                            )
+                        }
+                    }
+                }
+                item {
+                    SettingsCard {
+                        SettingsExpandableRow(
+                            icon = Icons.Default.VisibilityOff,
+                            title = txt(R.string.gizlilik),
+                            subtitle = txt(R.string.tutarlarin_ekranda_nasil_gorunec),
+                            summary = if (state.hideBalances) txt(R.string.gizli) else txt(R.string.gorunur),
+                            expanded = isPrivacyExpanded,
+                            onToggle = { isPrivacyExpanded = !isPrivacyExpanded }
+                        ) {
+                            SettingsSubSwitchRow(
+                                icon = Icons.Default.VisibilityOff,
+                                title = txt(R.string.bakiyeleri_gizle),
+                                subtitle = txt(R.string.ana_ekranda_tutarlari_olarak),
+                                checked = state.hideBalances,
+                                onCheckedChange = { checked ->
+                                    scope.launch { settingsPrefs.setHideBalances(checked) }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // VERİ VE YEDEKLEME
+            // -----------------------------------------------------------------
+            item {
+                SettingsSectionHeader(
+                    title = txt(R.string.veri_ve_yedekleme),
+                    expanded = isDataExpanded,
+                    onClick = { isDataExpanded = !isDataExpanded }
+                )
+            }
+            if (isDataExpanded) {
+                item {
+                    SettingsCard {
+                        SettingsExpandableRow(
+                            icon = Icons.Default.Backup,
+                            title = txt(R.string.yedekleme_ve_disa_aktarma),
+                            subtitle = backupTimeText,
+                            expanded = isBackupExpanded,
+                            onToggle = { isBackupExpanded = !isBackupExpanded }
+                        ) {
+                            SettingsSubRow(
+                                icon = Icons.Default.Save,
+                                title = txt(R.string.yedek_olustur),
+                                subtitle = txt(R.string.tum_verilerini_json_dosyasi),
+                                onClick = {
+                                    val json = onCreateBackup()
+                                    val ok = shareTextFile(
+                                        context = context,
+                                        fileName = "goflows_yedek.json",
+                                        mime = "application/json",
+                                        content = json
+                                    )
+                                    if (ok) {
+                                        scope.launch {
+                                            settingsPrefs.setLastBackupAt(System.currentTimeMillis())
+                                        }
+                                    } else {
+                                        Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.CloudDownload,
+                                title = txt(R.string.yedekten_geri_yukle),
+                                subtitle = txt(R.string.daha_once_disa_aktarilan),
+                                onClick = {
+                                    restoreLauncher.launch(arrayOf("application/json", "*/*"))
+                                }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.Share,
+                                title = txt(R.string.csv_olarak_disa_aktar),
+                                subtitle = txtPlural(R.plurals.kayit_excel_uyumlu_csv, transactions.size),
+                                onClick = {
+                                    val csv = buildTransactionsCsv(transactions)
+                                    val ok = shareTextFile(
+                                        context = context,
+                                        fileName = "goflows_islemler.csv",
+                                        mime = "text/csv",
+                                        content = csv
+                                    )
+                                    if (!ok) {
+                                        Toast.makeText(context, txt(R.string.csv_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                item {
+                    SettingsCard {
+                        SettingsExpandableRow(
+                            icon = Icons.Default.ManageAccounts,
+                            title = txt(R.string.hesap),
+                            subtitle = txt(R.string.verileri_sifirla_veya_oturumu),
+                            expanded = isAccountExpanded,
+                            onToggle = { isAccountExpanded = !isAccountExpanded }
+                        ) {
+                            SettingsSubRow(
+                                icon = Icons.Default.DeleteForever,
+                                title = txt(R.string.tum_verileri_sifirla),
+                                subtitle = txt(R.string.tum_islemleri_limitleri_ve),
+                                titleColor = GoFlowsColors.red,
+                                onClick = { resetStep = 1 }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.AutoMirrored.Filled.Logout,
+                                title = txt(R.string.hesaptan_cikis_yap),
+                                subtitle = txt(R.string.oturumu_kapat_ve_giris),
+                                titleColor = GoFlowsColors.red,
+                                onClick = onLogout
+                            )
+                        }
+                    }
+                }
+            }
+
+        }
+
+    }
+
+
+
+    // -------------------------------------------------------------------------
+
+    // GALERİ VE KAMERA SEÇİM DİYALOĞU (PROFİL SİMGESİNE TIKLANINCA AÇILIR)
+
+    // -------------------------------------------------------------------------
+
+    if (showPhotoSourceDialog) {
+
+        AlertDialog(
+
+            onDismissRequest = { showPhotoSourceDialog = false },
+
+            containerColor = GoFlowsColors.card,
+
+            title = {
+
+                Text(
+
+                    text = txt(R.string.profil_resmi),
+
+                    color = Color.White,
+
+                    fontWeight = FontWeight.Bold,
+
+                    fontSize = 17.sp
+
+                )
+
+            },
+
+            text = {
+
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+                    // Seçenek 1: Galeri
+
+                    Row(
+
+                        modifier = Modifier
+
+                            .fillMaxWidth()
+
+                            .clip(RoundedCornerShape(12.dp))
+
+                            .background(GoFlowsColors.surface)
+
+                            .clickable {
+
+                                showPhotoSourceDialog = false
+
+                                galleryLauncher.launch("image/*")
+
+                            }
+
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+
+                        verticalAlignment = Alignment.CenterVertically,
+
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+
+                    ) {
+
+                        Icon(
+
+                            imageVector = Icons.Default.PhotoLibrary,
+
+                            contentDescription = null,
+
+                            tint = GoFlowsColors.green,
+
+                            modifier = Modifier.size(22.dp)
+
+                        )
+
+                        Column {
+
+                            Text(
+
+                                text = txt(R.string.galeriden_sec),
+
+                                color = Color.White,
+
+                                fontSize = 14.sp,
+
+                                fontWeight = FontWeight.SemiBold
+
+                            )
+
+                            Text(
+
+                                text = txt(R.string.cihazindaki_fotograflardan_birin),
+
+                                color = GoFlowsColors.textSecondary,
+
+                                fontSize = 11.5.sp
+
+                            )
+
+                        }
+
+                    }
+
+
+
+                    // Seçenek 2: Kamera
+
+                    Row(
+
+                        modifier = Modifier
+
+                            .fillMaxWidth()
+
+                            .clip(RoundedCornerShape(12.dp))
+
+                            .background(GoFlowsColors.surface)
+
+                            .clickable {
+
+                                showPhotoSourceDialog = false
+
+                                val granted = ContextCompat.checkSelfPermission(
+
+                                    context,
+
+                                    Manifest.permission.CAMERA
+
+                                ) == PackageManager.PERMISSION_GRANTED
+
+                                if (granted) {
+
+                                    startCameraCapture()
+
+                                } else {
+
+                                    cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
+
+                                }
+
+                            }
+
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+
+                        verticalAlignment = Alignment.CenterVertically,
+
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+
+                    ) {
+
+                        Icon(
+
+                            imageVector = Icons.Default.CameraAlt,
+
+                            contentDescription = null,
+
+                            tint = GoFlowsColors.blue,
+
+                            modifier = Modifier.size(22.dp)
+
+                        )
+
+                        Column {
+
+                            Text(
+
+                                text = txt(R.string.kamerayla_cek),
+
+                                color = Color.White,
+
+                                fontSize = 14.sp,
+
+                                fontWeight = FontWeight.SemiBold
+
+                            )
+
+                            Text(
+
+                                text = txt(R.string.yeni_bir_profil_fotografi),
+
+                                color = GoFlowsColors.textSecondary,
+
+                                fontSize = 11.5.sp
+
+                            )
+
+                        }
+
+                    }
+
+                }
+
+            },
+
+            confirmButton = {
+
+                TextButton(onClick = { showPhotoSourceDialog = false }) {
+
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+
+                }
+
+            }
+
+        )
+
+    }
+
+
+
+    // -------------------------------------------------------------------------
+
+    // DİĞER DİALOGLAR
+
+    // -------------------------------------------------------------------------
+
+    if (showProfileEdit) {
+
+        ProfileEditDialog(
+
+            initialName = profileName,
+
+            initialEmail = profileEmail,
+
+            onDismiss = { showProfileEdit = false },
+
+            onSave = { name, email ->
+
+                onUpdateProfileName(name)
+
+                onUpdateProfileEmail(email)
+
+                showProfileEdit = false
+
+            }
+
+        )
+
+    }
+
+    if (showCurrencyDialog) {
+        AlertDialog(
+            onDismissRequest = { showCurrencyDialog = false },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.para_birimi_secin), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    AppCurrency.sortedFor(uiLocale).forEach { cur ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    onUpdateCurrency(cur.displayLabel)
+                                    showCurrencyDialog = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                "${cur.symbol}  ${cur.displayName(uiLocale)} (${cur.code})",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (currentCurrency == cur) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCurrencyDialog = false }) {
+                    Text(txt(R.string.iptal), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
+
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { showLanguageDialog = false },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.uygulama_dili_secin), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AppLanguage.entries.forEach { lang ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    showLanguageDialog = false
+                                    if (lang != currentLanguage) {
+                                        context.findActivity()?.let { AppLanguage.apply(it, lang) }
+                                    }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(languageLabel(lang, context), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            if (currentLanguage == lang) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLanguageDialog = false }) {
+                    Text(txt(R.string.iptal), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
+
+    if (showCountryDialog) {
+        AlertDialog(
+            onDismissRequest = { showCountryDialog = false },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.ulke_secin), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    AppCountry.sortedFor(uiLocale).forEach { cnt ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    onUpdateCountry(cnt.storageName)
+                                    showCountryDialog = false
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(cnt.displayName(uiLocale), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            if (currentCountry == cnt) {
+                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCountryDialog = false }) {
+                    Text(txt(R.string.iptal), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
+
+    if (showHorizonDialog) {
+
+        val options = listOf(
+
+            Triple(3, txt(R.string.n_3_gun), txt(R.string.en_yakin_3_gunu)),
+
+            Triple(7, txt(R.string.n_7_gun), txt(R.string.en_yakin_7_gunu)),
+
+            Triple(30, txt(R.string.tum_ay), txt(R.string.tum_yaklasan_odemeleri_goster))
+
+        )
+
+        SingleChoiceDialog(
+
+            title = txt(R.string.yaklasan_odemeler),
+
+            options = options.map { it.second to it.third },
+
+            selectedIndex = options.indexOfFirst { it.first == state.storyHorizonDays }
+
+                .takeIf { it >= 0 } ?: 1,
+
+            onSelect = { index ->
+
+                scope.launch { settingsPrefs.setStoryHorizonDays(options[index].first) }
+
+                showHorizonDialog = false
+
+            },
+
+            onDismiss = { showHorizonDialog = false }
+
+        )
+
+    }
+
+
+
+    if (showBudgetDialog) {
+
+        BudgetCategoryDialog(
+
+            startDay = state.budgetStartDay,
+
+            onStartDayChange = { day ->
+
+                scope.launch { settingsPrefs.setBudgetStartDay(day) }
+
+            },
+
+            onManageCategories = {
+
+                showBudgetDialog = false
+
+                onNavigateToTab(2)
+
+            },
+
+            onDismiss = { showBudgetDialog = false }
+
+        )
+
+    }
+
+
+
+    if (resetStep == 1) {
+
+        AlertDialog(
+
+            onDismissRequest = { resetStep = 0 },
+
+            containerColor = GoFlowsColors.card,
+
+            title = { Text(txt(R.string.verileri_sifirla), color = GoFlowsColors.red, fontWeight = FontWeight.Bold) },
+
+            text = {
+
+                Text(
+
+                    txt(R.string.tum_islemler_birikimler_ve),
+
+                    color = GoFlowsColors.textSecondary,
+
+                    fontSize = 14.sp
+
+                )
+
+            },
+
+            confirmButton = {
+
+                TextButton(onClick = { resetStep = 2 }) {
+
+                    Text(txt(R.string.devam_et), color = GoFlowsColors.orange, fontWeight = FontWeight.Bold)
+
+                }
+
+            },
+
+            dismissButton = {
+
+                TextButton(onClick = { resetStep = 0 }) {
+
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+
+                }
+
+            }
+
+        )
+
+    }
+
+
+
+    if (resetStep == 2) {
+
+        AlertDialog(
+
+            onDismissRequest = { resetStep = 0 },
+
+            containerColor = GoFlowsColors.card,
+
+            title = { Text(txt(R.string.son_onay), color = GoFlowsColors.red, fontWeight = FontWeight.Bold) },
+
+            text = {
+
+                Text(
+
+                    txt(R.string.silme_islemini_onayliyor_musunuz),
+
+                    color = GoFlowsColors.textSecondary,
+
+                    fontSize = 14.sp
+
+                )
+
+            },
+
+            confirmButton = {
+
+                Button(
+
+                    onClick = {
+
+                        onClearAllData()
+
+                        resetStep = 0
+
+                        Toast.makeText(context, txt(R.string.tum_veriler_sifirlandi), Toast.LENGTH_SHORT).show()
+
+                    },
+
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.red)
+
+                ) {
+
+                    Text(txt(R.string.evet_sifirla), color = Color.White, fontWeight = FontWeight.Bold)
+
+                }
+
+            },
+
+            dismissButton = {
+
+                TextButton(onClick = { resetStep = 0 }) {
+
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+
+                }
+
+            }
+
+        )
+
+    }
+
+}
+
+
+
+// =============================================================================
+
+// ORTAK PROFİL AVATAR BİLEŞENİ VE DOSYA YARDIMCILARI
+
+// =============================================================================
+
+
+
+@Composable
+
+internal fun ProfileAvatarImage(
+
+    photoPath: String?,
+
+    profileName: String,
+
+    size: Dp,
+
+    backgroundColor: Color,
+
+    fontSize: TextUnit
+
+) {
+
+    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = photoPath) {
+
+        value = if (photoPath.isNullOrBlank()) {
+
+            null
+
+        } else {
+
+            withContext(Dispatchers.IO) {
+
+                runCatching {
+
+                    val file = File(photoPath)
+
+                    if (!file.exists()) return@runCatching null
+
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+
+                    BitmapFactory.decodeFile(photoPath, bounds)
+
+                    var sampleSize = 1
+
+                    while (bounds.outWidth / (sampleSize * 2) >= 256 &&
+
+                        bounds.outHeight / (sampleSize * 2) >= 256
+
+                    ) {
+
+                        sampleSize *= 2
+
+                    }
+
+                    BitmapFactory.decodeFile(
+
+                        photoPath,
+
+                        BitmapFactory.Options().apply { inSampleSize = sampleSize }
+
+                    )
+
+                }.getOrNull()
+
+            }
+
+        }
+
+    }
+
+
+
+    Box(
+
+        modifier = Modifier
+
+            .size(size)
+
+            .clip(CircleShape)
+
+            .background(backgroundColor),
+
+        contentAlignment = Alignment.Center
+
+    ) {
+
+        if (bitmap != null) {
+
+            Image(
+
+                bitmap = bitmap!!.asImageBitmap(),
+
+                contentDescription = txt(R.string.profil_resmi),
+
+                modifier = Modifier.fillMaxSize(),
+
+                contentScale = ContentScale.Crop
+
+            )
+
+        } else {
+
+            Text(
+
+                text = initialsOf(profileName),
+
+                color = Color.White,
+
+                fontWeight = FontWeight.ExtraBold,
+
+                fontSize = fontSize
+
+            )
+
+        }
+
+    }
+
+}
+
+
+
+private fun copyUriToProfileFile(context: Context, uri: Uri): String? = runCatching {
+
+    val targetFile = File(context.filesDir, "profile_avatar_${System.currentTimeMillis()}.jpg")
+
+    context.contentResolver.openInputStream(uri)?.use { input ->
+
+        targetFile.outputStream().use { output ->
+
+            input.copyTo(output)
+
+        }
+
+    }
+
+    if (targetFile.exists() && targetFile.length() > 0L) {
+
+        cleanupOldProfileAvatars(context, targetFile.name)
+
+        targetFile.absolutePath
+
+    } else {
+
+        null
+
+    }
+
+}.getOrNull()
+
+
+
+private fun cleanupOldProfileAvatars(context: Context, keepFileName: String) {
+
+    context.filesDir.listFiles()
+
+        ?.filter { it.name.startsWith("profile_avatar_") && it.name != keepFileName }
+
+        ?.forEach { it.delete() }
+
+}
+
+
+
+// =============================================================================
+
+// AYARLAR SATIR VE DİYALOG BİLEŞENLERİ
+
+// =============================================================================
+
+
+
+@Composable
+
+private fun SettingsSectionTitle(title: String) {
+
+    Text(
+
+        text = title,
+
+        color = GoFlowsColors.green,
+
+        fontSize = 13.sp,
+
+        fontWeight = FontWeight.Bold,
+
+        modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+
+    )
+
+}
+
+
+
+@Composable
+
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+
+    Card(
+
+        modifier = Modifier.fillMaxWidth(),
+
+        shape = RoundedCornerShape(16.dp),
+
+        colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card),
+
+        border = BorderStroke(1.dp, GoFlowsColors.divider)
+
+    ) {
+
+        Column(modifier = Modifier.fillMaxWidth(), content = content)
+
+    }
+
+}
+
+
+
+@Composable
+
+private fun SettingsDivider() {
+
+    HorizontalDivider(color = GoFlowsColors.divider, thickness = 1.dp, modifier = Modifier.padding(horizontal = 16.dp))
+
+}
+
+
+
+@Composable
+
+private fun SettingsRowIcon(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color = GoFlowsColors.green
+) {
+
+    Box(
+
+        modifier = Modifier
+
+            .size(36.dp)
+
+            .clip(RoundedCornerShape(10.dp))
+
+            .background(GoFlowsColors.surface),
+
+        contentAlignment = Alignment.Center
+
+    ) {
+
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+
+    }
+
+}
+
+
+
+@Composable
+
+private fun SettingsNavRow(
+
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+
+    title: String,
+
+    subtitle: String? = null,
+
+    value: String? = null,
+
+    titleColor: Color = Color.White,
+
+    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.ChevronRight,
+
+    onClick: () -> Unit
+
+) {
+
+    Row(
+
+        modifier = Modifier
+
+            .fillMaxWidth()
+
+            .clickable(onClick = onClick)
+
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+
+        verticalAlignment = Alignment.CenterVertically,
+
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+
+    ) {
+
+        // Tehlikeli işlemlerde (kırmızı başlık) ikon da aynı renkte olur.
+        SettingsRowIcon(icon, tint = if (titleColor == Color.White) GoFlowsColors.green else titleColor)
+
+        Column(modifier = Modifier.weight(1f)) {
+
+            Text(
+
+                title,
+
+                color = titleColor,
+
+                fontSize = 14.sp,
+
+                fontWeight = FontWeight.SemiBold,
+
+                maxLines = 1,
+
+                overflow = TextOverflow.Ellipsis
+
+            )
+
+            if (subtitle != null) {
+
+                Text(
+
+                    subtitle,
+
+                    color = GoFlowsColors.textSecondary,
+
+                    fontSize = 11.5.sp,
+
+                    maxLines = 2,
+
+                    overflow = TextOverflow.Ellipsis
+
+                )
+
+            }
+
+        }
+
+        if (value != null) {
+
+            // Değer metni başlığa yer bırakacak şekilde sınırlandırılır (başlık kesilmesin).
+            Text(
+                value,
+                color = GoFlowsColors.green,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 110.dp)
+            )
+
+        }
+
+        Icon(trailingIcon, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(20.dp))
+
+    }
+
+}
+
+/** Açılır bir ayar satırının alt seçenekleri için girintili, sol kenarı vurgulu panel. */
+@Composable
+private fun SettingsSubPanel(content: @Composable ColumnScope.() -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 32.dp, end = 12.dp, bottom = 12.dp)
+            .height(IntrinsicSize.Min)
+    ) {
+        Box(
+            modifier = Modifier
+                .width(2.dp)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(1.dp))
+                .background(GoFlowsColors.green.copy(alpha = 0.5f))
+        )
+        Spacer(Modifier.width(10.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(GoFlowsColors.background),
+            content = content
+        )
+    }
+}
+
+/**
+ * Açılır ayar grubu: ana satır + altında girintili alt panel. Ayarlar ekranındaki tüm
+ * gruplar (Bölgesel Ayarlar, Bütçe, Görünüm, Yedekleme, Hesap) aynı yapıyı kullanır.
+ */
+@Composable
+private fun SettingsExpandableRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    summary: String? = null,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    titleColor: Color = Color.White,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    SettingsNavRow(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        value = if (expanded) null else summary,
+        titleColor = titleColor,
+        trailingIcon = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+        onClick = onToggle
+    )
+    AnimatedVisibility(
+        visible = expanded,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut()
+    ) {
+        SettingsSubPanel(content = content)
+    }
+}
+
+/** Alt panel içinde açma/kapama anahtarlı satır. */
+@Composable
+private fun SettingsSubSwitchRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = GoFlowsColors.green,
+                checkedThumbColor = Color.Black,
+                uncheckedTrackColor = GoFlowsColors.cardActive,
+                uncheckedThumbColor = GoFlowsColors.textSecondary
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingsSubDivider() {
+    HorizontalDivider(color = GoFlowsColors.divider, thickness = 1.dp, modifier = Modifier.padding(horizontal = 12.dp))
+}
+
+/** Alt panel satırı: ana satırlardan daha küçük ve sade, böylece hiyerarşi net görünür. */
+@Composable
+private fun SettingsSubRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String? = null,
+    value: String? = null,
+    titleColor: Color = Color.White,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            icon,
+            contentDescription = null,
+            tint = if (titleColor == Color.White) GoFlowsColors.green else titleColor,
+            modifier = Modifier.size(18.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, color = titleColor, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        if (value != null) {
+            Text(
+                value,
+                color = GoFlowsColors.green,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 96.dp)
+            )
+        }
+        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(18.dp))
+    }
+}
+
+
+
+@Composable
+
+private fun ProfileEditDialog(
+
+    initialName: String,
+
+    initialEmail: String,
+
+    onDismiss: () -> Unit,
+
+    onSave: (String, String) -> Unit
+
+) {
+
+    var nameDraft by remember { mutableStateOf(initialName) }
+
+    var emailDraft by remember { mutableStateOf(initialEmail) }
+
+
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+
+        focusedBorderColor = GoFlowsColors.green,
+
+        unfocusedBorderColor = GoFlowsColors.divider,
+
+        focusedTextColor = Color.White,
+
+        unfocusedTextColor = Color.White,
+
+        cursorColor = GoFlowsColors.green,
+
+        focusedLabelColor = GoFlowsColors.green,
+
+        unfocusedLabelColor = GoFlowsColors.textSecondary,
+
+        focusedContainerColor = GoFlowsColors.surface,
+
+        unfocusedContainerColor = GoFlowsColors.surface
+
+    )
+
+
+
+    AlertDialog(
+
+        onDismissRequest = onDismiss,
+
+        containerColor = GoFlowsColors.card,
+
+        title = { Text(txt(R.string.profili_duzenle), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+
+        text = {
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+                OutlinedTextField(
+
+                    value = nameDraft,
+
+                    onValueChange = { nameDraft = it },
+
+                    label = { Text(txt(R.string.ad_soyad)) },
+
+                    singleLine = true,
+
+                    colors = fieldColors,
+
+                    modifier = Modifier.fillMaxWidth()
+
+                )
+
+                OutlinedTextField(
+
+                    value = emailDraft,
+
+                    onValueChange = { emailDraft = it },
+
+                    label = { Text(txt(R.string.e_posta)) },
+
+                    singleLine = true,
+
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+
+                    colors = fieldColors,
+
+                    modifier = Modifier.fillMaxWidth()
+
+                )
+
+            }
+
+        },
+
+        confirmButton = {
+
+            TextButton(
+
+                onClick = {
+
+                    val name = nameDraft.trim()
+
+                    if (name.isNotBlank()) {
+
+                        onSave(name, emailDraft.trim())
+
+                    }
+
+                }
+
+            ) {
+
+                Text(txt(R.string.kaydet), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+
+            }
+
+        },
+
+        dismissButton = {
+
+            TextButton(onClick = onDismiss) {
+
+                Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+
+            }
+
+        }
+
+    )
+
+}
+
+
+
+@Composable
+
+private fun SingleChoiceDialog(
+
+    title: String,
+
+    options: List<Pair<String, String>>,
+
+    selectedIndex: Int,
+
+    onSelect: (Int) -> Unit,
+
+    onDismiss: () -> Unit
+
+) {
+
+    AlertDialog(
+
+        onDismissRequest = onDismiss,
+
+        containerColor = GoFlowsColors.card,
+
+        title = { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+
+        text = {
+
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+
+                options.forEachIndexed { index, (label, desc) ->
+
+                    val selected = index == selectedIndex
+
+                    Row(
+
+                        modifier = Modifier
+
+                            .fillMaxWidth()
+
+                            .clip(RoundedCornerShape(12.dp))
+
+                            .background(if (selected) GoFlowsColors.cardActive else GoFlowsColors.surface)
+
+                            .clickable { onSelect(index) }
+
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+
+                        verticalAlignment = Alignment.CenterVertically,
+
+                        horizontalArrangement = Arrangement.SpaceBetween
+
+                    ) {
+
+                        Column(modifier = Modifier.weight(1f)) {
+
+                            Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+
+                            Text(desc, color = GoFlowsColors.textSecondary, fontSize = 11.5.sp)
+
+                        }
+
+                        if (selected) {
+
+                            Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        },
+
+        confirmButton = {
+
+            TextButton(onClick = onDismiss) {
+
+                Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
+
+            }
+
+        }
+
+    )
+
+}
+
+
+
+@Composable
+
+private fun BudgetCategoryDialog(
+
+    startDay: Int,
+
+    onStartDayChange: (Int) -> Unit,
+
+    onManageCategories: () -> Unit,
+
+    onDismiss: () -> Unit
+
+) {
+
+    var dayDraft by remember(startDay) { mutableIntStateOf(startDay.coerceIn(1, 28)) }
+
+
+
+    AlertDialog(
+
+        onDismissRequest = onDismiss,
+
+        containerColor = GoFlowsColors.card,
+
+        title = { Text(txt(R.string.butce_donem_baslangici), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+
+        text = {
+
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+
+                Text(
+
+                    text = txt(R.string.her_ayin_gunu_yeni, dayDraft),
+
+                    color = GoFlowsColors.textSecondary,
+
+                    fontSize = 13.sp
+
+                )
+
+                Slider(
+
+                    value = dayDraft.toFloat(),
+
+                    onValueChange = {
+
+                        val next = it.toInt().coerceIn(1, 28)
+
+                        dayDraft = next
+
+                        onStartDayChange(next)
+
+                    },
+
+                    valueRange = 1f..28f,
+
+                    steps = 26,
+
+                    colors = SliderDefaults.colors(
+
+                        thumbColor = GoFlowsColors.green,
+
+                        activeTrackColor = GoFlowsColors.green,
+
+                        inactiveTrackColor = GoFlowsColors.surface
+
+                    )
+
+                )
+
+                TextButton(onClick = onManageCategories) {
+
+                    Text(txt(R.string.kategori_limitlerini_duzenle), color = GoFlowsColors.green, fontWeight = FontWeight.SemiBold)
+
+                }
+
+            }
+
+        },
+
+        confirmButton = {
+
+            TextButton(onClick = onDismiss) {
+
+                Text(txt(R.string.tamam), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+
+            }
+
+        }
+
+    )
+
+}
+
+
+
+// =============================================================================
+
+// DIŞA AKTARMA YARDIMCILARI
+
+// =============================================================================
+
+
+
+private fun initialsOf(name: String): String =
+
+    name.split(" ")
+
+        .mapNotNull { it.firstOrNull()?.uppercase() }
+
+        .take(2)
+
+        .joinToString("")
+
+        .ifBlank { "GF" }
+
+
+
+private fun horizonLabel(days: Int): String = when (days) {
+
+    3 -> txt(R.string.n_3_gun)
+
+    7 -> txt(R.string.n_7_gun)
+
+    30 -> txt(R.string.tum_ay)
+
+    else -> txtPlural(R.plurals.gun_2, days)
+
+}
+
+
+
+/** Dil seçim listesinde gösterilen ad; "Cihaz dili" seçeneği o an etkin dili de belirtir. */
+private fun languageLabel(language: AppLanguage, context: Context): String =
+    if (language == AppLanguage.SYSTEM) {
+        txt(R.string.cihaz_dili, AppLanguage.effective(context).nativeName)
+    } else {
+        language.nativeName
+    }
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+
+
+/** Noktalı virgül ayraçlı, Türkçe Excel uyumlu CSV üretir. */
+
+private fun buildTransactionsCsv(transactions: List<TransactionItem>): String {
+
+    fun escape(value: String): String =
+
+        if (value.any { it == ';' || it == '"' || it == '\n' || it == '\r' }) {
+
+            "\"" + value.replace("\"", "\"\"") + "\""
+
+        } else {
+
+            value
+
+        }
+
+
+
+    val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr"))
+
+    return buildString {
+
+        appendLine(
+
+            listOf(txt(R.string.tarih), txt(R.string.baslik), txt(R.string.kategori), txt(R.string.tur), txt(R.string.tutar), txt(R.string.odeme_yontemi), txt(R.string.tekrarlayan))
+
+                .joinToString(";") { escape(it) }
+
+        )
+
+        transactions.forEach { item ->
+
+            appendLine(
+
+                listOf(
+
+                    dateFormat.format(Date(item.timestampMillis)),
+
+                    item.title,
+
+                    item.category.label,
+
+                    if (item.type == TransactionType.INCOME) txt(R.string.gelir) else txt(R.string.gider),
+
+                    item.amount.toString().replace('.', ','),
+
+                    item.paymentMethod.label,
+
+                    if (item.isRecurring) item.recurringFrequency.name else "-"
+
+                ).joinToString(";") { escape(it) }
+
+            )
+
+        }
+
+    }
+
+}
+
+
+
+/** Metni önbelleğe yazar ve sistem paylaşım sayfası üzerinden gönderir. */
+
+private fun shareTextFile(context: Context, fileName: String, mime: String, content: String): Boolean =
+
+    try {
+
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+
+        val file = File(exportDir, fileName)
+
+        file.writeText(content, Charsets.UTF_8)
+
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+
+        val send = Intent(Intent.ACTION_SEND).apply {
+
+            type = mime
+
+            putExtra(Intent.EXTRA_STREAM, uri)
+
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+
+        }
+
+        context.startActivity(Intent.createChooser(send, fileName))
+
+        true
+
+    } catch (e: Exception) {
+
+        e.printStackTrace()
+
+        false
+
+    }
+
+@Composable
+private fun SettingsSectionHeader(
+    title: String,
+    expanded: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = title,
+            color = GoFlowsColors.green,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold
+        )
+        Icon(
+            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = if (expanded) txt(R.string.daralt) else txt(R.string.genislet),
+            tint = GoFlowsColors.textSecondary,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}

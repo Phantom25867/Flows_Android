@@ -1,0 +1,365 @@
+package com.gokhan.goflows.ui.screen
+
+import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.gokhan.goflows.R
+import com.gokhan.goflows.data.auth.AuthUserManager
+import kotlinx.coroutines.launch
+import com.gokhan.goflows.i18n.txt
+
+@Composable
+fun LoginScreen(
+    authManager: AuthUserManager,
+    onLoginSuccess: (email: String, name: String) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var isLoading by remember { mutableStateOf(false) }
+    var isSignUpMode by remember { mutableStateOf(false) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var fullName by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(GoFlowsColors.background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Card(
+            modifier = Modifier
+                .fillMaxWidth()
+                .wrapContentHeight(),
+            shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card),
+            border = BorderStroke(1.dp, GoFlowsColors.divider)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Logo
+                AppLogoLarge()
+                Spacer(Modifier.height(16.dp))
+
+                Text(
+                    text = if (isSignUpMode) txt(R.string.yeni_hesap_olustur) else txt(R.string.hesabiniza_giris_yapin),
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = txt(R.string.bulut_finans_panelinize_erismek),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(20.dp))
+
+                // Tab Selector (Giriş Yap / Yeni Hesap Oluştur)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(GoFlowsColors.surface)
+                        .padding(4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (!isSignUpMode) GoFlowsColors.cardActive else Color.Transparent)
+                            .clickable { isSignUpMode = false },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = txt(R.string.giris_yap),
+                            color = if (!isSignUpMode) Color.White else GoFlowsColors.textSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(if (isSignUpMode) GoFlowsColors.cardActive else Color.Transparent)
+                            .clickable { isSignUpMode = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = txt(R.string.yeni_hesap_olustur),
+                            color = if (isSignUpMode) Color.White else GoFlowsColors.textSecondary,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                if (isSignUpMode) {
+                    OutlinedTextField(
+                        value = fullName,
+                        onValueChange = { fullName = it },
+                        label = { Text(txt(R.string.ad_soyad), color = GoFlowsColors.textSecondary) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = GoFlowsColors.green,
+                            unfocusedBorderColor = GoFlowsColors.divider,
+                            focusedTextColor = Color.White,
+                            unfocusedTextColor = Color.White,
+                            cursorColor = GoFlowsColors.green
+                        ),
+                        leadingIcon = {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = GoFlowsColors.textSecondary)
+                        }
+                    )
+                    Spacer(Modifier.height(14.dp))
+                }
+
+                // Email Field
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text(txt(R.string.e_posta_adresi), color = GoFlowsColors.textSecondary) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoFlowsColors.green,
+                        unfocusedBorderColor = GoFlowsColors.divider,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = GoFlowsColors.green
+                    ),
+                    leadingIcon = {
+                        Icon(Icons.Default.Email, contentDescription = null, tint = GoFlowsColors.textSecondary)
+                    }
+                )
+
+                Spacer(Modifier.height(14.dp))
+
+                // Password Field
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(txt(R.string.sifre), color = GoFlowsColors.textSecondary) },
+                    singleLine = true,
+                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoFlowsColors.green,
+                        unfocusedBorderColor = GoFlowsColors.divider,
+                        focusedTextColor = Color.White,
+                        unfocusedTextColor = Color.White,
+                        cursorColor = GoFlowsColors.green
+                    ),
+                    leadingIcon = {
+                        Icon(Icons.Default.Lock, contentDescription = null, tint = GoFlowsColors.textSecondary)
+                    },
+                    trailingIcon = {
+                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            Icon(
+                                imageVector = if (passwordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = if (passwordVisible) txt(R.string.sifreyi_gizle) else txt(R.string.sifreyi_goster),
+                                tint = GoFlowsColors.textSecondary
+                            )
+                        }
+                    }
+                )
+
+                if (!isSignUpMode) {
+                    Spacer(Modifier.height(6.dp))
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+                        Text(
+                            text = txt(R.string.sifremi_unuttum),
+                            color = GoFlowsColors.green,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.clickable {
+                                if (email.isBlank()) {
+                                    Toast.makeText(context, txt(R.string.lutfen_once_e_posta), Toast.LENGTH_SHORT).show()
+                                } else if (!isLoading) {
+                                    isLoading = true
+                                    scope.launch {
+                                        val result = authManager.sendPasswordReset(email)
+                                        isLoading = false
+                                        val message = result.fold(
+                                            onSuccess = { txt(R.string.sifre_sifirlama_baglantisi_adres, email.trim()) },
+                                            onFailure = { AuthUserManager.errorMessage(it) }
+                                        )
+                                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                // Primary Button
+                Button(
+                    onClick = {
+                        if (email.isBlank() || password.isBlank()) {
+                            Toast.makeText(context, txt(R.string.lutfen_e_posta_ve), Toast.LENGTH_SHORT).show()
+                        } else if (password.length < 6) {
+                            Toast.makeText(context, txt(R.string.sifre_en_az_6), Toast.LENGTH_SHORT).show()
+                        } else {
+                            isLoading = true
+                            scope.launch {
+                                val result = if (isSignUpMode) {
+                                    authManager.registerWithEmail(email, password, fullName)
+                                } else {
+                                    authManager.signInWithEmail(email, password)
+                                }
+                                isLoading = false
+                                result
+                                    .onSuccess { profile ->
+                                        val name = profile.displayName.ifBlank { profile.email.substringBefore("@") }
+                                        Toast.makeText(
+                                            context,
+                                            if (isSignUpMode) txt(R.string.hesabiniz_olusturuldu) else txt(R.string.basariyla_giris_yapildi),
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        onLoginSuccess(profile.email, name)
+                                    }
+                                    .onFailure {
+                                        Toast.makeText(context, AuthUserManager.errorMessage(it), Toast.LENGTH_LONG).show()
+                                    }
+                            }
+                        }
+                    },
+                    enabled = !isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(50.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else {
+                        Text(
+                            text = if (isSignUpMode) txt(R.string.hesap_olustur) else txt(R.string.giris_yap_2),
+                            color = Color.White,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(20.dp))
+
+                // Divider
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = GoFlowsColors.divider)
+                    Text(
+                        text = txt(R.string.veya_alternatif_giris),
+                        color = GoFlowsColors.textSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                    HorizontalDivider(modifier = Modifier.weight(1f), color = GoFlowsColors.divider)
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                // Google Login Button
+                OutlinedButton(
+                    onClick = {
+                        // Gerçek Google girişi (Credential Manager + Firebase) henüz kurulmadı;
+                        // sahte bir hesapla girişe izin vermek kimlik doğrulamayı atlatırdı.
+                        Toast.makeText(context, txt(R.string.google_ile_giris_yakinda), Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, GoFlowsColors.divider),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = GoFlowsColors.surface)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text("G", color = Color(0xFFEA4335), fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = txt(R.string.google_ile_giris),
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppLogoLarge() {
+    Box(
+        modifier = Modifier
+            .size(80.dp)
+            .clip(RoundedCornerShape(20.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Image(
+            painter = painterResource(id = R.drawable.app_logo),
+            contentDescription = txt(R.string.app_logo_large),
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
+        )
+    }
+}

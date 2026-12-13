@@ -1,0 +1,2098 @@
+package com.gokhan.goflows.ui.screen
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.Preview
+import androidx.camera.lifecycle.ProcessCameraProvider
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.applyCanvas
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
+import com.google.mlkit.vision.text.Text
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.math.RoundingMode
+import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
+import java.util.Currency
+import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.round
+import kotlin.math.roundToInt
+import com.gokhan.goflows.R
+import com.gokhan.goflows.i18n.txt
+
+// -----------------------------------------------------------------------------
+// GENEL VERİ MODELLERİ
+// -----------------------------------------------------------------------------
+
+/** ML Kit'in tek bir metin satırından ürettiği, koordinat taşıyan saf veri modeli. */
+data class OcrLine(
+    val text: String,
+    val left: Int = 0,
+    val top: Int = 0,
+    val right: Int = 0,
+    val bottom: Int = 0
+) {
+    val width: Int get() = right - left
+    val height: Int get() = bottom - top
+    val centerX: Float get() = (left + right) / 2f
+    val centerY: Float get() = (top + bottom) / 2f
+}
+
+/** Aynı yatay hizadaki OCR satır parçalarının birleştirilmiş hâli. */
+data class OcrRow(val cells: List<OcrLine>) {
+    val text: String = cells.joinToString(separator = " ") { it.text.trim() }.trim()
+    val left: Int = cells.minOfOrNull { it.left } ?: 0
+    val top: Int = cells.minOfOrNull { it.top } ?: 0
+    val right: Int = cells.maxOfOrNull { it.right } ?: 0
+    val bottom: Int = cells.maxOfOrNull { it.bottom } ?: 0
+    val width: Int get() = right - left
+    val height: Int get() = bottom - top
+    val centerY: Float get() = (top + bottom) / 2f
+}
+
+/** Fiş üzerindeki tek bir kalem. */
+data class ReceiptItem(
+    val name: String,
+    val amount: Double,
+    val quantity: Double? = null,
+    val unitPrice: Double? = null,
+    val isDeposit: Boolean = false
+)
+
+/** Eski API ile uyumluluk için korunan kalem modeli. */
+data class ReceiptLineItem(
+    val name: String,
+    val amount: Double
+)
+
+data class ReceiptVerification(
+    val lineItems: List<ReceiptLineItem>,
+    val itemsSum: Double,
+    val detectedTotal: Double?,
+    val isVerified: Boolean,
+    val difference: Double
+)
+
+enum class ValidationStatus {
+    EXACT_MATCH,
+    TOTAL_FOUND_PARTIAL_ITEMS,
+    NEEDS_REVIEW
+}
+
+data class CurrencyInfo(
+    val code: String,
+    val symbol: String,
+    val fractionDigits: Int
+)
+
+data class MoneyToken(
+    val value: Double,
+    val signedValue: Double,
+    val start: Int,
+    val end: Int,
+    val rightX: Float,
+    val explicitCurrency: Boolean
+)
+
+data class TotalCandidate(
+    val amount: Double,
+    val row: OcrRow,
+    val score: Float
+)
+
+data class ItemExtraction(
+    val items: List<ReceiptItem>,
+    val negativeDiscount: Double
+)
+
+data class ReceiptResolution(
+    val totalAmount: Double?,
+    val calculatedItemsSum: Double,
+    val validationStatus: ValidationStatus,
+    val items: List<ReceiptItem>
+)
+
+data class ReceiptScanResult(
+    val merchantName: String,
+    val currencyCode: String,
+    val currencySymbol: String,
+    val items: List<ReceiptItem>,
+    val totalAmount: Double?,
+    val calculatedItemsSum: Double,
+    val taxAmount: Double,
+    val discountAmount: Double,
+    val validationStatus: ValidationStatus,
+    val suggestedCategory: TransactionCategory,
+    val paymentMethod: PaymentMethod = PaymentMethod.CREDIT_CARD,
+    val rawText: String = ""
+) {
+    /** GoFlows ana ekranının mevcut sözleşmesiyle uyumluluk alanları. */
+    val title: String get() = merchantName
+    val amount: Double? get() = totalAmount
+    val category: TransactionCategory get() = suggestedCategory
+    val verification: ReceiptVerification
+        get() = ReceiptVerification(
+            lineItems = items.map { ReceiptLineItem(it.name, it.amount) },
+            itemsSum = calculatedItemsSum,
+            detectedTotal = totalAmount,
+            isVerified = validationStatus == ValidationStatus.EXACT_MATCH,
+            difference = totalAmount?.minus(calculatedItemsSum) ?: 0.0
+        )
+}
+
+sealed interface ReceiptAnalysisOutcome {
+    data class Success(val bitmap: Bitmap, val result: ReceiptScanResult) : ReceiptAnalysisOutcome
+    data class Failure(val message: String) : ReceiptAnalysisOutcome
+}
+
+// -----------------------------------------------------------------------------
+// PARA BİRİMİ TANIMA
+// -----------------------------------------------------------------------------
+
+/** ISO 4217 kodlarını, yaygın sembolleri ve yerel para birimini çözer. */
+object CurrencyDetector {
+
+    private val SYMBOL_ALIASES: List<Pair<String, String>> = listOf(
+        "FCFA" to "XOF",
+        "CFA" to "XOF",
+        "GH₵" to "GHS",
+        "Mex$" to "MXN",
+        "R$" to "BRL",
+        "CA$" to "CAD",
+        "C$" to "CAD",
+        "A$" to "AUD",
+        "NZ$" to "NZD",
+        "HK$" to "HKD",
+        "S$" to "SGD",
+        "NT$" to "TWD",
+        "KSh" to "KES",
+        "Ksh" to "KES",
+        "₺" to "TRY",
+        "円" to "JPY",
+        "원" to "KRW",
+        "TL" to "TRY",
+        "€" to "EUR",
+        "£" to "GBP",
+        "¥" to "JPY",
+        "₩" to "KRW",
+        "₹" to "INR",
+        "₽" to "RUB",
+        "₴" to "UAH",
+        "₦" to "NGN",
+        "₵" to "GHS",
+        "₨" to "PKR",
+        "₱" to "PHP",
+        "฿" to "THB",
+        "₪" to "ILS",
+        "₫" to "VND",
+        "Rp" to "IDR",
+        "RM" to "MYR",
+        "zł" to "PLN",
+        "Kč" to "CZK",
+        "Ft" to "HUF",
+        "лв" to "BGN",
+        "₡" to "CRC",
+        "₲" to "PYG",
+        "₸" to "KZT",
+        "₼" to "AZN",
+        "₾" to "GEL",
+        "₭" to "LAK",
+        "៛" to "KHR",
+        "₮" to "MNT",
+        "؋" to "AFN",
+        "৳" to "BDT",
+        "﷼" to "SAR",
+        "د.إ" to "AED",
+        "lei" to "RON",
+        "CHF" to "CHF",
+        "Fr." to "CHF",
+        "DH" to "MAD",
+        "R" to "ZAR",
+        "$" to "USD",
+        "kr" to "SEK"
+    ).sortedByDescending { it.first.length }
+
+    private val DOLLAR_CODES = setOf("USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN", "TWD")
+    private val KRONE_CODES = setOf("SEK", "NOK", "DKK", "ISK")
+
+    fun detect(text: String, locale: Locale = Locale.getDefault()): CurrencyInfo {
+        val normalized = normalizeForMatch(text)
+
+        val isoCodes = Currency.getAvailableCurrencies()
+            .map { it.currencyCode }
+            .sortedByDescending { it.length }
+
+        for (code in isoCodes) {
+            if (containsToken(normalized, code)) {
+                return fromCode(code, locale, null)
+            }
+        }
+
+        for ((alias, code) in SYMBOL_ALIASES) {
+            if (!containsToken(normalized, alias)) continue
+            val upperAlias = alias.uppercase(Locale.ROOT)
+            when (upperAlias) {
+                "$" -> {
+                    val local = localeCurrency(locale)
+                    return if (local != null && local.currencyCode in DOLLAR_CODES) {
+                        fromCurrency(local, locale, "$")
+                    } else {
+                        fromCode("USD", locale, "$")
+                    }
+                }
+                "KR" -> {
+                    val local = localeCurrency(locale)
+                    return if (local != null && local.currencyCode in KRONE_CODES) {
+                        fromCurrency(local, locale, alias)
+                    } else {
+                        fromCode("SEK", locale, alias)
+                    }
+                }
+                "¥" -> {
+                    val local = localeCurrency(locale)
+                    return if (local != null && local.currencyCode in setOf("JPY", "CNY")) {
+                        fromCurrency(local, locale, alias)
+                    } else {
+                        fromCode("JPY", locale, alias)
+                    }
+                }
+                else -> return fromCode(code, locale, alias)
+            }
+        }
+
+        val fallback = localeCurrency(locale) ?: Currency.getInstance("USD")
+        return fromCurrency(fallback, locale, fallback.getSymbol(locale))
+    }
+
+    private fun fromCode(code: String, locale: Locale, symbolOverride: String?): CurrencyInfo {
+        val currency = runCatching { Currency.getInstance(code) }.getOrNull()
+            ?: return fromCurrency(Currency.getInstance("USD"), locale, symbolOverride ?: "$")
+        return fromCurrency(currency, locale, symbolOverride)
+    }
+
+    private fun fromCurrency(currency: Currency, locale: Locale, symbolOverride: String?): CurrencyInfo {
+        val digits = currency.defaultFractionDigits.let { if (it < 0) 2 else it }
+        val symbol = symbolOverride ?: runCatching { currency.getSymbol(locale) }.getOrDefault(currency.currencyCode)
+        return CurrencyInfo(currency.currencyCode, symbol, digits)
+    }
+
+    private fun localeCurrency(locale: Locale): Currency? =
+        runCatching { Currency.getInstance(locale) }.getOrNull()
+}
+
+// -----------------------------------------------------------------------------
+// ORTAK METİN / SAYI YARDIMCILARI
+// -----------------------------------------------------------------------------
+
+private val NUMBER_TOKEN = Regex(
+    """(?<![\d])(?:\d{1,3}(?:[.,'’ ]\d{3})+(?:[.,]\d{1,3})?|\d+[.,]\d{1,3}|\d+)(?![\d])"""
+)
+
+private val DATE_OR_TIME = Regex(
+    """(?<!\d)(?:\d{1,4}[./-]\d{1,2}[./-]\d{1,4}|\d{1,2}:\d{2}(?::\d{2})?)(?!\d)"""
+)
+
+private val AMBIGUOUS_NUMERIC_TOKEN = Regex(
+    """(?<![A-Za-z0-9])(?=[A-Za-z0-9.,]*\d)[0-9OoSsBbIl|.,]+(?![A-Za-z0-9])"""
+)
+
+private val AMBIGUOUS_DIGIT_REPAIR: Map<Char, Char> = mapOf(
+    'O' to '0',
+    'o' to '0',
+    'S' to '5',
+    's' to '5',
+    'B' to '8',
+    'b' to '8',
+    'I' to '1',
+    'l' to '1',
+    '|' to '1'
+)
+
+private val UNIT_WORDS = setOf(
+    "X", "×", "ADET", "AD", "KG", "GR", "G", "STK", "PC", "PCS", "PCE",
+    "L", "LT", "ML", "CL", "MG", "KGM", "M", "M2", "PK", "PAKET", "KUTU"
+)
+
+private val NOISE_PREVIOUS_WORDS = setOf(
+    "FIS", "FIŞ", "NO", "NR", "TARIH", "TARİH", "DATE", "SAAT", "TIME",
+    "TEL", "PHONE", "VKN", "TCKN", "MERSIS", "MERSİS", "STORE", "MAGAZA",
+    "MAĞAZA", "KASA", "POS", "BARKOD", "BARCODE", "REF", "FATURA", "INVOICE"
+)
+
+private val CURRENCY_MARKER_TOKENS = listOf(
+    "₺", "€", "£", "$", "¥", "₩", "₹", "₽", "₴", "₦", "₵", "₨", "₱", "฿",
+    "₪", "₫", "₡", "₲", "₸", "₼", "₾", "₭", "៛", "₮", "؋", "৳", "﷼", "د.إ",
+    "FCFA", "CFA", "GH₵", "Mex$", "R$", "CA$", "C$", "A$", "NZ$", "HK$", "S$",
+    "NT$", "KSh", "Ksh", "TL", "Rp", "RM", "zł", "Kč", "Ft", "лв", "lei", "CHF",
+    "Fr.", "DH", "R", "kr",
+    "TRY", "EUR", "USD", "GBP", "CHF", "XOF", "XAF", "XPF", "NGN", "KES", "ZAR",
+    "MAD", "EGP", "GHS", "JPY", "KRW", "INR", "RUB", "UAH", "PLN", "CZK", "SEK",
+    "NOK", "DKK", "BRL", "MXN", "AUD", "CAD", "NZD", "HKD", "SGD", "SAR", "AED",
+    "ILS", "PHP", "THB", "IDR", "MYR", "VND", "RON", "HUF", "BGN", "TND", "KWD",
+    "BHD", "OMR", "JOD", "PKR", "LKR", "NPR", "BDT", "TWD", "CNY", "ARS", "CLP",
+    "COP", "PEN", "UYU", "CRC", "PYG", "KZT", "AZN", "GEL", "MNT", "AFN", "KHR",
+    "LAK", "MMK", "ETB", "TZS", "UGX", "XCD", "BBD", "JMD", "TTD", "DOP", "HTG",
+    "CUP", "BOB", "VES", "GYD", "SRD"
+).sortedByDescending { it.length }
+
+private val CURRENCY_MARKER_PATTERN = CURRENCY_MARKER_TOKENS.joinToString("|") { Regex.escape(it) }
+
+private val CURRENCY_PREFIX_REGEX = Regex(
+    """(?i)(?<![A-Za-z])(?:$CURRENCY_MARKER_PATTERN)\s*$"""
+)
+
+private val CURRENCY_SUFFIX_REGEX = Regex(
+    """(?i)^\s*(?:$CURRENCY_MARKER_PATTERN)(?![A-Za-z])"""
+)
+
+private fun normalizeForMatch(value: String): String =
+    value.uppercase(Locale.ROOT).replace('İ', 'I').replace('ı', 'I')
+
+private fun containsToken(haystack: String, token: String): Boolean {
+    val text = normalizeForMatch(haystack)
+    val needle = normalizeForMatch(token)
+    if (needle.isEmpty()) return false
+
+    var index = text.indexOf(needle)
+    while (index >= 0) {
+        val beforeOk = index == 0 || !text[index - 1].isLetter()
+        val afterIndex = index + needle.length
+        val afterOk = afterIndex >= text.length || !text[afterIndex].isLetter()
+        if (beforeOk && afterOk) return true
+        index = text.indexOf(needle, index + 1)
+    }
+    return false
+}
+
+private fun maskNoise(text: String): String {
+    val withoutNbsp = text.replace('\u00A0', ' ')
+    return DATE_OR_TIME.replace(withoutNbsp) { match -> " ".repeat(match.value.length) }
+}
+
+private fun roundMoney(value: Double, fractionDigits: Int): Double {
+    if (!value.isFinite()) return 0.0
+    val digits = fractionDigits.coerceIn(0, 4)
+    val factor = 10.0.pow(digits)
+    return round(value * factor) / factor
+}
+
+/** Para biriminin ondalık basamak sayısına göre binlik/ondalık ayırıcıyı çözer. */
+fun parseAmount(raw: String, fractionDigits: Int): Double? {
+    var token = raw.trim()
+        .replace(" ", "")
+        .replace("\u00A0", "")
+        .replace("'", "")
+        .replace("’", "")
+
+    if (token.isEmpty()) return null
+
+    if (token.endsWith(".-") || token.endsWith(",-")) {
+        token = token.dropLast(2)
+    }
+    token = token.trim('.', ',')
+
+    if (token.isEmpty()) return null
+    if (token.any { !it.isDigit() && it != '.' && it != ',' }) return null
+
+    val lastDot = token.lastIndexOf('.')
+    val lastComma = token.lastIndexOf(',')
+    val separatorIndex = when {
+        lastDot >= 0 && lastComma >= 0 -> max(lastDot, lastComma)
+        lastDot >= 0 -> lastDot
+        lastComma >= 0 -> lastComma
+        else -> -1
+    }
+
+    if (separatorIndex < 0) {
+        return token.toDoubleOrNull()
+    }
+
+    val separator = token[separatorIndex]
+    val occurrences = token.count { it == separator }
+    val digitsAfter = token.length - separatorIndex - 1
+    val digits = fractionDigits.coerceIn(0, 4)
+
+    val useAsDecimal = when {
+        lastDot >= 0 && lastComma >= 0 -> true
+        occurrences > 1 -> false
+        digits <= 0 -> digitsAfter != 3
+        digitsAfter == digits -> true
+        digitsAfter == 3 && digits < 3 -> false
+        digitsAfter == 3 && digits > 3 -> false
+        digitsAfter in 1..digits -> true
+        else -> false
+    }
+
+    val normalized = if (useAsDecimal) {
+        val integerPart = token.substring(0, separatorIndex).replace(".", "").replace(",", "")
+        val fractionPart = token.substring(separatorIndex + 1).replace(".", "").replace(",", "")
+        "$integerPart.$fractionPart"
+    } else {
+        token.replace(".", "").replace(",", "")
+    }
+
+    val value = normalized.toDoubleOrNull() ?: return null
+    return value.takeIf { it.isFinite() }
+}
+
+private fun parseLooseDecimal(raw: String): Double? =
+    raw.replace(" ", "")
+        .replace("\u00A0", "")
+        .replace(',', '.')
+        .toDoubleOrNull()
+
+private fun previousWordBefore(text: String, startIndex: Int): String {
+    var index = startIndex - 1
+    while (index >= 0 && (text[index].isWhitespace() || text[index] in "*#:;.-")) index--
+    val end = index + 1
+    while (index >= 0 && (text[index].isLetter() || text[index] == 'İ')) index--
+    if (end <= index + 1) return ""
+    return normalizeForMatch(text.substring(index + 1, end))
+}
+
+private fun nextWordAfter(text: String, endIndex: Int): String {
+    var index = endIndex
+    while (index < text.length && (text[index].isWhitespace() || text[index] in "*#:;")) index++
+    val start = index
+    while (index < text.length && (text[index].isLetter() || text[index] == '×')) index++
+    if (index <= start) return ""
+    return normalizeForMatch(text.substring(start, index))
+}
+
+private fun nextNonSpaceChar(text: String, endIndex: Int): Char? {
+    var index = endIndex
+    while (index < text.length && text[index].isWhitespace()) index++
+    return text.getOrNull(index)
+}
+
+private fun hasCurrencyMarker(text: String, start: Int, end: Int): Boolean {
+    val before = text.substring(max(0, start - 14), start)
+    val after = text.substring(end, min(text.length, end + 14))
+    return CURRENCY_PREFIX_REGEX.containsMatchIn(before) || CURRENCY_SUFFIX_REGEX.containsMatchIn(after)
+}
+
+private fun detectSign(text: String, start: Int, end: Int): Int {
+    var beforeIndex = start - 1
+    while (beforeIndex >= 0 && text[beforeIndex].isWhitespace()) beforeIndex--
+    if (beforeIndex >= 0) {
+        val before = text[beforeIndex]
+        if (before == '-' || before == '−') return -1
+        if (before == '(') return -1
+    }
+
+    var afterIndex = end
+    while (afterIndex < text.length && text[afterIndex].isWhitespace()) afterIndex++
+    if (afterIndex < text.length) {
+        val after = text[afterIndex]
+        if (after == '-' || after == '−' || after == ')') return -1
+    }
+    return 1
+}
+
+private fun extractMoneyTokens(
+    row: OcrRow,
+    currency: CurrencyInfo,
+    allowPlainIntegers: Boolean
+): List<MoneyToken> {
+    val tokens = mutableListOf<MoneyToken>()
+
+    for (cell in row.cells) {
+        val text = maskNoise(cell.text)
+        if (text.isBlank()) continue
+
+        for (match in NUMBER_TOKEN.findAll(text)) {
+            val raw = match.value.trim()
+            if (raw.isEmpty()) continue
+
+            val start = match.range.first
+            val end = match.range.last + 1
+
+            val charBefore = text.getOrNull(start - 1)
+            val charAfter = nextNonSpaceChar(text, end)
+            if (charBefore == '%' || charAfter == '%') continue
+
+            val previousWord = previousWordBefore(text, start)
+            if (previousWord in NOISE_PREVIOUS_WORDS) continue
+
+            val nextWord = nextWordAfter(text, end)
+            if (nextWord in UNIT_WORDS) continue
+
+            val explicit = hasCurrencyMarker(text, start, end)
+            val hasSeparator = raw.any { it == '.' || it == ',' || it == '\'' || it == '’' || it == ' ' }
+            val isPlainInteger = !hasSeparator
+
+            if (isPlainInteger && raw.length > 6) continue
+            if (isPlainInteger && !explicit && !allowPlainIntegers) continue
+
+            val value = parseAmount(raw, currency.fractionDigits) ?: continue
+            if (!value.isFinite() || abs(value) > 1_000_000_000.0) continue
+
+            val sign = detectSign(text, start, end)
+            val rightX = cell.left + ((end.toFloat()) / max(1, cell.text.length)) * cell.width
+
+            tokens += MoneyToken(
+                value = value,
+                signedValue = if (sign < 0) -value else value,
+                start = start,
+                end = end,
+                rightX = rightX,
+                explicitCurrency = explicit
+            )
+        }
+    }
+
+    return tokens
+}
+
+// -----------------------------------------------------------------------------
+// ANAHTAR KELİMELER
+// -----------------------------------------------------------------------------
+
+private val TOTAL_POSITIVE_KEYWORDS = listOf(
+    "GENEL TOPLAM", "GENEL TPLM", "TOPLAM TUTAR", "TOPLAM ÖDEME", "TOPLAM ODEME",
+    "ÖDENECEK TUTAR", "ODENECEK TUTAR", "ÖDENEN TUTAR", "ODENEN TUTAR",
+    "ÖDENECEK", "ODENECEK", "ÖDENEN", "ODENEN", "TOPLAMI", "TOPLEM", "TOPLM",
+    "TPLM", "TOPLAM", "SUMME", "GESAMTBETRAG", "GESAMT", "ENDSUMME", "ZU ZAHLEN",
+    "TOTAL TTC", "TOTAL DUE", "TOTAL AMOUNT", "TOTAL PAID", "AMOUNT DUE",
+    "BALANCE DUE", "GRAND TOTAL", "MONTANT TOTAL", "TOTAL A PAGAR", "NET A PAYER",
+    "TOTAL", "TOTALE", "IMPORTE TOTAL", "IMPORTE", "VALOR TOTAL", "VALOR A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "RAZEM", "SUMA", "合計", "お会計", "お買上計", "합계", "총액", "결제금액", "받을금액"
+)
+
+private val TOTAL_HARD_MASK_KEYWORDS = listOf(
+    "TOPLAM KDV", "TOPKDV", "TOP KDV", "ARA TOPLAM", "SUBTOTAL", "SUB-TOTAL",
+    "SUB TOTAL", "ZWISCHENSUMME", "SOUS-TOTAL", "SOUS TOTAL", "MATRAH",
+    "KDV", "VAT", "SALES TAX", "TAX", "MWST", "TVA", "IVA", "GST", "HST", "PST",
+    "NETTO", "BRUTTO", "HT", "PARA ÜSTÜ", "PARA USTU", "CHANGE", "RÜCKGELD",
+    "RUCKGELD", "RENDU", "NAKİT", "NAKIT", "CASH", "KREDİ KARTI", "KREDI KARTI",
+    "CREDIT CARD", "DEBIT CARD", "BANKA KARTI", "VISA", "MASTERCARD", "AMEX",
+    "CARD", "TAX ID", "VKN", "TCKN", "PTU", "SUBTOTALE", "PODSUMA", "小計", "消費税", "内税", "外税", "お預り", "お釣り", "소계", "부가세", "거스름돈"
+)
+
+private val TAX_KEYWORDS = listOf(
+    "TOPLAM KDV", "TOPKDV", "TOP KDV", "KDV", "VAT", "SALES TAX", "TAX", "MWST",
+    "TVA", "IVA", "GST", "HST", "PST", "UST", "PTU", "消費税", "内税", "外税", "부가세"
+)
+
+private val SUBTOTAL_KEYWORDS = listOf(
+    "ARA TOPLAM", "SUBTOTAL", "SUB-TOTAL", "SUB TOTAL", "ZWISCHENSUMME",
+    "SOUS-TOTAL", "SOUS TOTAL", "SUBTOTALE", "PODSUMA", "小計", "소계"
+)
+
+private val DISCOUNT_KEYWORDS = listOf(
+    "İNDİRİM", "INDIRIM", "DISCOUNT", "RABATT", "REMISE", "REBATE",
+    "PROMOSYON", "CASHBACK", "DESCUENTO", "SCONTO", "DESCONTO", "RABAT", "値引", "割引", "할인"
+)
+
+private val PAYMENT_KEYWORDS = listOf(
+    "NAKİT", "NAKIT", "CASH", "KREDİ KARTI", "KREDI KARTI", "CREDIT CARD",
+    "DEBIT CARD", "BANKA KARTI", "VISA", "MASTERCARD", "AMEX", "PARA ÜSTÜ",
+    "PARA USTU", "CHANGE", "RÜCKGELD", "RUCKGELD", "RENDU", "CARD"
+)
+
+private val DEPOSIT_KEYWORDS = listOf(
+    "PFAND", "LEERGUT", "CONSIGNE", "DEPOZİTO", "DEPOZITO", "DEPOSIT"
+)
+
+private val HEADER_KEYWORDS = listOf(
+    "RECEIPT", "INVOICE", "FİŞ", "FIS", "TARİH", "TARIH", "DATE", "SAAT", "TIME",
+    "MERSİS", "MERSIS", "VKN", "TCKN", "TEL", "PHONE", "CASHIER", "KASİYER",
+    "KASIYER", "STORE", "MAĞAZA", "MAGAZA", "ADDRESS", "ADRES", "WELCOME",
+    "THANK YOU", "WWW", "HTTP", "FATURA NO"
+)
+
+private val PERCENT_REGEX = Regex("""%\s*\d{1,2}""")
+
+private val UNIT_TOKEN_REGEX = Regex(
+    """(?i)\b(?:ADET|AD|KG|GR|G|STK|PC|PCS|PCE|L|LT|ML|CL|MG|KGM|M2|PK|PAKET|KUTU)\b"""
+)
+
+private val LONE_X_REGEX = Regex("""(?i)(?<![A-Za-z])[x×](?![A-Za-z])""")
+
+private val CURRENCY_NAME_REGEX = Regex(
+    """(?i)(?<![A-Za-z])(?:$CURRENCY_MARKER_PATTERN)(?![A-Za-z])"""
+)
+
+private val QUANTITY_VALUE_REGEX = Regex(
+    """(?i)(?<![\d])(\d+(?:[.,]\d+)?)\s*(?:[x×]|ADET\b|AD\b|KG\b|GR\b|STK\b|PC\b|PCS\b|PCE\b|L\b|LT\b|ML\b|CL\b|MG\b|KGM\b)"""
+)
+
+private val KNOWN_MERCHANTS: List<Pair<List<String>, String>> = listOf(
+    listOf("ŞOK", "SOK", "S0K") to "Şok Market",
+    listOf("BİM", "BIM", "B1M") to "BİM Market",
+    listOf("A1O1", "A101", "4101") to "A101",
+    listOf("MİGROS", "MIGROS", "MACROCENTER", "41R0S") to "Migros",
+    listOf("CARREFOUR") to "CarrefourSA",
+    listOf("FİLE", "FILE") to "File Market",
+    listOf("TARIM KREDİ", "TARIM KREDI") to "Tarım Kredi",
+    listOf("HAKMAR") to "Hakmar",
+    listOf("BİZİM TOPTAN", "BIZIM TOPTAN") to "Bizim Toptan",
+    listOf("OPET") to "Opet",
+    listOf("SHELL") to "Shell",
+    listOf("PETROL OFİSİ", "PETROL OFISI") to "Petrol Ofisi",
+    listOf("WALMART") to "Walmart",
+    listOf("TARGET") to "Target",
+    listOf("TESCO") to "Tesco",
+    listOf("ALDI") to "Aldi",
+    listOf("LIDL") to "Lidl",
+    listOf("COSTCO") to "Costco",
+    listOf("STARBUCKS") to "Starbucks",
+    listOf("BURGER KING") to "Burger King",
+    listOf("MCDONALD") to "McDonald's",
+    listOf("KFC") to "KFC",
+    listOf("DOMINO") to "Domino's",
+    listOf("DECATHLON") to "Decathlon",
+    listOf("TRENDYOL") to "Trendyol",
+    listOf("HEPSİBURADA", "HEPSIBURADA") to "Hepsiburada",
+    listOf("GETİR", "GETIR") to "Getir",
+    listOf("YEMEKSEPETİ", "YEMEKSEPETI") to "Yemeksepeti"
+)
+
+private val LEGAL_SUFFIX_REGEX = Regex(
+    """(?i)\b(?:A\.Ş\.|T\.A\.Ş\.|LTD\.?|ŞTİ\.?|TİC\.?|TIC\.?|A\.S\.?|STI\.?|MAGAZACILIK|MAĞAZACILIK|ANONİM|ŞİRKETİ|SIRKETI|INC\.?|CORP\.?|LLC|GMBH|S\.A\.)\b"""
+)
+
+private val CJK_KEYWORD_SCRIPTS = setOf(
+    Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
+    Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL
+)
+
+private fun containsKeyword(text: String, keyword: String): Boolean {
+    val haystack = normalizeForMatch(text)
+    val needle = normalizeForMatch(keyword)
+    if (needle.isEmpty()) return false
+    // CJK metinlerde kelime boşluğu yoktur ("合計金額"); sınır kontrolü yapılmaz.
+    if (needle.any { Character.UnicodeScript.of(it.code) in CJK_KEYWORD_SCRIPTS }) return haystack.contains(needle)
+
+    var index = haystack.indexOf(needle)
+    while (index >= 0) {
+        val beforeOk = index == 0 || !haystack[index - 1].isLetter()
+        val afterIndex = index + needle.length
+        val afterOk = afterIndex >= haystack.length || !haystack[afterIndex].isLetter()
+        if (beforeOk && afterOk) return true
+        index = haystack.indexOf(needle, index + 1)
+    }
+    return false
+}
+
+private fun containsAnyKeyword(text: String, keywords: List<String>): Boolean =
+    keywords.any { containsKeyword(text, it) }
+
+private fun isTaxRow(text: String): Boolean = containsAnyKeyword(text, TAX_KEYWORDS)
+private fun isSubtotalRow(text: String): Boolean = containsAnyKeyword(text, SUBTOTAL_KEYWORDS)
+private fun isDiscountRow(text: String): Boolean = containsAnyKeyword(text, DISCOUNT_KEYWORDS)
+private fun isPaymentRow(text: String): Boolean = containsAnyKeyword(text, PAYMENT_KEYWORDS)
+private fun isDepositRow(text: String): Boolean = containsAnyKeyword(text, DEPOSIT_KEYWORDS)
+private fun isHeaderRow(text: String): Boolean = containsAnyKeyword(text, HEADER_KEYWORDS)
+
+private fun isTotalRow(text: String): Boolean =
+    containsAnyKeyword(text, TOTAL_POSITIVE_KEYWORDS) &&
+            !containsAnyKeyword(text, TOTAL_HARD_MASK_KEYWORDS)
+
+private fun groupIntoRows(lines: List<OcrLine>): List<OcrRow> {
+    if (lines.isEmpty()) return emptyList()
+
+    val sorted = lines.sortedWith(compareBy<OcrLine> { it.centerY }.thenBy { it.left })
+    val groups = mutableListOf<MutableList<OcrLine>>()
+
+    for (line in sorted) {
+        val target = groups.firstOrNull { group ->
+            val reference = group.first()
+            val tolerance = max(6f, max(reference.height, line.height) * 0.6f)
+            abs(reference.centerY - line.centerY) <= tolerance
+        }
+        if (target != null) target.add(line) else groups.add(mutableListOf(line))
+    }
+
+    return groups
+        .map { group -> OcrRow(group.sortedBy { it.left }) }
+        .sortedBy { it.top }
+}
+
+private fun totalKeywordScore(text: String): Float = when {
+    containsAnyKeyword(
+        text,
+        listOf(
+            "GENEL TOPLAM", "GRAND TOTAL", "ZU ZAHLEN", "AMOUNT DUE",
+            "BALANCE DUE", "TOTAL TTC", "NET A PAYER", "GESAMTBETRAG"
+        )
+    ) -> 30f
+
+    containsAnyKeyword(
+        text,
+        listOf("TOPLAM", "TOTAL", "SUMME", "GESAMT", "TOTALE", "IMPORTE", "ÖDENECEK", "ODENECEK")
+    ) -> 20f
+
+    else -> 10f
+}
+
+private fun findTotalCandidate(rows: List<OcrRow>, currency: CurrencyInfo): TotalCandidate? {
+    if (rows.isEmpty()) return null
+
+    val pageTop = rows.minOf { it.top }
+    val pageBottom = rows.maxOf { it.bottom }
+    val pageHeight = max(1, pageBottom - pageTop).toFloat()
+    val maxHeight = max(1, rows.maxOf { it.height }).toFloat()
+
+    var best: TotalCandidate? = null
+
+    rows.forEachIndexed { index, row ->
+        if (!isTotalRow(row.text)) return@forEachIndexed
+
+        val token = extractMoneyTokens(row, currency, allowPlainIntegers = true)
+            .maxByOrNull { it.rightX }
+            ?: rows.getOrNull(index + 1)
+                ?.takeIf { !isNonItemRow(it.text) }
+                ?.let { next -> extractMoneyTokens(next, currency, allowPlainIntegers = true).maxByOrNull { it.rightX } }
+            ?: return@forEachIndexed
+
+        val positionScore = (((row.centerY - pageTop) / pageHeight).coerceIn(0f, 1f)) * 100f
+        val heightScore = (row.height / maxHeight).coerceIn(0f, 1f) * 30f
+        val keywordScore = totalKeywordScore(row.text)
+        val amountScore = (min(abs(token.signedValue), 1_000_000.0) / 1_000_000.0 * 2.0).toFloat()
+        val score = positionScore + heightScore + keywordScore + amountScore
+
+        if (best == null || score > best!!.score) {
+            best = TotalCandidate(abs(token.signedValue), row, score)
+        }
+    }
+
+    return best
+}
+
+private fun isNonItemRow(text: String): Boolean =
+    isTotalRow(text) ||
+            isTaxRow(text) ||
+            isSubtotalRow(text) ||
+            isDiscountRow(text) ||
+            isPaymentRow(text) ||
+            isHeaderRow(text)
+
+private fun extractTaxAmount(rows: List<OcrRow>, currency: CurrencyInfo): Double {
+    val taxRows = rows.filter {
+        isTaxRow(it.text) && !isSubtotalRow(it.text) && !isDiscountRow(it.text)
+    }
+    if (taxRows.isEmpty()) return 0.0
+
+    val totalTaxRow = taxRows.lastOrNull { row ->
+        containsAnyKeyword(row.text, listOf("TOPLAM", "TOTAL", "SUMME", "GESAMT"))
+    }
+    if (totalTaxRow != null) {
+        val token = extractMoneyTokens(totalTaxRow, currency, allowPlainIntegers = true)
+            .maxByOrNull { it.rightX }
+        if (token != null) return roundMoney(abs(token.signedValue), currency.fractionDigits)
+    }
+
+    val values = taxRows.mapNotNull { row ->
+        extractMoneyTokens(row, currency, allowPlainIntegers = true)
+            .maxByOrNull { it.rightX }
+            ?.let { abs(it.signedValue) }
+    }.filter { it > 0.0 }
+
+    return roundMoney(values.sum(), currency.fractionDigits)
+}
+
+private fun extractDiscountAmount(rows: List<OcrRow>, currency: CurrencyInfo): Double {
+    val values = rows.filter { isDiscountRow(it.text) }.mapNotNull { row ->
+        extractMoneyTokens(row, currency, allowPlainIntegers = true)
+            .maxByOrNull { it.rightX }
+            ?.let { abs(it.signedValue) }
+    }.filter { it > 0.0 }
+
+    return roundMoney(values.sum(), currency.fractionDigits)
+}
+
+private fun extractQuantity(text: String): Double? {
+    val match = QUANTITY_VALUE_REGEX.find(text) ?: return null
+    return parseLooseDecimal(match.groupValues[1])
+}
+
+private fun extractUnitPrice(tokens: List<MoneyToken>, lineToken: MoneyToken): Double? {
+    val candidate = tokens
+        .filter { it !== lineToken && abs(it.value - lineToken.value) > 0.0001 && it.value > 0.0 }
+        .maxByOrNull { it.rightX }
+    return candidate?.value
+}
+
+private fun cleanItemName(text: String): String {
+    var name = text
+    name = PERCENT_REGEX.replace(name, " ")
+    name = CURRENCY_NAME_REGEX.replace(name, " ")
+    name = NUMBER_TOKEN.replace(name, " ")
+    name = UNIT_TOKEN_REGEX.replace(name, " ")
+    name = LONE_X_REGEX.replace(name, " ")
+    name = Regex("""[*#:;()\[\]{}]+""").replace(name, " ")
+    name = Regex("""\s+""").replace(name, " ").trim(' ', '-', '.', ',', '/')
+    return name.take(48)
+}
+
+private fun looksLikeProductName(name: String): Boolean {
+    if (name.length < 2) return false
+    if (name.count { it.isLetter() } < 2) return false
+    return true
+}
+
+private fun extractItems(rows: List<OcrRow>, currency: CurrencyInfo): ItemExtraction {
+    val items = mutableListOf<ReceiptItem>()
+    var pendingName: String? = null
+    var negativeDiscount = 0.0
+
+    for (row in rows) {
+        val text = row.text
+        if (text.isBlank()) continue
+
+        if (isNonItemRow(text)) {
+            pendingName = null
+            continue
+        }
+
+        val tokens = extractMoneyTokens(row, currency, allowPlainIntegers = false)
+        val lineToken = tokens.maxByOrNull { it.rightX }
+        val cleaned = cleanItemName(text)
+
+        if (lineToken == null) {
+            if (looksLikeProductName(cleaned)) pendingName = cleaned
+            continue
+        }
+
+        val amount = roundMoney(lineToken.signedValue, currency.fractionDigits)
+
+        if (amount < 0.0 && !isDepositRow(text)) {
+            negativeDiscount += abs(amount)
+            pendingName = null
+            continue
+        }
+
+        val ownName = if (looksLikeProductName(cleaned)) cleaned else null
+        val name = ownName ?: pendingName
+
+        if (name == null) {
+            pendingName = null
+            continue
+        }
+
+        items += ReceiptItem(
+            name = name,
+            amount = amount,
+            quantity = extractQuantity(text),
+            unitPrice = extractUnitPrice(tokens, lineToken),
+            isDeposit = isDepositRow(text)
+        )
+        pendingName = null
+    }
+
+    return ItemExtraction(items, roundMoney(negativeDiscount, currency.fractionDigits))
+}
+
+private const val AMOUNT_TOLERANCE = 0.02
+
+private fun amountsMatch(first: Double, second: Double): Boolean =
+    abs(first - second) <= AMOUNT_TOLERANCE
+
+private fun findSubset(items: List<ReceiptItem>, target: Double): List<ReceiptItem>? {
+    if (items.isEmpty() || items.size > 32) return null
+
+    val values = items.map { it.amount }
+    val size = values.size
+    val half = size / 2
+
+    fun buildSubsets(start: Int, end: Int): List<Pair<Double, Long>> {
+        val count = end - start
+        val totalMasks = 1 shl count
+        val result = ArrayList<Pair<Double, Long>>(totalMasks)
+        for (mask in 0 until totalMasks) {
+            var sum = 0.0
+            for (bit in 0 until count) {
+                if (mask and (1 shl bit) != 0) sum += values[start + bit]
+            }
+            result.add(sum to mask.toLong())
+        }
+        return result
+    }
+
+    fun lowerBound(list: List<Pair<Double, Long>>, key: Double): Int {
+        var low = 0
+        var high = list.size
+        while (low < high) {
+            val middle = (low + high) ushr 1
+            if (list[middle].first < key) low = middle + 1 else high = middle
+        }
+        return low
+    }
+
+    val left = buildSubsets(0, half)
+    val right = buildSubsets(half, size).sortedBy { it.first }
+
+    for ((leftSum, leftMask) in left) {
+        val needed = target - leftSum
+        val startIndex = lowerBound(right, needed)
+        for (offset in -4..4) {
+            val rightIndex = startIndex + offset
+            if (rightIndex !in right.indices) continue
+            val rightPair = right[rightIndex]
+            if (!amountsMatch(leftSum + rightPair.first, target)) continue
+
+            val subset = mutableListOf<ReceiptItem>()
+            for (bit in 0 until half) {
+                if (leftMask and (1L shl bit) != 0L) subset.add(items[bit])
+            }
+            for (bit in 0 until (size - half)) {
+                if (rightPair.second and (1L shl bit) != 0L) subset.add(items[half + bit])
+            }
+            if (subset.isNotEmpty()) return subset
+        }
+    }
+
+    return null
+}
+
+private fun repairSingleItemAmount(
+    items: List<ReceiptItem>,
+    target: Double,
+    fractionDigits: Int
+): List<ReceiptItem>? {
+    if (items.isEmpty()) return null
+
+    val replacements = mapOf(
+        '0' to listOf('8', '6'),
+        '1' to listOf('7'),
+        '5' to listOf('6'),
+        '6' to listOf('5'),
+        '7' to listOf('1'),
+        '8' to listOf('0'),
+        '9' to listOf('0')
+    )
+    val currentSum = items.sumOf { it.amount }
+
+    for ((index, item) in items.withIndex()) {
+        val formatted = String.format(Locale.US, "%.${fractionDigits.coerceIn(0, 4)}f", abs(item.amount))
+        val variants = mutableSetOf<Double>()
+
+        for (position in formatted.indices) {
+            val alternatives = replacements[formatted[position]] ?: continue
+            for (alternative in alternatives) {
+                val candidate = formatted.substring(0, position) + alternative + formatted.substring(position + 1)
+                candidate.toDoubleOrNull()?.let { if (it > 0.0) variants.add(it) }
+            }
+        }
+
+        for (variant in variants) {
+            val newAmount = if (item.amount < 0.0) -variant else variant
+            if (!amountsMatch(currentSum - item.amount + newAmount, target)) continue
+
+            val copy = items.toMutableList()
+            copy[index] = item.copy(amount = newAmount)
+            return copy
+        }
+    }
+
+    return null
+}
+
+private fun resolveTotal(
+    totalAmount: Double?,
+    items: List<ReceiptItem>,
+    taxAmount: Double,
+    discountAmount: Double,
+    currency: CurrencyInfo
+): ReceiptResolution {
+    val digits = currency.fractionDigits
+    val normalizedItems = items.map { it.copy(amount = roundMoney(it.amount, digits)) }
+    val itemsSum = roundMoney(normalizedItems.sumOf { it.amount }, digits)
+
+    if (totalAmount == null) {
+        return ReceiptResolution(
+            totalAmount = if (normalizedItems.isEmpty()) null else itemsSum,
+            calculatedItemsSum = itemsSum,
+            validationStatus = ValidationStatus.NEEDS_REVIEW,
+            items = normalizedItems
+        )
+    }
+
+    val target = roundMoney(abs(totalAmount), digits)
+
+    val directOk = amountsMatch(itemsSum, target)
+    val taxOk = amountsMatch(itemsSum + taxAmount, target)
+    val discountOk = amountsMatch(itemsSum - discountAmount, target)
+    val combinedOk = amountsMatch(itemsSum - discountAmount + taxAmount, target)
+
+    if (directOk || taxOk || discountOk || combinedOk) {
+        return ReceiptResolution(
+            totalAmount = target,
+            calculatedItemsSum = itemsSum,
+            validationStatus = ValidationStatus.EXACT_MATCH,
+            items = normalizedItems
+        )
+    }
+
+    val subsetTargets = listOf(
+        target,
+        target + discountAmount,
+        target - taxAmount,
+        target + discountAmount - taxAmount
+    )
+
+    for (subsetTarget in subsetTargets) {
+        if (findSubset(normalizedItems, subsetTarget) != null) {
+            return ReceiptResolution(
+                totalAmount = target,
+                calculatedItemsSum = itemsSum,
+                validationStatus = ValidationStatus.TOTAL_FOUND_PARTIAL_ITEMS,
+                items = normalizedItems
+            )
+        }
+    }
+
+    val repairedItems = repairSingleItemAmount(normalizedItems, target, digits)
+    if (repairedItems != null) {
+        return ReceiptResolution(
+            totalAmount = target,
+            calculatedItemsSum = roundMoney(repairedItems.sumOf { it.amount }, digits),
+            validationStatus = ValidationStatus.EXACT_MATCH,
+            items = repairedItems
+        )
+    }
+
+    return ReceiptResolution(
+        totalAmount = target,
+        calculatedItemsSum = itemsSum,
+        validationStatus = ValidationStatus.NEEDS_REVIEW,
+        items = normalizedItems
+    )
+}
+
+private fun repairNumericTokens(lines: List<OcrLine>): List<OcrLine> = lines.map { line ->
+    val repaired = AMBIGUOUS_NUMERIC_TOKEN.replace(line.text) { match ->
+        match.value.map { character -> AMBIGUOUS_DIGIT_REPAIR[character] ?: character }
+            .joinToString(separator = "")
+    }
+    if (repaired == line.text) line else line.copy(text = repaired)
+}
+
+private fun rawTextToLines(rawText: String): List<OcrLine> =
+    rawText.lines()
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .mapIndexed { index, text ->
+            OcrLine(
+                text = text,
+                left = 0,
+                top = index * 24,
+                right = max(1, text.length) * 10,
+                bottom = index * 24 + 24
+            )
+        }
+
+private fun detectKnownMerchant(text: String): String? {
+    val normalized = normalizeForMatch(text)
+    for ((tokens, name) in KNOWN_MERCHANTS) {
+        if (tokens.any { containsToken(normalized, it) }) return name
+    }
+    return null
+}
+
+private fun cleanMerchantName(rawName: String): String {
+    val withoutSuffix = LEGAL_SUFFIX_REGEX.replace(rawName, " ")
+    val cleaned = Regex("""\s+""").replace(withoutSuffix, " ").trim(' ', '-', '.', ',', '/')
+    if (cleaned.isEmpty()) return ""
+
+    return cleaned.split(" ")
+        .filter { it.isNotBlank() }
+        .joinToString(" ") { word ->
+            word.lowercase(Locale.ROOT).replaceFirstChar { character ->
+                if (character.isLowerCase()) character.titlecase(Locale.ROOT) else character.toString()
+            }
+        }
+}
+
+private fun extractMerchant(
+    rows: List<OcrRow>,
+    currency: CurrencyInfo,
+    category: TransactionCategory
+): String {
+    for (row in rows.take(8)) {
+        val text = row.text.trim()
+        if (text.length < 3) continue
+        if (isNonItemRow(text)) continue
+        if (extractMoneyTokens(row, currency, allowPlainIntegers = false).isNotEmpty()) continue
+        if (text.count { it.isDigit() } > text.length / 2) continue
+        if (text.count { it.isLetter() } < 2) continue
+
+        val known = detectKnownMerchant(text)
+        if (known != null) return known
+
+        val cleaned = cleanMerchantName(text)
+        if (cleaned.isNotBlank()) return cleaned
+    }
+    return category.label
+}
+
+private fun detectCategory(text: String): TransactionCategory {
+    val normalized = normalizeForMatch(text)
+
+    val grocery = listOf(
+        "GROCERY", "SUPERMARKET", "SÜPERMARKET", "MARKET", "WALMART", "TARGET",
+        "TESCO", "ALDI", "LIDL", "COSTCO", "KROGER", "CARREFOUR", "SPAR",
+        "MERCADONA", "MIGROS", "MİGROS", "BIM", "BİM", "A101", "SOK", "ŞOK",
+        "GIDA", "FOOD", "SEKER", "ŞEKER"
+    )
+    val fuel = listOf(
+        "GAS", "FUEL", "PETROL", "SHELL", "BP", "EXXON", "MOBIL", "CHEVRON",
+        "OPET", "AKARYAKIT", "BENZIN", "BENZİN", "DIESEL", "MOTORIN", "LPG",
+        "STATION", "ISTASYON", "İSTASYON"
+    )
+    val bills = listOf(
+        "UTILITY", "ELECTRIC", "WATER", "POWER", "ENERGY", "BILL", "FATURA",
+        "TELEKOM", "INTERNET", "PHONE", "MOBILE", "ELEKTRIK", "DOGALGAZ",
+        "SU FATURASI"
+    )
+    val dining = listOf(
+        "RESTAURANT", "DINING", "CAFE", "COFFEE", "BISTRO", "STARBUCKS",
+        "MCDONALD", "BURGER KING", "KFC", "SUBWAY", "DOMINO", "PIZZA", "PUB",
+        "BAR", "BAKERY", "RESTORAN", "LOKANTA", "KAHVE", "YEMEK"
+    )
+    val rent = listOf("RENT", "DUES", "LEASE", "HOUSING", "APARTMENT", "PROPERTY", "KIRA", "AIDAT")
+
+    return when {
+        grocery.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.DINING
+        fuel.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.TRANSPORT
+        bills.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.HOUSING
+        dining.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.DINING
+        rent.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.HOUSING
+        else -> TransactionCategory.GENERAL
+    }
+}
+
+private fun detectPaymentMethod(text: String): PaymentMethod {
+    val normalized = normalizeForMatch(text)
+    val cash = listOf("CASH", "NAKİT", "NAKIT", "EFEKTIV", "ESPECIES", "EFECTIVO", "CONTANT", "PEŞİN", "PESIN")
+    val debit = listOf("DEBIT", "BANKA KARTI", "BANK CARD", "EC-KARTE", "CARTE BANCAIRE", "GIROCARD")
+
+    return when {
+        cash.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.CASH
+        debit.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.DEBIT_CARD
+        else -> PaymentMethod.CREDIT_CARD
+    }
+}
+
+// -----------------------------------------------------------------------------
+// SAF METİN AYRIŞTIRICI
+// -----------------------------------------------------------------------------
+
+class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
+
+    fun analyze(rawText: String): ReceiptScanResult = analyze(rawTextToLines(rawText))
+
+    fun analyze(lines: List<OcrLine>): ReceiptScanResult {
+        val cleanedLines = lines.filter { it.text.isNotBlank() }
+        val primary = analyzeInternal(cleanedLines)
+
+        if (primary.validationStatus == ValidationStatus.EXACT_MATCH) return primary
+
+        val repairedLines = repairNumericTokens(cleanedLines)
+        if (repairedLines == cleanedLines) return primary
+
+        val secondary = analyzeInternal(repairedLines)
+        return when {
+            secondary.validationStatus == ValidationStatus.EXACT_MATCH -> secondary
+            primary.totalAmount == null && secondary.totalAmount != null -> secondary
+            primary.validationStatus == ValidationStatus.NEEDS_REVIEW &&
+                    secondary.validationStatus == ValidationStatus.TOTAL_FOUND_PARTIAL_ITEMS -> secondary
+            else -> primary
+        }
+    }
+
+    private fun analyzeInternal(lines: List<OcrLine>): ReceiptScanResult {
+        val rows = groupIntoRows(lines)
+        val rawText = lines.joinToString(separator = "\n") { it.text.trim() }
+        val fullText = rows.joinToString(separator = "\n") { it.text }
+        val currency = CurrencyDetector.detect(fullText, locale)
+
+        val totalCandidate = findTotalCandidate(rows, currency)
+        val extraction = extractItems(rows, currency)
+        val taxAmount = extractTaxAmount(rows, currency)
+        val keywordDiscount = extractDiscountAmount(rows, currency)
+        val discountAmount = roundMoney(
+            keywordDiscount + extraction.negativeDiscount,
+            currency.fractionDigits
+        )
+
+        val resolution = resolveTotal(
+            totalAmount = totalCandidate?.amount,
+            items = extraction.items,
+            taxAmount = taxAmount,
+            discountAmount = discountAmount,
+            currency = currency
+        )
+
+        val category = detectCategory("$fullText\n$rawText")
+        val merchant = extractMerchant(rows, currency, category)
+        val paymentMethod = detectPaymentMethod(fullText)
+
+        return ReceiptScanResult(
+            merchantName = merchant,
+            currencyCode = currency.code,
+            currencySymbol = currency.symbol,
+            items = resolution.items,
+            totalAmount = resolution.totalAmount,
+            calculatedItemsSum = resolution.calculatedItemsSum,
+            taxAmount = taxAmount,
+            discountAmount = discountAmount,
+            validationStatus = resolution.validationStatus,
+            suggestedCategory = category,
+            paymentMethod = paymentMethod,
+            rawText = rawText
+        )
+    }
+}
+
+/** ML Kit bağımlılığı olmadan ham metni ayrıştırır. */
+fun parseReceiptText(rawText: String): ReceiptScanResult =
+    ReceiptTextAnalyzer().analyze(rawText)
+
+fun formatDetectedAmount(
+    amount: Double?,
+    fractionDigits: Int = 2,
+    locale: Locale = Locale.forLanguageTag("tr-TR")
+): String? {
+    val value = amount ?: return null
+    val digits = fractionDigits.coerceIn(0, 4)
+    val pattern = if (digits == 0) "#,##0" else "#,##0.${"0".repeat(digits)}"
+    val symbols = DecimalFormatSymbols(locale)
+    return DecimalFormat(pattern, symbols).apply {
+        roundingMode = RoundingMode.HALF_UP
+    }.format(value)
+}
+
+// -----------------------------------------------------------------------------
+// GÖRÜNTÜ HAZIRLIĞI VE ML KIT
+// -----------------------------------------------------------------------------
+
+private const val OCR_LONG_SIDE = 1800
+private const val OCR_MIN_SIDE = 3
+
+private val receiptRecognizer: TextRecognizer by lazy {
+    TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+}
+
+private val receiptRecognizerWarmed = AtomicBoolean(false)
+
+// minSdk 26'dır; platform ExifInterface InputStream yapıcısını API 24'ten beri destekler.
+@SuppressLint("ExifInterface")
+private suspend fun decodeOrientedBitmap(context: Context, uri: Uri): Bitmap? =
+    withContext(Dispatchers.IO) {
+        try {
+            val resolver = context.contentResolver
+
+            val orientation = resolver.openInputStream(uri)?.use { stream ->
+                android.media.ExifInterface(stream).getAttributeInt(
+                    android.media.ExifInterface.TAG_ORIENTATION,
+                    android.media.ExifInterface.ORIENTATION_NORMAL
+                )
+            } ?: android.media.ExifInterface.ORIENTATION_UNDEFINED
+
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            resolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, bounds)
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@withContext null
+
+            var sampleSize = 1
+            val longestSide = max(bounds.outWidth, bounds.outHeight)
+            while (longestSide / sampleSize > OCR_LONG_SIDE * 2) {
+                sampleSize *= 2
+            }
+
+            val decoded = resolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(
+                    stream,
+                    null,
+                    BitmapFactory.Options().apply { inSampleSize = sampleSize }
+                )
+            } ?: return@withContext null
+
+            applyExifOrientation(decoded, orientation)
+        } catch (exception: Exception) {
+            null
+        }
+    }
+
+// minSdk 26'dır; AndroidX ExifInterface bağımlılığı eklemeye gerek yoktur.
+@SuppressLint("ExifInterface")
+private fun applyExifOrientation(source: Bitmap, orientation: Int): Bitmap {
+    val matrix = Matrix()
+    when (orientation) {
+        android.media.ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        android.media.ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.postScale(-1f, 1f)
+        android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.postScale(1f, -1f)
+        android.media.ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.postRotate(90f)
+            matrix.postScale(-1f, 1f)
+        }
+        android.media.ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.postRotate(270f)
+            matrix.postScale(-1f, 1f)
+        }
+        else -> return source
+    }
+
+    return try {
+        val transformed = Bitmap.createBitmap(
+            source,
+            0,
+            0,
+            source.width,
+            source.height,
+            matrix,
+            true
+        )
+        if (transformed !== source) source.recycle()
+        transformed
+    } catch (exception: Exception) {
+        source
+    }
+}
+
+private fun scaleForOcr(source: Bitmap): Bitmap {
+    val longestSide = max(source.width, source.height)
+    if (longestSide <= OCR_LONG_SIDE) return source
+
+    val ratio = OCR_LONG_SIDE.toFloat() / longestSide
+    val targetWidth = max(1, (source.width * ratio).roundToInt())
+    val targetHeight = max(1, (source.height * ratio).roundToInt())
+    return source.scale(targetWidth, targetHeight, filter = true)
+}
+
+/** Soluk termal fişleri yüksek kontrastlı gri tonlamaya çevirir. */
+fun enhanceForOcr(source: Bitmap): Bitmap {
+    if (source.width < OCR_MIN_SIDE || source.height < OCR_MIN_SIDE) return source
+
+    val grayscale = ColorMatrix().apply { setSaturation(0f) }
+    val contrast = ColorMatrix(
+        floatArrayOf(
+            1.8f, 0f, 0f, 0f, -102f,
+            0f, 1.8f, 0f, 0f, -102f,
+            0f, 0f, 1.8f, 0f, -102f,
+            0f, 0f, 0f, 1f, 0f
+        )
+    )
+    grayscale.postConcat(contrast)
+
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+        colorFilter = ColorMatrixColorFilter(grayscale)
+    }
+
+    val output = createBitmap(source.width, source.height)
+    output.applyCanvas { drawBitmap(source, 0f, 0f, paint) }
+    return output
+}
+
+private fun warmUpRecognizer() {
+    if (!receiptRecognizerWarmed.compareAndSet(false, true)) return
+
+    val bitmap = createBitmap(32, 32)
+    try {
+        receiptRecognizer.process(InputImage.fromBitmap(bitmap, 0))
+            .addOnCompleteListener { bitmap.recycle() }
+    } catch (exception: Exception) {
+        bitmap.recycle()
+    }
+}
+
+/** Kamera açılmadan önce ML Kit istemcisini ısıtır. */
+fun warmUpReceiptOcr() {
+    warmUpRecognizer()
+}
+
+private suspend fun recognizeText(bitmap: Bitmap): Text =
+    suspendCancellableCoroutine { continuation ->
+        receiptRecognizer.process(InputImage.fromBitmap(bitmap, 0))
+            .addOnSuccessListener { text ->
+                if (continuation.isActive) continuation.resume(text)
+            }
+            .addOnFailureListener { error ->
+                if (continuation.isActive) continuation.resumeWith(Result.failure(error))
+            }
+    }
+
+/** ML Kit çıktısını koordinatlı satır modeline dönüştürür. */
+fun Text.toOcrLines(): List<OcrLine> {
+    val lines = mutableListOf<OcrLine>()
+    for (block in textBlocks) {
+        for (line in block.lines) {
+            val box = line.boundingBox ?: continue
+            val content = line.text.trim()
+            if (content.isEmpty()) continue
+            lines.add(OcrLine(content, box.left, box.top, box.right, box.bottom))
+        }
+    }
+    return lines
+}
+
+private suspend fun prepareForOcr(context: Context, uri: Uri): Bitmap? {
+    val decoded = decodeOrientedBitmap(context, uri) ?: return null
+
+    return withContext(Dispatchers.Default) {
+        val scaled = scaleForOcr(decoded)
+        if (scaled !== decoded) decoded.recycle()
+
+        val enhanced = enhanceForOcr(scaled)
+        if (enhanced !== scaled) scaled.recycle()
+        enhanced
+    }
+}
+
+// -----------------------------------------------------------------------------
+// OCR YÖNETİCİSİ
+// -----------------------------------------------------------------------------
+
+class ReceiptOcrManager(
+    private val context: Context,
+    locale: Locale = Locale.getDefault()
+) {
+    private val analyzer = ReceiptTextAnalyzer(locale)
+
+    fun warmUp() {
+        warmUpRecognizer()
+    }
+
+    suspend fun scan(uri: Uri): ReceiptAnalysisOutcome {
+        val bitmap = try {
+            prepareForOcr(context, uri)
+        } catch (exception: Exception) {
+            null
+        } ?: return ReceiptAnalysisOutcome.Failure(
+            txt(R.string.fotograf_cozulemedi_lutfen_yenid)
+        )
+
+        return try {
+            val recognized = recognizeText(bitmap)
+            val result = withContext(Dispatchers.Default) {
+                analyzer.analyze(recognized.toOcrLines())
+            }
+            ReceiptAnalysisOutcome.Success(bitmap, result)
+        } catch (exception: Exception) {
+            ReceiptAnalysisOutcome.Failure(
+                txt(R.string.fis_uzerindeki_metin_okunamadi)
+            )
+        }
+    }
+
+    suspend fun analyze(bitmap: Bitmap): ReceiptScanResult {
+        val prepared = withContext(Dispatchers.Default) {
+            val scaled = scaleForOcr(bitmap)
+            val enhanced = enhanceForOcr(scaled)
+            if (enhanced !== scaled && scaled !== bitmap) scaled.recycle()
+            enhanced
+        }
+
+        return try {
+            val recognized = recognizeText(prepared)
+            withContext(Dispatchers.Default) {
+                analyzer.analyze(recognized.toOcrLines())
+            }
+        } finally {
+            if (prepared !== bitmap) prepared.recycle()
+        }
+    }
+
+    suspend fun analyzeText(rawText: String): ReceiptScanResult =
+        withContext(Dispatchers.Default) { analyzer.analyze(rawText) }
+}
+
+suspend fun analyzeReceipt(context: Context, uri: Uri): ReceiptAnalysisOutcome =
+    ReceiptOcrManager(context).scan(uri)
+
+suspend fun analyzeReceipt(context: Context, filePath: String): ReceiptAnalysisOutcome =
+    analyzeReceipt(context, filePath.toUri())
+
+suspend fun recognizeReceiptText(bitmap: Bitmap): String =
+    recognizeText(bitmap).text
+
+suspend fun analyzeReceiptFile(
+    context: Context,
+    file: File,
+    locale: Locale = Locale.getDefault()
+): ReceiptScanResult? {
+    val manager = ReceiptOcrManager(context, locale)
+    return when (val outcome = manager.scan(Uri.fromFile(file))) {
+        is ReceiptAnalysisOutcome.Success -> {
+            outcome.bitmap.recycle()
+            outcome.result
+        }
+        is ReceiptAnalysisOutcome.Failure -> null
+    }
+}
+
+suspend fun analyzeReceiptUri(
+    context: Context,
+    uri: Uri
+): Pair<File, String?>? {
+    val file = createReceiptCacheFile(context, "gallery")
+    val copied = runCatching {
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            file.outputStream().use { output -> input.copyTo(output) }
+        }
+        file.exists() && file.length() > 0L
+    }.getOrDefault(false)
+
+    if (!copied) return null
+
+    val scanResult = analyzeReceiptFile(context, file)
+    val digits = scanResult?.let { result ->
+        runCatching {
+            Currency.getInstance(result.currencyCode).defaultFractionDigits
+        }.getOrDefault(2).coerceIn(0, 4)
+    } ?: 2
+
+    val formattedTotal = formatDetectedAmount(
+        amount = scanResult?.totalAmount,
+        fractionDigits = digits
+    )
+
+    return Pair(file, formattedTotal)
+}
+
+// -----------------------------------------------------------------------------
+// KAMERA VE TARAMA EKRANI
+// -----------------------------------------------------------------------------
+
+@Composable
+fun ReceiptScanScreen(
+    isLeftHanded: Boolean,
+    onClose: () -> Unit,
+    onCaptured: (File, String?) -> Unit,
+    onManualEntry: () -> Unit
+) {
+    ReceiptScanScreenContent(
+        isLeftHanded = isLeftHanded,
+        onClose = onClose,
+        onCaptured = onCaptured,
+        onManualEntry = onManualEntry
+    )
+}
+
+@Composable
+private fun ReceiptScanScreenContent(
+    isLeftHanded: Boolean,
+    onClose: () -> Unit,
+    onCaptured: (File, String?) -> Unit,
+    onManualEntry: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val coroutineScope = rememberCoroutineScope()
+
+    var scannerLaunchedOnce by remember { mutableStateOf(false) }
+    var useFallbackCamera by remember { mutableStateOf(false) }
+
+    var hasPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                    PackageManager.PERMISSION_GRANTED
+        )
+    }
+    var retryToken by remember { mutableIntStateOf(0) }
+    var cameraError by remember { mutableStateOf<String?>(null) }
+    var isCapturing by remember { mutableStateOf(false) }
+    var isAnalyzing by remember { mutableStateOf(false) }
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> hasPermission = granted }
+
+    val processReceiptFile: (File) -> Unit = remember(context, onCaptured, coroutineScope) {
+        { file ->
+            if (!isAnalyzing) {
+                isAnalyzing = true
+                coroutineScope.launch {
+                    val scanResult = runCatching {
+                        analyzeReceiptFile(context, file)
+                    }.getOrNull()
+
+                    val digits = scanResult?.let { result ->
+                        runCatching {
+                            Currency.getInstance(result.currencyCode).defaultFractionDigits
+                        }.getOrDefault(2).coerceIn(0, 4)
+                    } ?: 2
+
+                    val formattedTotal = formatDetectedAmount(
+                        amount = scanResult?.totalAmount,
+                        fractionDigits = digits
+                    )
+
+                    isAnalyzing = false
+                    onCaptured(file, formattedTotal)
+                }
+            }
+        }
+    }
+
+    // Google ML Kit Document Scanner API
+    val scannerOptions = remember {
+        GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(true)
+            .setPageLimit(1)
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+            .build()
+    }
+    val documentScanner = remember(scannerOptions) {
+        GmsDocumentScanning.getClient(scannerOptions)
+    }
+
+    val scannerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { activityResult ->
+        if (activityResult.resultCode == Activity.RESULT_OK) {
+            val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(activityResult.data)
+            val pageUri = scanResult?.pages?.firstOrNull()?.imageUri
+            if (pageUri != null) {
+                isAnalyzing = true
+                val file = createReceiptCacheFile(context, "docscan")
+                val copied = runCatching {
+                    context.contentResolver.openInputStream(pageUri)?.use { input ->
+                        file.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    file.exists() && file.length() > 0L
+                }.getOrDefault(false)
+
+                if (copied) {
+                    processReceiptFile(file)
+                } else {
+                    isAnalyzing = false
+                    onManualEntry()
+                }
+            } else {
+                onManualEntry()
+            }
+        } else {
+            onManualEntry()
+        }
+    }
+
+    val launchDocumentScanner: () -> Unit = {
+        val hostActivity = activity
+        if (hostActivity == null) {
+            useFallbackCamera = true
+            if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
+        } else {
+            documentScanner.getStartScanIntent(hostActivity)
+                .addOnSuccessListener { intentSender ->
+                    runCatching {
+                        scannerLauncher.launch(IntentSenderRequest.Builder(intentSender).build())
+                    }.onFailure {
+                        useFallbackCamera = true
+                        if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
+                    }
+                }
+                .addOnFailureListener {
+                    useFallbackCamera = true
+                    if (!hasPermission) permissionLauncher.launch(Manifest.permission.CAMERA)
+                }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        warmUpReceiptOcr()
+        if (!scannerLaunchedOnce) {
+            scannerLaunchedOnce = true
+            launchDocumentScanner()
+        }
+    }
+
+    val galleryLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            isAnalyzing = true
+            val file = createReceiptCacheFile(context, "gallery")
+            val copied = runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                file.exists() && file.length() > 0L
+            }.getOrDefault(false)
+
+            if (copied) {
+                processReceiptFile(file)
+            } else {
+                isAnalyzing = false
+                cameraError = txt(R.string.secilen_fotograf_okunamadi)
+            }
+        }
+    }
+
+    val previewView = remember {
+        PreviewView(context).apply {
+            scaleType = PreviewView.ScaleType.FILL_CENTER
+            implementationMode = PreviewView.ImplementationMode.PERFORMANCE
+        }
+    }
+
+    LaunchedEffect(useFallbackCamera, hasPermission, retryToken) {
+        if (!useFallbackCamera || !hasPermission) return@LaunchedEffect
+        cameraError = null
+        try {
+            val provider = awaitCameraProvider(context)
+            cameraProvider = provider
+            val preview = Preview.Builder().build().also {
+                it.setSurfaceProvider(previewView.surfaceProvider)
+            }
+            val capture = ImageCapture.Builder()
+                .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                .build()
+
+            provider.unbindAll()
+            provider.bindToLifecycle(
+                lifecycleOwner,
+                CameraSelector.DEFAULT_BACK_CAMERA,
+                preview,
+                capture
+            )
+            imageCapture = capture
+        } catch (e: Exception) {
+            cameraError = txt(R.string.kamera_acilamadi, e.localizedMessage ?: txt(R.string.bilinmeyen_hata))
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching { cameraProvider?.unbindAll() }
+        }
+    }
+
+    val takePhoto: () -> Unit = {
+        val capture = imageCapture
+        if (capture != null && !isCapturing && !isAnalyzing) {
+            isCapturing = true
+            val file = createReceiptCacheFile(context, "scan")
+            val output = ImageCapture.OutputFileOptions.Builder(file).build()
+
+            capture.takePicture(
+                output,
+                ContextCompat.getMainExecutor(context),
+                object : ImageCapture.OnImageSavedCallback {
+                    override fun onImageSaved(results: ImageCapture.OutputFileResults) {
+                        isCapturing = false
+                        processReceiptFile(file)
+                    }
+
+                    override fun onError(exception: ImageCaptureException) {
+                        isCapturing = false
+                        isAnalyzing = false
+                        cameraError = txt(R.string.fotograf_kaydedilemedi, exception.message)
+                    }
+                }
+            )
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black)
+    ) {
+        if (useFallbackCamera) {
+            BackHandler(enabled = useFallbackCamera && !isAnalyzing) {
+                onManualEntry()
+            }
+
+            val showCamera = hasPermission && cameraError == null
+
+            if (showCamera) {
+                AndroidView(
+                    factory = { previewView },
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                if (isAnalyzing) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = 0.5f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            CircularProgressIndicator(color = GoFlowsColors.green)
+                            Text(
+                                text = txt(R.string.fis_analiz_ediliyor),
+                                color = Color.White,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 15.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 24.dp)
+                            )
+                        }
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 40.dp)
+                        .size(76.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.14f))
+                        .border(4.dp, Color.White, CircleShape)
+                        .clickable(enabled = !isCapturing && !isAnalyzing) { takePhoto() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(if (isCapturing || isAnalyzing) GoFlowsColors.green else Color.White)
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CameraAlt,
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.65f),
+                        modifier = Modifier.size(56.dp)
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = if (hasPermission) {
+                            cameraError ?: txt(R.string.kamera_kullanilamiyor)
+                        } else {
+                            txt(R.string.fis_taramasi_icin_kamera)
+                        },
+                        color = Color.White,
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(24.dp))
+                    if (hasPermission) {
+                        Button(
+                            onClick = { retryToken++ },
+                            colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                        ) {
+                            Text(txt(R.string.tekrar_dene_2), fontWeight = FontWeight.Bold)
+                        }
+                    } else {
+                        Button(
+                            onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                            colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                        ) {
+                            Text(txt(R.string.izin_ver_2), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+
+            IconButton(
+                onClick = onManualEntry,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = txt(R.string.gider_eklemeye_don),
+                    tint = Color.White
+                )
+            }
+
+            if (!isAnalyzing) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(start = 20.dp, end = 20.dp, bottom = 56.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val galleryBtn = @Composable {
+                        OutlinedButton(
+                            onClick = { galleryLauncher.launch("image/*") },
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Image,
+                                contentDescription = txt(R.string.galeriden_sec),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(txt(R.string.galeri), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        }
+                    }
+
+                    val manualBtn = @Composable {
+                        OutlinedButton(
+                            onClick = onManualEntry,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                        ) {
+                            Text(txt(R.string.elle_gir), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        }
+                    }
+
+                    if (isLeftHanded) {
+                        manualBtn()
+                        galleryBtn()
+                    } else {
+                        galleryBtn()
+                        manualBtn()
+                    }
+                }
+            }
+        } else if (isAnalyzing) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(color = GoFlowsColors.green)
+                    Text(
+                        text = txt(R.string.fis_analiz_ediliyor),
+                        color = Color.White,
+                        fontWeight = FontWeight.Medium,
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun createReceiptCacheFile(context: Context, prefix: String): File {
+    val dir = File(context.cacheDir, "receipts").apply { mkdirs() }
+    dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(100)?.forEach { it.delete() }
+    return File(dir, "${prefix}_${System.currentTimeMillis()}.jpg")
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
+
+private suspend fun awaitCameraProvider(context: Context): ProcessCameraProvider =
+    suspendCancellableCoroutine { continuation ->
+        val future = ProcessCameraProvider.getInstance(context)
+        future.addListener(
+            {
+                try {
+                    continuation.resume(future.get())
+                } catch (e: Exception) {
+                    continuation.resumeWithException(e)
+                }
+            },
+            ContextCompat.getMainExecutor(context)
+        )
+    }

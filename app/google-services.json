@@ -1,0 +1,34 @@
+{
+  "project_info": {
+    "project_number": "151874442608",
+    "project_id": "flowsbudget",
+    "storage_bucket": "flowsbudget.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:151874442608:android:0542880d84fd6e0445abb5",
+        "android_client_info": {
+          "package_name": "com.gokhan.goflows"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6vw_iQ8N1vfNGi7CqrnhpP67mPtE0flE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "151874442608-uo3obtd7a3nhqluloaqivdf82c7lrmt7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

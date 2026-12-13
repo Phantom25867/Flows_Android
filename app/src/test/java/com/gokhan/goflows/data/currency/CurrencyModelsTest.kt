@@ -1,0 +1,55 @@
+package com.gokhan.goflows.data.currency
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CurrencyModelsTest {
+
+    // 1 USD = 0.92 EUR = 34.5 TRY
+    private val rates = ExchangeRates(
+        base = "USD",
+        rates = mapOf("EUR" to 0.92, "TRY" to 34.5, "USD" to 1.0),
+        updatedAtMillis = 0L
+    )
+
+    @Test
+    fun `ayni para biriminde tutar degismez`() {
+        assertEquals(19250.0, rates.convert(19250.0, "TRY", "TRY")!!, 0.0)
+    }
+
+    @Test
+    fun `baz para biriminden cevirir`() {
+        assertEquals(34.5, rates.convert(1.0, "USD", "TRY")!!, 1e-9)
+    }
+
+    @Test
+    fun `capraz kurla TRY'den EUR'ya cevirir`() {
+        // 34.5 TRY = 1 USD = 0.92 EUR
+        assertEquals(0.92, rates.convert(34.5, "TRY", "EUR")!!, 1e-9)
+    }
+
+    @Test
+    fun `bilinmeyen para biriminde null doner`() {
+        assertNull(rates.convert(10.0, "TRY", "GBP"))
+        assertFalse(rates.canConvert("TRY", "GBP"))
+        assertTrue(rates.canConvert("TRY", "EUR"))
+    }
+
+    @Test
+    fun `eski ayar metninden para birimini cozer`() {
+        assertEquals(AppCurrency.EUR, AppCurrency.fromSetting("€ Euro (EUR)"))
+        assertEquals(AppCurrency.TRY, AppCurrency.fromSetting("₺ Türk Lirası (TRY)"))
+        assertEquals(AppCurrency.USD, AppCurrency.fromSetting("USD"))
+        assertEquals(AppCurrency.TRY, AppCurrency.fromSetting(null))
+        assertEquals(AppCurrency.TRY, AppCurrency.fromSetting("bilinmeyen"))
+    }
+
+    @Test
+    fun `ulke varsayilan para birimi ve bilinmeyen ulke`() {
+        assertEquals(AppCurrency.EUR, AppCountry.fromName("Almanya").defaultCurrency)
+        assertEquals(AppCountry.TURKEY, AppCountry.fromName("Atlantis"))
+    }
+}
