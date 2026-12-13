@@ -2785,6 +2785,15 @@ private fun CenterAiWavePlusButton(
         label = "ai_hold_progress"
     )
     val holdDone = isPressed && holdProgress >= 0.999f
+    // Gelir büyümesi: basılı tutarken yumuşak eğriyle büyür, bırakınca yumuşakça eski boyuta döner.
+    val incomeGrow by animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (isPressed) longPressMs else 320,
+            easing = FastOutSlowInEasing
+        ),
+        label = "ai_income_grow"
+    )
 
     // Durum renkleri: dokununca (gider) yumuşakça kırmızıya, halka dolunca (gelir) yeşile döner.
     val scope = rememberCoroutineScope()
@@ -2796,7 +2805,7 @@ private fun CenterAiWavePlusButton(
     )
 
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.88f else outerBreath,
+        targetValue = if (isPressed) 0.97f else outerBreath,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -2973,7 +2982,7 @@ private fun CenterAiWavePlusButton(
                 accent = accent,
                 animated = !reducedMotion,
                 // Basılı tutarken simge kademeli büyür (gelir), dokununca küçülür (gider).
-                glyphScale = 1f + 0.15f * (if (isPressed) holdProgress else 0f) - 0.25f * redAmount.value
+                glyphScale = 1f + 0.15f * incomeGrow - 0.25f * redAmount.value
             )
         }
 
