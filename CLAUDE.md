@@ -69,3 +69,7 @@ State lives in `GoFlowsMainScreen` as Compose state, and `LaunchedEffect` blocks
 ## Lint
 
 `app/lint.xml` adds a project-wide opt-in for `androidx.camera.core.ExperimentalGetImage`. Kotlin's `@OptIn` does not satisfy lint's `UnsafeOptInUsageError` check for `ImageProxy.getImage()`.
+
+## Git kuralı
+
+Her değişiklikten sonra git add ile ilgili dosyaları ekle, commit at ve git push yap. .idea/, .kotlin/ ve local.properties commit'e girmesin.
