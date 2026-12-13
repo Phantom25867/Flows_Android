@@ -75,6 +75,8 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     // room-testing (androidTest) 1.8 serileştirici bekler; uygulama paketi de aynı sürümü taşımalı.
     implementation(libs.kotlinx.serialization.core)
+    // Fiyat kaynaklarının yanıtları saf Kotlin ile (JVM testlerinde de) çözülür.
+    implementation(libs.kotlinx.serialization.json)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)

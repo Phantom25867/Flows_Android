@@ -540,3 +540,73 @@ transfer_same_account	Konto źródłowe i docelowe muszą być różne.
 transfer_info	Przelewy nie są liczone jako przychody ani wydatki; nie wpływają na budżet ani raporty.
 transfer_need_two	Do przelewu potrzebne są co najmniej dwa konta.
 transfer_note	Notatka (opcjonalnie)
+inv_title	Inwestycje
+inv_card_desc	Twój portfel złota, akcji i kryptowalut
+inv_card_empty	Dodaj złoto, akcje lub kryptowaluty
+inv_add	Dodaj inwestycję
+inv_refresh	Odśwież ceny
+inv_total	Wartość portfela
+inv_profit	Zysk/strata
+inv_approx	brak niektórych cen
+inv_empty	Nie masz jeszcze inwestycji. Dodaj złoto, akcje lub kryptowaluty – ceny aktualizują się automatycznie z internetu.
+inv_closed_section	Zamknięte pozycje
+inv_updated	Ostatnia aktualizacja: %1$s
+inv_refresh_failed	Nie udało się zaktualizować niektórych cen; pokazywane są ostatnie znane.
+inv_sources	Źródła cen: %1$s. Ceny mają charakter informacyjny i mogą być opóźnione.
+inv_today	Dziś %1$s
+inv_tab_metals	Złoto i srebro
+inv_tab_stocks	Akcje i fundusze
+inv_tab_crypto	Kryptowaluty
+inv_search_stock_hint	Nazwa spółki lub symbol (np. PKN.WA)
+inv_search_crypto_hint	Szukaj kryptowaluty (np. Bitcoin)
+inv_search_failed	Wyszukiwanie nie powiodło się. Sprawdź połączenie z internetem.
+inv_no_results	Brak wyników
+inv_popular	Popularne
+inv_buy	Kup
+inv_sell	Sprzedaj
+inv_buy_title	Kupno: %1$s
+inv_sell_title	Sprzedaż: %1$s
+inv_quantity	Ilość
+inv_unit_price	Cena jednostkowa
+inv_total_amount	Razem: %1$s
+inv_current_price	Aktualna cena: %1$s
+inv_price_loading	Pobieranie aktualnej ceny…
+inv_price_unavailable	Nie udało się pobrać aktualnej ceny; możesz wpisać ją samodzielnie.
+inv_available	Posiadane: %1$s
+inv_sell_too_much	Nie możesz sprzedać więcej, niż posiadasz
+inv_link_account	Uwzględnij w saldzie konta
+inv_link_account_hint	Zakup zostanie pobrany z konta, a sprzedaż na nie wpłynie.
+inv_cash_out	Z konta: %1$s
+inv_cash_in	Na konto: %1$s
+inv_no_rate	Brak kursu wymiany dla waluty tego konta.
+inv_avg_cost	Średni koszt
+inv_value	Wartość
+inv_realized	Zrealizowany zysk/strata
+inv_trades	Kupno i sprzedaż
+inv_trade_buy	Kupno
+inv_trade_sell	Sprzedaż
+inv_delete_asset	Usuń aktywo
+inv_delete_asset_confirm	Usunąć %1$s i wszystkie transakcje kupna/sprzedaży?
+inv_kind_gold	Złoto
+inv_kind_silver	Srebro
+inv_kind_crypto	Kryptowaluta
+inv_unit_gram	g
+inv_unit_ounce	oz
+inv_unit_piece	szt.
+inv_count#one	%1$s aktywo
+inv_count#few	%1$s aktywa
+inv_count#many	%1$s aktywów
+inv_count#other	%1$s aktywa
+metal_gold_gram	Złoto (gram)
+metal_gold_quarter	Ćwierć złotej monety (çeyrek)
+metal_gold_half	Pół złotej monety (yarım)
+metal_gold_full	Cała złota moneta (tam)
+metal_gold_ata	Złota moneta Ata (Cumhuriyet)
+metal_gold_ata5	Ata piątka (beşli)
+metal_gold_gremse	Złota moneta Gremse
+metal_gold_22k	Bransoleta ze złota 22K (gram)
+metal_gold_18k	Złoto 18K (gram)
+metal_gold_14k	Złoto 14K (gram)
+metal_silver_gram	Srebro (gram)
+metal_gold_ounce	Złoto (uncja trojańska)
+metal_silver_ounce	Srebro (uncja trojańska)

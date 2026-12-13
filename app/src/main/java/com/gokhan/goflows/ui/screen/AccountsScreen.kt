@@ -477,7 +477,7 @@ private fun AccountEditorDialog(
     val canSave = name.isNotBlank() && openingValue != null
     val currencyLocked = hasRecords
 
-    AlertDialog(
+    KeyboardAwareDialog(
         onDismissRequest = onDismiss,
         containerColor = GoFlowsColors.card,
         title = {
@@ -667,7 +667,7 @@ private fun AccountEditorDialog(
 }
 
 @Composable
-private fun dialogFieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun dialogFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Color.White,
     unfocusedTextColor = Color.White,
     focusedBorderColor = GoFlowsColors.green,
@@ -800,7 +800,7 @@ internal fun TransferEditorDialog(
     val sameAccount = fromId != null && fromId == toId
     val canSave = from != null && to != null && !sameAccount && amount != null && received != null
 
-    AlertDialog(
+    KeyboardAwareDialog(
         onDismissRequest = onDismiss,
         containerColor = GoFlowsColors.card,
         title = {

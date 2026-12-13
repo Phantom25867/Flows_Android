@@ -498,3 +498,70 @@ transfer_same_account	振替元と振替先は別の口座にしてください�
 transfer_info	振替は収入にも支出にも含まれず、予算やレポートに影響しません。
 transfer_need_two	振替には2つ以上の口座が必要です。
 transfer_note	メモ（任意）
+inv_title	投資
+inv_card_desc	金・株式・暗号資産のポートフォリオ
+inv_card_empty	金・株式・暗号資産を追加
+inv_add	投資を追加
+inv_refresh	価格を更新
+inv_total	評価額
+inv_profit	損益
+inv_approx	一部の価格がありません
+inv_empty	まだ投資がありません。金・株式・暗号資産を追加すると、価格はインターネットから自動で更新されます。
+inv_closed_section	決済済みポジション
+inv_updated	最終更新: %1$s
+inv_refresh_failed	一部の価格を更新できませんでした。最後に取得した価格を表示しています。
+inv_sources	価格の提供元: %1$s。価格は参考値で、遅れている場合があります。
+inv_today	本日 %1$s
+inv_tab_metals	金・銀
+inv_tab_stocks	株式・投信
+inv_tab_crypto	暗号資産
+inv_search_stock_hint	会社名またはコード（例: 7203）
+inv_search_crypto_hint	暗号資産を検索（例: Bitcoin）
+inv_search_failed	検索できませんでした。インターネット接続を確認してください。
+inv_no_results	結果が見つかりません
+inv_popular	人気
+inv_buy	購入
+inv_sell	売却
+inv_buy_title	購入: %1$s
+inv_sell_title	売却: %1$s
+inv_quantity	数量
+inv_unit_price	単価
+inv_total_amount	合計: %1$s
+inv_current_price	現在値: %1$s
+inv_price_loading	現在値を取得しています…
+inv_price_unavailable	現在値を取得できませんでした。価格を手入力できます。
+inv_available	保有数量: %1$s
+inv_sell_too_much	保有数量を超えて売却できません
+inv_link_account	口座残高に反映
+inv_link_account_hint	購入時は口座から差し引かれ、売却時は口座に入金されます。
+inv_cash_out	口座から: %1$s
+inv_cash_in	口座へ: %1$s
+inv_no_rate	この口座の通貨の為替レートが見つかりません。
+inv_avg_cost	平均取得単価
+inv_value	評価額
+inv_realized	実現損益
+inv_trades	売買履歴
+inv_trade_buy	購入
+inv_trade_sell	売却
+inv_delete_asset	銘柄を削除
+inv_delete_asset_confirm	%1$sとすべての売買記録を削除しますか？
+inv_kind_gold	金
+inv_kind_silver	銀
+inv_kind_crypto	暗号資産
+inv_unit_gram	g
+inv_unit_ounce	oz
+inv_unit_piece	株・個
+inv_count#other	%1$s銘柄
+metal_gold_gram	金（グラム）
+metal_gold_quarter	クォーター金貨（çeyrek）
+metal_gold_half	ハーフ金貨（yarım）
+metal_gold_full	フル金貨（tam）
+metal_gold_ata	アタ金貨（Cumhuriyet）
+metal_gold_ata5	アタ5枚組（beşli）
+metal_gold_gremse	グレムセ金貨
+metal_gold_22k	22金バングル（グラム）
+metal_gold_18k	18金（グラム）
+metal_gold_14k	14金（グラム）
+metal_silver_gram	銀（グラム）
+metal_gold_ounce	金（トロイオンス）
+metal_silver_ounce	銀（トロイオンス）
