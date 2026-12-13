@@ -2972,8 +2972,8 @@ private fun CenterAiWavePlusButton(
                 pulse = plusPulse,
                 accent = accent,
                 animated = !reducedMotion,
-                // Gelir basılıyken simge büyür, gider dokunuşunda küçülür.
-                glyphScale = 1f + 0.12f * greenAmount - 0.12f * redAmount.value
+                // Basılı tutarken simge kademeli büyür (gelir), dokununca küçülür (gider).
+                glyphScale = 1f + 0.15f * (if (isPressed) holdProgress else 0f) - 0.25f * redAmount.value
             )
         }
 
