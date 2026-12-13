@@ -85,6 +85,9 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.TextRecognizer
+import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.google.mlkit.vision.text.japanese.JapaneseTextRecognizerOptions
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -96,7 +99,7 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Currency
 import java.util.Locale
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.abs
@@ -106,7 +109,10 @@ import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.roundToInt
 import com.gokhan.goflows.R
+import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.i18n.txt
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 
 // -----------------------------------------------------------------------------
 // GENEL VERİ MODELLERİ
@@ -231,6 +237,41 @@ data class ReceiptScanResult(
 sealed interface ReceiptAnalysisOutcome {
     data class Success(val bitmap: Bitmap, val result: ReceiptScanResult) : ReceiptAnalysisOutcome
     data class Failure(val message: String) : ReceiptAnalysisOutcome
+}
+
+// -----------------------------------------------------------------------------
+// YAZI SİSTEMİ SEÇİMİ
+// -----------------------------------------------------------------------------
+
+/**
+ * Fiş için kullanılacak ML Kit metin tanıma modeli. Japonca ve Korece modeller Latin
+ * harflerini de okur; Çince model Latin + Han karakterlerini okur.
+ */
+enum class ReceiptScript {
+    LATIN, JAPANESE, KOREAN, CHINESE;
+
+    companion object {
+        private val CHINESE_REGIONS = setOf("CN", "TW", "HK", "MO")
+
+        /**
+         * Önce arayüz dili, sonra ülke / para birimi belirleyicidir: Türkçe arayüzlü ama
+         * Japonya'da yaşayan bir kullanıcının fişi de Japonca modelle okunur.
+         */
+        fun choose(language: String?, region: String?, currencyCode: String? = null): ReceiptScript {
+            when (language?.substringBefore('-')?.lowercase(Locale.ROOT)) {
+                "ja" -> return JAPANESE
+                "ko" -> return KOREAN
+                "zh" -> return CHINESE
+            }
+            val upperRegion = region?.uppercase(Locale.ROOT)
+            return when {
+                upperRegion == "JP" || currencyCode == "JPY" -> JAPANESE
+                upperRegion == "KR" || currencyCode == "KRW" -> KOREAN
+                upperRegion in CHINESE_REGIONS || currencyCode in setOf("CNY", "TWD", "HKD", "MOP") -> CHINESE
+                else -> LATIN
+            }
+        }
+    }
 }
 
 // -----------------------------------------------------------------------------
@@ -1362,7 +1403,32 @@ private val receiptRecognizer: TextRecognizer by lazy {
     TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
 }
 
-private val receiptRecognizerWarmed = AtomicBoolean(false)
+// CJK modelleri Play Services ile ilk kullanımda indirilir; hazır değilse Latin modele düşülür.
+private val japaneseRecognizer: TextRecognizer by lazy {
+    TextRecognition.getClient(JapaneseTextRecognizerOptions.Builder().build())
+}
+private val koreanRecognizer: TextRecognizer by lazy {
+    TextRecognition.getClient(KoreanTextRecognizerOptions.Builder().build())
+}
+private val chineseRecognizer: TextRecognizer by lazy {
+    TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+}
+
+private fun recognizerFor(script: ReceiptScript): TextRecognizer = when (script) {
+    ReceiptScript.LATIN -> receiptRecognizer
+    ReceiptScript.JAPANESE -> japaneseRecognizer
+    ReceiptScript.KOREAN -> koreanRecognizer
+    ReceiptScript.CHINESE -> chineseRecognizer
+}
+
+/** Uygulama dili, ülke tercihi ve ana para birimine göre fiş yazı sistemi. */
+internal fun currentReceiptScript(): ReceiptScript = ReceiptScript.choose(
+    language = Strings.locale.language,
+    region = CurrencyPreference.locale.country,
+    currencyCode = CurrencyPreference.main.code
+)
+
+private val warmedScripts: MutableSet<ReceiptScript> = ConcurrentHashMap.newKeySet()
 
 // minSdk 26'dır; platform ExifInterface InputStream yapıcısını API 24'ten beri destekler.
 @SuppressLint("ExifInterface")
@@ -1476,12 +1542,16 @@ fun enhanceForOcr(source: Bitmap): Bitmap {
     return output
 }
 
-private fun warmUpRecognizer() {
-    if (!receiptRecognizerWarmed.compareAndSet(false, true)) return
+/**
+ * Seçili yazı sisteminin istemcisini ısıtır. CJK modelinde bu çağrı aynı zamanda
+ * Play Services model indirmesini başlatır; böylece ilk taramaya kadar hazır olur.
+ */
+private fun warmUpRecognizer(script: ReceiptScript = currentReceiptScript()) {
+    if (!warmedScripts.add(script)) return
 
     val bitmap = createBitmap(32, 32)
     try {
-        receiptRecognizer.process(InputImage.fromBitmap(bitmap, 0))
+        recognizerFor(script).process(InputImage.fromBitmap(bitmap, 0))
             .addOnCompleteListener { bitmap.recycle() }
     } catch (exception: Exception) {
         bitmap.recycle()
@@ -1493,9 +1563,25 @@ fun warmUpReceiptOcr() {
     warmUpRecognizer()
 }
 
-private suspend fun recognizeText(bitmap: Bitmap): Text =
+/**
+ * Metni seçili yazı sistemiyle okur. CJK modeli henüz indirilmediyse veya hata verirse
+ * Latin model ile tekrar dener; tarama hiçbir zaman bu yüzden başarısız olmaz.
+ */
+private suspend fun recognizeText(bitmap: Bitmap, script: ReceiptScript = currentReceiptScript()): Text {
+    if (script == ReceiptScript.LATIN) return recognizeWith(receiptRecognizer, bitmap)
+    return try {
+        recognizeWith(recognizerFor(script), bitmap)
+    } catch (exception: CancellationException) {
+        throw exception
+    } catch (exception: Exception) {
+        Log.w("ReceiptOcr", "$script modeli kullanılamadı, Latin modele geçiliyor", exception)
+        recognizeWith(receiptRecognizer, bitmap)
+    }
+}
+
+private suspend fun recognizeWith(recognizer: TextRecognizer, bitmap: Bitmap): Text =
     suspendCancellableCoroutine { continuation ->
-        receiptRecognizer.process(InputImage.fromBitmap(bitmap, 0))
+        recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { text ->
                 if (continuation.isActive) continuation.resume(text)
             }
@@ -1537,7 +1623,7 @@ private suspend fun prepareForOcr(context: Context, uri: Uri): Bitmap? {
 
 class ReceiptOcrManager(
     private val context: Context,
-    locale: Locale = Locale.getDefault()
+    locale: Locale = CurrencyPreference.locale
 ) {
     private val analyzer = ReceiptTextAnalyzer(locale)
 
@@ -1601,7 +1687,7 @@ suspend fun recognizeReceiptText(bitmap: Bitmap): String =
 suspend fun analyzeReceiptFile(
     context: Context,
     file: File,
-    locale: Locale = Locale.getDefault()
+    locale: Locale = CurrencyPreference.locale
 ): ReceiptScanResult? {
     val manager = ReceiptOcrManager(context, locale)
     return when (val outcome = manager.scan(Uri.fromFile(file))) {

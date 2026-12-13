@@ -11,6 +11,7 @@ composeBom = "2026.02.01"
 datastore = "1.3.0"
 camerax = "1.6.2"
 mlkitTextRecognition = "16.0.1"
+mlkitTextRecognitionCjk = "16.0.1"
 room = "2.8.5"
 ksp = "2.3.15"
 work = "2.11.0"
@@ -39,6 +40,10 @@ androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycl
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 # Pakete gömülü (bundled) Latin modeli: çevrimdışı çalışır, Play Services gerektirmez.
 mlkit-text-recognition = { group = "com.google.mlkit", name = "text-recognition", version.ref = "mlkitTextRecognition" }
+# Japonca / Korece / Çince modeller Play Services üzerinden ilk kullanımda indirilir (APK boyutunu büyütmez).
+mlkit-text-recognition-japanese = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-japanese", version.ref = "mlkitTextRecognitionCjk" }
+mlkit-text-recognition-korean = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-korean", version.ref = "mlkitTextRecognitionCjk" }
+mlkit-text-recognition-chinese = { group = "com.google.android.gms", name = "play-services-mlkit-text-recognition-chinese", version.ref = "mlkitTextRecognitionCjk" }
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
