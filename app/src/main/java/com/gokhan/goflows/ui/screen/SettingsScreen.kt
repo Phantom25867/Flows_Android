@@ -2173,7 +2173,7 @@ private fun ProfileEditDialog(
 
 
 
-    AlertDialog(
+    KeyboardAwareDialog(
 
         onDismissRequest = onDismiss,
 
@@ -2183,7 +2183,7 @@ private fun ProfileEditDialog(
 
         text = {
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
 
                 OutlinedTextField(
 

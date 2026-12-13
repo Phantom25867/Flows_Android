@@ -3938,12 +3938,12 @@ fun ButceContent(
         if (showSavingsTargetDialog) {
             val parsedTarget = parseMoneyInput(savingsTargetDraft, allowZero = true)
             val parsedCurrent = parseMoneyInput(savingsCurrentDraft, allowZero = true)
-            AlertDialog(
+            KeyboardAwareDialog(
                 onDismissRequest = { showSavingsTargetDialog = false },
                 containerColor = Color(0xFF1A222B),
                 title = { Text(txt(R.string.birikim_bilgileri), color = Color.White, fontWeight = FontWeight.Bold) },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = savingsCurrentDraft,
                             onValueChange = { savingsCurrentDraft = it.take(16) },
@@ -6577,7 +6577,7 @@ private fun TransactionEditorSheet(
         }
 
         if (categoryCreationStep == 1) {
-            AlertDialog(
+            KeyboardAwareDialog(
                 onDismissRequest = { categoryCreationStep = 0 },
                 title = { Text(txt(R.string.n_1_4_kategori_adini), color = Color.White, fontWeight = FontWeight.Bold) },
                 text = {
@@ -6625,7 +6625,7 @@ private fun TransactionEditorSheet(
                 if (iconSearchQuery.isBlank()) categoryIconOptions
                 else categoryIconOptions.filter { it.name.contains(iconSearchQuery, ignoreCase = true) }
             }
-            AlertDialog(
+            KeyboardAwareDialog(
                 onDismissRequest = { categoryCreationStep = 0 },
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -6709,7 +6709,7 @@ private fun TransactionEditorSheet(
         }
 
         if (categoryCreationStep == 3) {
-            AlertDialog(
+            KeyboardAwareDialog(
                 onDismissRequest = { categoryCreationStep = 0 },
                 title = { Text(txt(R.string.n_3_4_alt_kategori), color = Color.White, fontWeight = FontWeight.Bold) },
                 text = {
@@ -6776,7 +6776,7 @@ private fun TransactionEditorSheet(
                 if (iconSearchQuery.isBlank()) categoryIconOptions
                 else categoryIconOptions.filter { it.name.contains(iconSearchQuery, ignoreCase = true) }
             }
-            AlertDialog(
+            KeyboardAwareDialog(
                 onDismissRequest = { categoryCreationStep = 0 },
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -6938,7 +6938,7 @@ private fun TransactionEditorSheet(
 
         if (showRecurringSettings) {
             val weekDays = (1..7).map { weekdayName(it) }
-            AlertDialog(
+            KeyboardAwareDialog(
                 onDismissRequest = { showRecurringSettings = false },
                 title = {
                     Text(
