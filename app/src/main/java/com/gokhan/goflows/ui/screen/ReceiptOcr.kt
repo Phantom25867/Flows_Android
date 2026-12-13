@@ -1826,7 +1826,8 @@ private fun ReceiptScanScreenContent(
             val scanResult = GmsDocumentScanningResult.fromActivityResultIntent(activityResult.data)
             val pageUri = scanResult?.pages?.firstOrNull()?.imageUri
             if (pageUri != null) {
-                isAnalyzing = true
+                // isAnalyzing burada true yapılmaz: processReceiptFile bayrak zaten true ise
+                // analizi başlatmaz ve ekran "Fiş analiz ediliyor..." durumunda takılı kalır.
                 val file = createReceiptCacheFile(context, "docscan")
                 val copied = runCatching {
                     context.contentResolver.openInputStream(pageUri)?.use { input ->
@@ -1883,7 +1884,7 @@ private fun ReceiptScanScreenContent(
         ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
-            isAnalyzing = true
+            // isAnalyzing'i processReceiptFile kendisi true yapar (önceden true olursa analiz başlamaz).
             val file = createReceiptCacheFile(context, "gallery")
             val copied = runCatching {
                 context.contentResolver.openInputStream(uri)?.use { input ->

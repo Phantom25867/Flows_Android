@@ -17,6 +17,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -24,6 +26,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -86,6 +89,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -96,6 +101,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -137,6 +145,7 @@ import com.gokhan.goflows.data.viewmodel.TransactionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -2273,12 +2282,24 @@ fun GoFlowsMainScreen(
                     editingTransaction = null
                     editorFromAiFlow = true
                     editorInitialType = TransactionType.EXPENSE
+                },
+                onIncomeEntry = {
+                    showAiInputHub = false
+                    scannedPhotoPath = null
+                    scannedTotalText = null
+                    voicePrefillTitle = null
+                    editingTransaction = null
+                    editorFromAiFlow = true
+                    editorInitialType = TransactionType.INCOME
                 }
             )
         }
 
         // Fiş tarama kamerası (tam ekran overlay).
         if (showReceiptScanner) {
+            // Geri tuşu yalnızca tarama ekranını kapatır (yoksa sistem uygulamayı kapatıyordu).
+            // Yedek kameranın kendi BackHandler'ı sonra eklendiği için o açıkken öncelik ondadır.
+            BackHandler { showReceiptScanner = false }
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -2712,13 +2733,13 @@ fun GoFlowsBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
-                BottomNavItem(txt(R.string.genel_bakis), Icons.Default.Home, selectedIndex == 0) { onTabSelected(0) }
+                BottomNavItem(txt(R.string.genel_bakis), NavGlyph.HOME, selectedIndex == 0) { onTabSelected(0) }
                 Box(modifier = Modifier.offset(x = (-14).dp)) {
-                    BottomNavItem(txt(R.string.islemler), Icons.AutoMirrored.Filled.ReceiptLong, selectedIndex == 1) { onTabSelected(1) }
+                    BottomNavItem(txt(R.string.islemler), NavGlyph.RECEIPT, selectedIndex == 1) { onTabSelected(1) }
                 }
                 Spacer(modifier = Modifier.width(72.dp))
-                BottomNavItem(txt(R.string.butce), Icons.Default.AccountBalanceWallet, selectedIndex == 2) { onTabSelected(2) }
-                BottomNavItem(txt(R.string.raporlar), Icons.Default.PieChart, selectedIndex == 3) { onTabSelected(3) }
+                BottomNavItem(txt(R.string.butce), NavGlyph.WALLET, selectedIndex == 2) { onTabSelected(2) }
+                BottomNavItem(txt(R.string.raporlar), NavGlyph.CHART, selectedIndex == 3) { onTabSelected(3) }
             }
 
             Box(
@@ -2727,10 +2748,23 @@ fun GoFlowsBottomBar(
                     .offset(y = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CenterAiWavePlusButton(onTap = onAiTap, onLongPress = onAiLongPress)
+                // Gelir kısayolu yanlışlıkla tetiklenmesin diye uzun basma süresi iki katı.
+                val baseViewConfig = LocalViewConfiguration.current
+                val slowLongPress = remember(baseViewConfig) { SlowLongPressViewConfiguration(baseViewConfig) }
+                CompositionLocalProvider(LocalViewConfiguration provides slowLongPress) {
+                    CenterAiWavePlusButton(onTap = onAiTap, onLongPress = onAiLongPress)
+                }
             }
         }
     }
+}
+
+/** Uzun basma süresini iki katına çıkaran ViewConfiguration sarmalayıcısı. */
+private class SlowLongPressViewConfiguration(
+    private val base: ViewConfiguration
+) : ViewConfiguration by base {
+    override val longPressTimeoutMillis: Long
+        get() = base.longPressTimeoutMillis * 2
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -2772,8 +2806,60 @@ private fun CenterAiWavePlusButton(
         label = "ai_plus_pulse"
     )
 
+    // Merkez simge döngüsü: artı (gelir/gider) -> fiş (OCR) -> mikrofon (ses)
+    val reducedMotion = rememberReducedMotion()
+    val glyphPhaseAnim by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = AI_GLYPH_COUNT.toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 7_500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ai_glyph_phase"
+    )
+    val glyphPhase = if (reducedMotion || isPressed) 0f else glyphPhaseAnim
+    val ringSpinAnim by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 8_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ai_ring_spin"
+    )
+    val ringSpin = if (reducedMotion) 0f else ringSpinAnim
+
+    // Basılı tutma halkası: uzun basma süresince dolar, dolunca gelir kısayolu tetiklenir.
+    val longPressMs = LocalViewConfiguration.current.longPressTimeoutMillis.toInt()
+    val holdProgress by animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = if (isPressed) tween(durationMillis = longPressMs, easing = LinearEasing) else snap(),
+        label = "ai_hold_progress"
+    )
+    val holdDone = isPressed && holdProgress >= 0.999f
+    // Gelir büyümesi: basılıyken doğrudan bar ilerlemesini (holdProgress) kullanır, böylece
+    // bar ile birebir senkron olur; bırakınca bu değer yumuşakça eski boyuta döner.
+    val incomeGrow by animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = if (isPressed) {
+            tween(durationMillis = longPressMs, easing = LinearEasing)
+        } else {
+            tween(durationMillis = 320, easing = FastOutSlowInEasing)
+        },
+        label = "ai_income_grow"
+    )
+
+    // Durum renkleri: dokununca (gider) yumuşakça kırmızıya, halka dolunca (gelir) yeşile döner.
+    val scope = rememberCoroutineScope()
+    val redAmount = remember { Animatable(0f) }
+    val greenAmount by animateFloatAsState(
+        targetValue = if (holdDone) 1f else 0f,
+        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+        label = "ai_income_green"
+    )
+
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.88f else outerBreath,
+        targetValue = if (isPressed) 0.97f else outerBreath,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMediumLow
@@ -2781,9 +2867,13 @@ private fun CenterAiWavePlusButton(
         label = "ai_plus_press_scale"
     )
 
-    val neonGreen = Color(0xFF34F5A8)
     val midEmerald = GoFlowsColors.green
-    val deepSphere = Color(0xFF0A2E24)
+    // Yapay zeka renkleri: mavi -> yeşil -> sarı -> kırmızı geçişi, dinlenme halinde halkada döner.
+    val tintTarget = if (greenAmount >= redAmount.value) GoFlowsColors.green else GoFlowsColors.red
+    val tintAmount = maxOf(greenAmount, redAmount.value)
+    val palette = AiGradientColors.map { lerp(it, tintTarget, tintAmount) }
+    val accent = lerp(AiAccentColor, tintTarget, tintAmount)
+    val deepSphere = Color(0xFF0F1B3D)
 
     Box(
         modifier = Modifier
@@ -2797,7 +2887,7 @@ private fun CenterAiWavePlusButton(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
-                onClickLabel = txt(R.string.gider_ekle),
+                onClickLabel = txt(R.string.hizli_islem_ekle),
                 onLongClickLabel = txt(R.string.gelir_ekle),
                 onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -2805,7 +2895,13 @@ private fun CenterAiWavePlusButton(
                 },
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onTap()
+                    scope.launch {
+                        // Önce kırmızıya yumuşak geçiş, sonra menü; ardından yapay zeka renklerine dönüş.
+                        redAmount.animateTo(1f, tween(durationMillis = 200, easing = FastOutSlowInEasing))
+                        onTap()
+                        delay(450)
+                        redAmount.animateTo(0f, tween(durationMillis = 500, easing = FastOutSlowInEasing))
+                    }
                 }
             ),
         contentAlignment = Alignment.Center
@@ -2818,8 +2914,8 @@ private fun CenterAiWavePlusButton(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        midEmerald.copy(alpha = 0.25f),
-                        midEmerald.copy(alpha = 0.08f),
+                        palette[0].copy(alpha = 0.28f),
+                        palette[2].copy(alpha = 0.08f),
                         Color.Transparent
                     ),
                     center = center,
@@ -2830,22 +2926,42 @@ private fun CenterAiWavePlusButton(
             )
 
             drawCircle(
-                color = neonGreen.copy(alpha = 0.34f),
+                color = accent.copy(alpha = 0.34f),
                 radius = outerRadius + 2.5.dp.toPx(),
                 center = center,
                 style = Stroke(width = 1.2.dp.toPx())
             )
 
-            drawCircle(
-                color = neonGreen,
-                radius = outerRadius,
-                center = center,
-                style = Stroke(width = 2.6.dp.toPx())
-            )
+            rotate(degrees = ringSpin, pivot = center) {
+                drawCircle(
+                    brush = Brush.sweepGradient(palette, center),
+                    radius = outerRadius,
+                    center = center,
+                    style = Stroke(width = 2.6.dp.toPx())
+                )
+            }
+
+            if (holdProgress > 0f) {
+                val r = outerRadius + 5.dp.toPx()
+                drawArc(
+                    color = lerp(Color.White, GoFlowsColors.green, greenAmount),
+                    startAngle = -90f,
+                    sweepAngle = 360f * holdProgress,
+                    useCenter = false,
+                    topLeft = Offset(center.x - r, center.y - r),
+                    size = Size(r * 2f, r * 2f),
+                    style = Stroke(width = 3.6.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
 
             val waveReach = outerRadius * 0.96f
             val waveStart = innerSphereRadius * 0.72f
             val waveAmpBase = 4.6.dp.toPx()
+            val waveBrush = Brush.horizontalGradient(
+                palette,
+                startX = center.x - outerRadius,
+                endX = center.x + outerRadius
+            )
 
             for (side in listOf(-1f, 1f)) {
                 val steps = 30
@@ -2865,11 +2981,12 @@ private fun CenterAiWavePlusButton(
                     val x1 = center.x + side * r1
 
                     drawLine(
-                        color = neonGreen.copy(alpha = (0.35f + 0.55f * envelope0).coerceIn(0f, 1f)),
+                        brush = waveBrush,
                         start = Offset(x0, y0),
                         end = Offset(x1, y1),
                         strokeWidth = 1.6.dp.toPx(),
-                        cap = StrokeCap.Round
+                        cap = StrokeCap.Round,
+                        alpha = (0.35f + 0.55f * envelope0).coerceIn(0f, 1f)
                     )
                 }
             }
@@ -2877,9 +2994,9 @@ private fun CenterAiWavePlusButton(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        midEmerald.copy(alpha = 0.58f),
+                        palette[0].copy(alpha = 0.55f),
                         deepSphere.copy(alpha = 0.92f),
-                        Color(0xFF071A15).copy(alpha = 0.96f)
+                        Color(0xFF0A1128).copy(alpha = 0.96f)
                     ),
                     center = Offset(
                         center.x - innerSphereRadius * 0.25f,
@@ -2894,42 +3011,65 @@ private fun CenterAiWavePlusButton(
             for (ringIdx in 1..3) {
                 val frac = ringIdx / 3.5f
                 drawCircle(
-                    color = neonGreen.copy(alpha = 0.16f * frac),
+                    color = Color.White.copy(alpha = 0.12f * frac),
                     radius = innerSphereRadius * frac,
                     center = center,
                     style = Stroke(width = 0.9.dp.toPx())
                 )
             }
 
-            drawCircle(
-                color = neonGreen.copy(alpha = 0.75f),
-                radius = innerSphereRadius,
+            rotate(degrees = -ringSpin, pivot = center) {
+                drawCircle(
+                    brush = Brush.sweepGradient(palette, center),
+                    radius = innerSphereRadius,
+                    center = center,
+                    alpha = 0.8f,
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
+            }
+
+            drawAiGlyphs(
                 center = center,
-                style = Stroke(width = 1.6.dp.toPx())
+                unit = innerSphereRadius,
+                phase = glyphPhase,
+                pulse = plusPulse,
+                accent = accent,
+                animated = !reducedMotion,
+                // Basılı tutarken simge kademeli büyür (gelir), dokununca küçülür (gider).
+                glyphScale = 1f + 0.15f * (if (isPressed) holdProgress else incomeGrow) - 0.25f * redAmount.value
             )
+        }
 
-            val armHalfLen = innerSphereRadius * 0.46f * plusPulse
-            val armThickness = (innerSphereRadius * 0.26f).coerceAtLeast(4.dp.toPx())
-            val corner = CornerRadius(armThickness / 2f, armThickness / 2f)
-
-            drawRoundRect(
-                color = Color(0xFFDFFEF0),
-                topLeft = Offset(center.x - armHalfLen, center.y - armThickness / 2f),
-                size = Size(armHalfLen * 2f, armThickness),
-                cornerRadius = corner
-            )
-            drawRoundRect(
-                color = Color(0xFFDFFEF0),
-                topLeft = Offset(center.x - armThickness / 2f, center.y - armHalfLen),
-                size = Size(armThickness, armHalfLen * 2f),
-                cornerRadius = corner
+        // Halka dolunca beliren "Gelir" çipi: bırakınca gelir ekranının açılacağını söyler.
+        val chipAlpha by animateFloatAsState(
+            targetValue = if (holdDone) 1f else 0f,
+            animationSpec = tween(durationMillis = 150),
+            label = "ai_income_chip_alpha"
+        )
+        if (chipAlpha > 0f) {
+            Text(
+                text = txt(R.string.gelir),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        alpha = chipAlpha
+                        val s = 0.8f + 0.2f * chipAlpha
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .clip(RoundedCornerShape(50))
+                    .background(midEmerald)
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
             )
         }
     }
 }
 
 @Composable
-private fun BottomNavItem(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+private fun BottomNavItem(label: String, glyph: NavGlyph, selected: Boolean, onClick: () -> Unit) {
     val tint = if (selected) GoFlowsColors.green else GoFlowsColors.textSecondary
     Column(
         modifier = Modifier
@@ -2938,7 +3078,7 @@ private fun BottomNavItem(label: String, icon: ImageVector, selected: Boolean, o
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        NavGlyphIcon(glyph = glyph, tint = tint, selected = selected)
         Spacer(Modifier.height(2.dp))
         Text(label, color = tint, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
@@ -8217,7 +8357,8 @@ private fun AiInputHubOverlay(
     onReceiptScan: () -> Unit,
     onGallerySelect: () -> Unit,
     onVoiceInput: () -> Unit,
-    onManualEntry: () -> Unit
+    onManualEntry: () -> Unit,
+    onIncomeEntry: () -> Unit
 ) {
     BackHandler(enabled = !isProcessingGallery) {
         onDismiss()
@@ -8283,6 +8424,7 @@ private fun AiInputHubOverlay(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        // Akıllı giriş yolları: fiş, galeri, ses
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -8299,22 +8441,31 @@ private fun AiInputHubOverlay(
                                 modifier = Modifier.weight(1f),
                                 onClick = onGallerySelect
                             )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
                             AiHubOptionCard(
                                 title = txt(R.string.sesle_yaz),
                                 icon = Icons.Default.Mic,
                                 modifier = Modifier.weight(1f),
                                 onClick = onVoiceInput
                             )
+                        }
+                        // Elle giriş: gider ve gelir yan yana, ikisi de görünür
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             AiHubOptionCard(
-                                title = txt(R.string.elle_gir),
-                                icon = Icons.Default.EditNote,
+                                title = txt(R.string.gider_ekle),
+                                icon = Icons.AutoMirrored.Filled.TrendingDown,
+                                tint = GoFlowsColors.red,
                                 modifier = Modifier.weight(1f),
                                 onClick = onManualEntry
+                            )
+                            AiHubOptionCard(
+                                title = txt(R.string.gelir_ekle),
+                                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                                tint = GoFlowsColors.green,
+                                modifier = Modifier.weight(1f),
+                                onClick = onIncomeEntry
                             )
                         }
                     }
@@ -8330,6 +8481,7 @@ private fun AiHubOptionCard(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
+    tint: Color = GoFlowsColors.green,
     onClick: () -> Unit
 ) {
     Surface(
@@ -8350,7 +8502,7 @@ private fun AiHubOptionCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = GoFlowsColors.green,
+                tint = tint,
                 modifier = Modifier.size(28.dp)
             )
             Spacer(Modifier.height(8.dp))
