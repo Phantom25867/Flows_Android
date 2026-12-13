@@ -2971,7 +2971,9 @@ private fun CenterAiWavePlusButton(
                 phase = glyphPhase,
                 pulse = plusPulse,
                 accent = accent,
-                animated = !reducedMotion
+                animated = !reducedMotion,
+                // Gelir basılıyken simge büyür, gider dokunuşunda küçülür.
+                glyphScale = 1f + 0.12f * greenAmount - 0.12f * redAmount.value
             )
         }
 

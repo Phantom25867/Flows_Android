@@ -61,7 +61,8 @@ fun DrawScope.drawAiGlyphs(
     phase: Float,
     pulse: Float,
     accent: Color,
-    animated: Boolean = true
+    animated: Boolean = true,
+    glyphScale: Float = 1f
 ) {
     for (i in 0 until AI_GLYPH_COUNT) {
         // x: simgenin yuva merkezine işaretli uzaklık (-1.5..1.5)
@@ -70,7 +71,7 @@ fun DrawScope.drawAiGlyphs(
         val alpha = ((0.68f - abs(x)) / 0.18f).coerceIn(0f, 1f)
         if (alpha <= 0f) continue
         val progress = (x + 0.5f).coerceIn(0f, 1f)
-        val s = 0.7f + 0.3f * alpha
+        val s = (0.7f + 0.3f * alpha) * glyphScale
         translate(center.x, center.y) {
             scale(s, s, pivot = Offset.Zero) {
                 when (i) {
