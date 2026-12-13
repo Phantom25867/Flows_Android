@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,14 +11,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import com.gokhan.goflows.R
 import kotlinx.coroutines.delay
 
+/**
+ * Uygulamanın açılış ekranı: app_splash görseli tam ekran gösterilir. Görsel ekran oranına
+ * göre kırpılır (logo ortada olduğu için kenarlardan yalnızca düz arka plan kesilir).
+ * Arka plan rengi (splash_background) görselin rengiyle aynıdır; sistem açılış ekranından
+ * geçiş fark edilmez.
+ */
 @Composable
 fun SplashScreen(onTimeout: () -> Unit) {
     val currentOnTimeout by rememberUpdatedState(onTimeout)
@@ -35,14 +39,13 @@ fun SplashScreen(onTimeout: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(colorResource(R.color.splash_background)),
-        contentAlignment = Alignment.Center
+            .background(colorResource(R.color.splash_background))
     ) {
         Image(
-            painter = painterResource(R.drawable.splash_logo),
+            painter = painterResource(R.drawable.app_splash),
             contentDescription = "Flows",
-            // Sistem açılış ekranındaki simgeyle (splash_icon_centered, 136dp) aynı görünen boy.
-            modifier = Modifier.size(240.dp)
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
         )
     }
 }

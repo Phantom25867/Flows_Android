@@ -1,16 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Android 12+ sistem açılış ekranı simgesi. Sistem simgeyi büyütüp yalnızca ortasını
-    gösterdiği için logo 288dp'lik alanın ortasına küçültülerek yerleştirilir; böylece logo
-    kırpılmaz (stok Android daire, bazı üreticiler kare maske uygular) ve uygulamanın kendi açılış ekranındaki (SplashScreen.kt) logoyla aynı boyda görünür.
+    Android 12+ sistem açılış ekranı yalnızca simge gösterebildiği için simge boş bırakılır:
+    sistem aşamasında yalnızca app_splash görselinin arka plan rengi görünür, ardından
+    uygulamanın açılış ekranı (SplashScreen.kt) app_splash'i tam ekran gösterir.
 -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:width="136dp"
-        android:height="136dp"
-        android:gravity="center">
-        <bitmap
-            android:gravity="fill"
-            android:src="@drawable/splash_logo" />
-    </item>
-</layer-list>
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <size android:width="288dp" android:height="288dp" />
+</shape>
