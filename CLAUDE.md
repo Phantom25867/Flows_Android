@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-GoFlows is a single-module Android app (`:app`, package `com.gokhan.goflows`) for tracking personal finances. It is written in Kotlin with Jetpack Compose and Material 3. It uses Room for transactions and categories, DataStore for settings, Firebase for Auth and Firestore, and CameraX, ML Kit text recognition and the ML Kit document scanner for scanning receipts. The UI is mainly in Turkish, and so are most code comments. Keep user-facing strings and comments in Turkish unless told otherwise.
+GoFlows is a single-module Android app (`:app`, package `com.gokhan.goflows`) for tracking personal finances. It is written in Kotlin with Jetpack Compose and Material 3. It uses Room for transactions and categories, DataStore for settings, Firebase for Auth and Firestore, and CameraX, ML Kit text recognition and the ML Kit document scanner for scanning receipts. Code comments are mainly in Turkish; keep writing them in Turkish. User-facing text is never hard-coded: it goes into string resources with a translation for every supported language (see "Languages (i18n)" below).
 
 Toolchain: AGP 9.x, Kotlin 2.2 with KSP (used for the Room compiler), compile and target SDK 37, min SDK 26, Java 11. Versions are in `gradle/libs.versions.toml`. Some dependencies (Firebase BoM, core-splashscreen, document scanner) are hard-coded in `app/build.gradle.kts`. The Gradle configuration cache and the build cache are both on (`gradle.properties`).
 
@@ -33,7 +33,7 @@ The code is mostly in a few very large files rather than many small layers. Use 
   
   The parsing logic has no Android dependencies, which is why the JVM tests in `app/src/test/.../ui/screen/ReceiptOcr*Test.kt` can test it directly. Keep new parsing code free of Android dependencies so it can still be unit-tested.
 - **`ui/screen/SettingsScreen.kt`** is backed by `settings/SettingsPreferences.kt`. `SettingsPreferences` stores everything in the `goflows_settings` DataStore, and `SettingsUiState` holds the matching defaults. The `BalancePrivacy.hidden` global snapshot state makes `formatCurrency` mask amounts.
-- **`data/local/`** contains the Room database `GoFlowsDatabase` (`goflows.db`, version 1, `exportSchema = false`, no migrations yet) with its `categories`, `subcategories` and `transactions` tables. `DefaultCategoriesSeeder` seeds the built-in categories on startup. A category's `nameKey` is a string-resource name, which `CategoryNameResolver` resolves through `getIdentifier`. Custom categories have no resource, so their `nameKey` is the raw user-entered name. If you add a seeded category or subcategory, also add its key to `res/values/strings.xml`.
+- **`data/local/`** contains the Room database `GoFlowsDatabase` (`goflows.db`, version 1, `exportSchema = false`, no migrations yet) with its `categories`, `subcategories` and `transactions` tables. `DefaultCategoriesSeeder` seeds the built-in categories on startup. A category's `nameKey` is a string-resource name, which `CategoryNameResolver` resolves through `getIdentifier`. Custom categories have no resource, so their `nameKey` is the raw user-entered name. If you add a seeded category or subcategory, also add its key to every `tools/i18n/<lang>.tsv` and run `generate.ps1`.
 - **`data/viewmodel/TransactionViewModel.kt`** is the only ViewModel (an `AndroidViewModel` that opens the database itself, with no DI).
 
 ### How data is persisted (read this before changing persistence)
@@ -62,6 +62,18 @@ State lives in `GoFlowsMainScreen` as Compose state, and `LaunchedEffect` blocks
 - `data/auth/AuthUserManager.kt` wraps Firebase Auth (email/password sign-in and registration, password reset) and writes `users/{uid}` documents to Firestore. `ui/screen/LoginScreen.kt` uses it.
 - `MainActivity` (`com.gokhan.goflows.MainActivity`) installs the system splash screen and runs the `GoFlowsApp` stage machine: `Splash` → `Login` → `Main`. If Firebase already has a signed-in user, the app skips `Login` and goes straight to `Main`. Logout returns to `Login`. `GoFlowsMainScreen(userId, onLogout)` sits inside `key(userId)`, so switching accounts rebuilds all of its state.
 
+### Languages (i18n)
+
+The app ships in 10 languages: English (default, `values/`), Turkish (`values-tr/`), German, French, Spanish, Portuguese (`values-pt/`, written for Brazil), Italian, Polish, Japanese and Korean. `res/xml/locales_config.xml` and `localeFilters` in `app/build.gradle.kts` list them.
+
+- `i18n/AppLanguage.kt`: `AppLanguage` is the in-app language choice (or SYSTEM). On API 33+ it is the system per-app locale (`LocaleManager`); below that it is stored in the `goflows_device` prefs and applied through `MainActivity.attachBaseContext`. A change recreates the activity.
+- `txt(R.string.x, args)` / `txtPlural(R.plurals.x, count, args)` resolve strings anywhere, including outside Compose (workers, notifications, enum labels). `Strings.bind(activity)` runs in `MainActivity.onCreate`; background code calls `Strings.ensure(context)` first. Enum labels hold a `@StringRes` and resolve it in a getter, never at class load.
+- Dates use `formatLocalized(skeleton, millis)` (best pattern for `Strings.locale`); percentages use `formatPercent`. Currency and country names come from `java.util.Currency` / `Locale` display names. Stored settings keep their old storage strings (`AppCurrency.storageName`, `AppCountry.storageName`).
+- **Translations live in `tools/i18n/<lang>.tsv`** (`key<TAB>text`; plural forms as `key#one`, `key#few`, `key#many`, `key#other`). `tr.tsv` defines the key set. After editing, run `powershell -File tools\i18n\generate.ps1`. It regenerates every `strings_app.xml` and fails on missing or extra keys and on placeholder mismatches. Do not edit `strings_app.xml` by hand. A new user-facing string needs a key in all ten TSVs.
+- `voice/VoiceExpenseParser.kt` (pure Kotlin, unit-tested) parses spoken expenses with keyword tables per language. Receipt parsing has keywords for all supported languages. `ReceiptScript.choose` picks the ML Kit model (Latin, or Japanese / Korean / Chinese from Play Services, downloaded on first use, with Latin as fallback) from the UI language, the country setting and the main currency.
+- New users get the country and currency of the device region (`AppCountry.deviceDefault()`; USA / USD if it is unsupported).
+- Play Store listings are in `fastlane/metadata/android/<locale>/`.
+
 ### Per-user local data
 
 `data/local/UserDataStore.kt` keeps each Firebase user's local data separate. Each user gets their own SharedPreferences (`goflows_prefs_<uid>`) and their own Room file (`goflows_<uid>.db`). `GoFlowsDatabase.getInstance(context, userId)` and `TransactionViewModel.factory(application, userId)` take the uid. Older builds stored this data in the shared `goflows_prefs` and `goflows.db`. `claimLegacyDataIfNeeded` moves that legacy data, once, to the first user who signs in, and the move must run before the database is opened. The `goflows_settings` DataStore (currency, language, etc.) stays shared across the device.
@@ -74,4 +86,6 @@ State lives in `GoFlowsMainScreen` as Compose state, and `LaunchedEffect` blocks
 
 Her değişiklikten sonra git add ile ilgili dosyaları ekle, commit at ve git push yap. .idea/, .kotlin/ ve local.properties commit'e girmesin.
 
-## Dil" başlığı altında "Kullanıcıyla konuşurken Türkçe yanıt ver."
+## Dil
+
+Kullanıcıyla konuşurken Türkçe yanıt ver.
