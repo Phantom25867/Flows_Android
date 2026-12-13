@@ -25,6 +25,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -97,6 +98,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -2230,6 +2232,15 @@ fun GoFlowsMainScreen(
                     editingTransaction = null
                     editorFromAiFlow = true
                     editorInitialType = TransactionType.EXPENSE
+                },
+                onIncomeEntry = {
+                    showAiInputHub = false
+                    scannedPhotoPath = null
+                    scannedTotalText = null
+                    voicePrefillTitle = null
+                    editingTransaction = null
+                    editorFromAiFlow = true
+                    editorInitialType = TransactionType.INCOME
                 }
             )
         }
@@ -2735,7 +2746,16 @@ private fun CenterAiWavePlusButton(
         ),
         label = "ai_glyph_phase"
     )
-    val glyphPhase = if (reducedMotion) 0f else glyphPhaseAnim
+    val glyphPhase = if (reducedMotion || isPressed) 0f else glyphPhaseAnim
+
+    // Basılı tutma halkası: uzun basma süresince dolar, dolunca gelir kısayolu tetiklenir.
+    val longPressMs = LocalViewConfiguration.current.longPressTimeoutMillis.toInt()
+    val holdProgress by animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = if (isPressed) tween(durationMillis = longPressMs, easing = LinearEasing) else snap(),
+        label = "ai_hold_progress"
+    )
+    val holdDone = isPressed && holdProgress >= 0.999f
 
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.88f else outerBreath,
@@ -2762,7 +2782,7 @@ private fun CenterAiWavePlusButton(
                 interactionSource = interactionSource,
                 indication = null,
                 role = Role.Button,
-                onClickLabel = txt(R.string.gider_ekle),
+                onClickLabel = txt(R.string.hizli_islem_ekle),
                 onLongClickLabel = txt(R.string.gelir_ekle),
                 onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -2807,6 +2827,19 @@ private fun CenterAiWavePlusButton(
                 center = center,
                 style = Stroke(width = 2.6.dp.toPx())
             )
+
+            if (holdProgress > 0f) {
+                val r = outerRadius + 5.dp.toPx()
+                drawArc(
+                    color = if (holdDone) neonGreen else Color.White,
+                    startAngle = -90f,
+                    sweepAngle = 360f * holdProgress,
+                    useCenter = false,
+                    topLeft = Offset(center.x - r, center.y - r),
+                    size = Size(r * 2f, r * 2f),
+                    style = Stroke(width = 3.6.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
 
             val waveReach = outerRadius * 0.96f
             val waveStart = innerSphereRadius * 0.72f
@@ -2880,6 +2913,32 @@ private fun CenterAiWavePlusButton(
                 pulse = plusPulse,
                 accent = neonGreen,
                 animated = !reducedMotion
+            )
+        }
+
+        // Halka dolunca beliren "Gelir" çipi: bırakınca gelir ekranının açılacağını söyler.
+        val chipAlpha by animateFloatAsState(
+            targetValue = if (holdDone) 1f else 0f,
+            animationSpec = tween(durationMillis = 150),
+            label = "ai_income_chip_alpha"
+        )
+        if (chipAlpha > 0f) {
+            Text(
+                text = txt(R.string.gelir),
+                color = Color.White,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .graphicsLayer {
+                        alpha = chipAlpha
+                        val s = 0.8f + 0.2f * chipAlpha
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .clip(RoundedCornerShape(50))
+                    .background(midEmerald)
+                    .padding(horizontal = 10.dp, vertical = 3.dp)
             )
         }
     }
@@ -8159,7 +8218,8 @@ private fun AiInputHubOverlay(
     onReceiptScan: () -> Unit,
     onGallerySelect: () -> Unit,
     onVoiceInput: () -> Unit,
-    onManualEntry: () -> Unit
+    onManualEntry: () -> Unit,
+    onIncomeEntry: () -> Unit
 ) {
     BackHandler(enabled = !isProcessingGallery) {
         onDismiss()
@@ -8225,6 +8285,7 @@ private fun AiInputHubOverlay(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        // Akıllı giriş yolları: fiş, galeri, ses
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -8241,22 +8302,31 @@ private fun AiInputHubOverlay(
                                 modifier = Modifier.weight(1f),
                                 onClick = onGallerySelect
                             )
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
                             AiHubOptionCard(
                                 title = txt(R.string.sesle_yaz),
                                 icon = Icons.Default.Mic,
                                 modifier = Modifier.weight(1f),
                                 onClick = onVoiceInput
                             )
+                        }
+                        // Elle giriş: gider ve gelir yan yana, ikisi de görünür
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             AiHubOptionCard(
-                                title = txt(R.string.elle_gir),
-                                icon = Icons.Default.EditNote,
+                                title = txt(R.string.gider_ekle),
+                                icon = Icons.AutoMirrored.Filled.TrendingDown,
+                                tint = GoFlowsColors.red,
                                 modifier = Modifier.weight(1f),
                                 onClick = onManualEntry
+                            )
+                            AiHubOptionCard(
+                                title = txt(R.string.gelir_ekle),
+                                icon = Icons.AutoMirrored.Filled.TrendingUp,
+                                tint = GoFlowsColors.green,
+                                modifier = Modifier.weight(1f),
+                                onClick = onIncomeEntry
                             )
                         }
                     }
@@ -8272,6 +8342,7 @@ private fun AiHubOptionCard(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
+    tint: Color = GoFlowsColors.green,
     onClick: () -> Unit
 ) {
     Surface(
@@ -8292,7 +8363,7 @@ private fun AiHubOptionCard(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = GoFlowsColors.green,
+                tint = tint,
                 modifier = Modifier.size(28.dp)
             )
             Spacer(Modifier.height(8.dp))
