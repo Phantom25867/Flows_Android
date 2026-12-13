@@ -40,6 +40,13 @@ android {
         // Yalnızca uygulamanın desteklediği dillerin kütüphane çevirileri pakete girer (AppLanguage ile aynı).
         localeFilters += listOf("en", "tr", "de", "fr", "es", "pt", "it", "pl", "ja", "ko")
     }
+    bundle {
+        // Dil uygulama içinden seçilebildiği için tüm diller her cihaza iner; aksi halde Play yalnızca
+        // cihaz dilini yükler ve başka bir dil seçildiğinde metinler İngilizceye düşer.
+        language {
+            enableSplit = false
+        }
+    }
     lint {
         lintConfig = file("lint.xml")
     }

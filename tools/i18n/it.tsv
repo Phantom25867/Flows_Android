@@ -34,6 +34,7 @@ kategori_limitinin_80_ine	Ricevi un avviso all'80% di un limite di categoria e q
 odeme_hatirlaticilari	Promemoria di pagamento
 sabit_odemeler_vadesinden_gun#one	I pagamenti fissi vengono ricordati %1$s giorno prima della scadenza
 sabit_odemeler_vadesinden_gun#other	I pagamenti fissi vengono ricordati %1$s giorni prima della scadenza
+sabit_odemeler_vadesinden_gun#many	I pagamenti fissi vengono ricordati %1$s giorni prima della scadenza
 butce_ve_gorunum	Budget e visualizzazione
 butce_ayarlari	Impostazioni budget
 butce_donemi_ve_yaklasan	Periodo di budget e pagamenti in arrivo
@@ -58,6 +59,7 @@ daha_once_disa_aktarilan	Carica un file JSON esportato in precedenza
 csv_olarak_disa_aktar	Esporta come CSV
 kayit_excel_uyumlu_csv#one	%1$s voce viene condivisa come CSV compatibile con Excel
 kayit_excel_uyumlu_csv#other	%1$s voci vengono condivise come CSV compatibile con Excel
+kayit_excel_uyumlu_csv#many	%1$s voci vengono condivise come CSV compatibile con Excel
 csv_olusturulamadi	Impossibile creare il CSV.
 hesap	Account
 verileri_sifirla_veya_oturumu	Reimposta i dati o esci
@@ -97,6 +99,7 @@ kategori_limitlerini_duzenle	Modifica limiti di categoria →
 tamam	OK
 gun_2#one	%1$s giorno
 gun_2#other	%1$s giorni
+gun_2#many	%1$s giorni
 tarih	Data
 baslik	Titolo
 kategori	Categoria
@@ -141,6 +144,7 @@ silindi	"%1$s" eliminato
 geri_al	Annulla
 islem_silindi#one	%1$s transazione eliminata
 islem_silindi#other	%1$s transazioni eliminate
+islem_silindi#many	%1$s transazioni eliminate
 bugune_tekrarlandi	"%1$s" ripetuto per oggi
 ana_para_birimi_olarak	Valuta principale impostata su %1$s (%2$s)
 birikim_kumbarasina_eklendi	%1$s aggiunto al salvadanaio
@@ -207,6 +211,7 @@ harcanabilir_net_butce	Budget netto disponibile
 butce_asimi	Budget superato
 gun_kaldi_gunluk_guvenli#one	Manca %1$s giorno • Limite giornaliero sicuro: %2$s
 gun_kaldi_gunluk_guvenli#other	Mancano %1$s giorni • Limite giornaliero sicuro: %2$s
+gun_kaldi_gunluk_guvenli#many	Mancano %1$s giorni • Limite giornaliero sicuro: %2$s
 bu_ay_icin_henuz	Nessuna entrata o uscita aggiunta per questo mese
 mevcut_giderler_ve_planli	Le uscite attuali e i pagamenti previsti superano le entrate
 donem_sonu_net_butce	Saldo netto a fine periodo
@@ -243,6 +248,7 @@ sonraki_ay	Mese successivo
 secimi_iptal_et	Annulla selezione
 islem_secildi#one	%1$s transazione selezionata
 islem_secildi#other	%1$s transazioni selezionate
+islem_secildi#many	%1$s transazioni selezionate
 toplu_sil	Elimina selezionate
 aciklama_kategori_veya_not	Cerca descrizione, categoria o nota...
 temizle	Cancella
@@ -295,6 +301,7 @@ islemi_kaydetmeden_cikiyorsunuz	Stai uscendo senza salvare la transazione. Vuoi 
 kaydi_sil	Elimina voce
 doviz_kuru_alinamadi_farkli#one	Cambi non disponibili: %1$s transazione in un'altra valuta viene sommata ai totali senza conversione. Si correggerà automaticamente quando sarai online.
 doviz_kuru_alinamadi_farkli#other	Cambi non disponibili: %1$s transazioni in altre valute vengono sommate ai totali senza conversione. Si correggerà automaticamente quando sarai online.
+doviz_kuru_alinamadi_farkli#many	Cambi non disponibili: %1$s transazioni in altre valute vengono sommate ai totali senza conversione. Si correggerà automaticamente quando sarai online.
 kucult	Riduci
 buyut	Ingrandisci
 hedef	Obiettivo: %1$s%%
@@ -302,6 +309,7 @@ hedef_belirlenmedi_2	Nessun obiettivo impostato
 odeme_gun_icinde	%1$s · %2$s
 gun_icinde_odeme_yok#one	Nessun pagamento entro %1$s giorno
 gun_icinde_odeme_yok#other	Nessun pagamento nei prossimi %1$s giorni
+gun_icinde_odeme_yok#many	Nessun pagamento nei prossimi %1$s giorni
 bu_ay_kredi_kartiyla_2	Speso con carta di credito questo mese
 kalan_kategori_butcesi	Budget di categoria residuo
 limit_tanimlanmadi	Nessun limite impostato
@@ -317,8 +325,10 @@ ay	%1$s / mese
 giderler_ve_planli_odemeler	Le uscite e i pagamenti previsti superano le entrate.
 ay_sonuna_kadar_kalan#one	Il tuo limite sicuro per l'ultimo %1$s giorno del mese.
 ay_sonuna_kadar_kalan#other	Il tuo limite sicuro per i %1$s giorni rimanenti del mese.
+ay_sonuna_kadar_kalan#many	Il tuo limite sicuro per i %1$s giorni rimanenti del mese.
 onumuzdeki_gun_icin_harcanabilir#one	Quanto puoi spendere in %1$s giorno.
 onumuzdeki_gun_icin_harcanabilir#other	Quanto puoi spendere nei prossimi %1$s giorni.
+onumuzdeki_gun_icin_harcanabilir#many	Quanto puoi spendere nei prossimi %1$s giorni.
 giderler_planli_odemeler_ve	Quello che resta dopo uscite, pagamenti previsti e risparmi.
 son_islemler	Transazioni recenti
 tumu_2	Vedi tutto →
@@ -367,6 +377,7 @@ bugun_2	oggi
 yarin	domani
 gun_sonra#one	tra %1$s giorno
 gun_sonra#other	tra %1$s giorni
+gun_sonra#many	tra %1$s giorni
 yaklasan_odeme	Pagamento in arrivo: %1$s
 tutarindaki_odemen	Il tuo pagamento di %1$s scade %2$s.
 kategori_limitine_yaklasildigind	Quando un limite di categoria è quasi raggiunto o superato
@@ -385,8 +396,10 @@ gider_eklemeye_don	Torna alla spesa
 galeri	Galleria
 payment_count#one	%1$s pagamento
 payment_count#other	%1$s pagamenti
+payment_count#many	%1$s pagamenti
 within_days#one	entro %1$s giorno
 within_days#other	entro %1$s giorni
+within_days#many	entro %1$s giorni
 cihaz_dili	Lingua del dispositivo (%1$s)
 voice_prompt	Di' la tua spesa (es. "12 euro caffè")
 exp_dining	Alimentazione

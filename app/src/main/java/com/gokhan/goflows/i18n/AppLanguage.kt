@@ -1,5 +1,6 @@
 package com.gokhan.goflows.i18n
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.LocaleManager
 import android.content.Context
@@ -105,6 +106,8 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
  * Compose dışından da (biçimlendiriciler, bildirimler, enum etiketleri) seçili dilde metin okumayı sağlar.
  * Dil değişince etkinlik yeniden oluşturulduğu için [bind] her seferinde yeni dille çağrılır.
  */
+// Tutulan bağlam uygulama bağlamından türetilmiş yapılandırma bağlamıdır; etkinliği tutmaz, sızıntı yoktur.
+@SuppressLint("StaticFieldLeak")
 object Strings {
     @Volatile
     private var context: Context? = null

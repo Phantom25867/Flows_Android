@@ -451,53 +451,66 @@
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">I pagamenti fissi vengono ricordati %1$s giorno prima della scadenza</item>
         <item quantity="other">I pagamenti fissi vengono ricordati %1$s giorni prima della scadenza</item>
+        <item quantity="many">I pagamenti fissi vengono ricordati %1$s giorni prima della scadenza</item>
     </plurals>
     <plurals name="kayit_excel_uyumlu_csv">
         <item quantity="one">%1$s voce viene condivisa come CSV compatibile con Excel</item>
         <item quantity="other">%1$s voci vengono condivise come CSV compatibile con Excel</item>
+        <item quantity="many">%1$s voci vengono condivise come CSV compatibile con Excel</item>
     </plurals>
     <plurals name="gun_2">
         <item quantity="one">%1$s giorno</item>
         <item quantity="other">%1$s giorni</item>
+        <item quantity="many">%1$s giorni</item>
     </plurals>
     <plurals name="islem_silindi">
         <item quantity="one">%1$s transazione eliminata</item>
         <item quantity="other">%1$s transazioni eliminate</item>
+        <item quantity="many">%1$s transazioni eliminate</item>
     </plurals>
     <plurals name="gun_kaldi_gunluk_guvenli">
         <item quantity="one">Manca %1$s giorno • Limite giornaliero sicuro: %2$s</item>
         <item quantity="other">Mancano %1$s giorni • Limite giornaliero sicuro: %2$s</item>
+        <item quantity="many">Mancano %1$s giorni • Limite giornaliero sicuro: %2$s</item>
     </plurals>
     <plurals name="islem_secildi">
         <item quantity="one">%1$s transazione selezionata</item>
         <item quantity="other">%1$s transazioni selezionate</item>
+        <item quantity="many">%1$s transazioni selezionate</item>
     </plurals>
     <plurals name="doviz_kuru_alinamadi_farkli">
         <item quantity="one">Cambi non disponibili: %1$s transazione in un\'altra valuta viene sommata ai totali senza conversione. Si correggerà automaticamente quando sarai online.</item>
         <item quantity="other">Cambi non disponibili: %1$s transazioni in altre valute vengono sommate ai totali senza conversione. Si correggerà automaticamente quando sarai online.</item>
+        <item quantity="many">Cambi non disponibili: %1$s transazioni in altre valute vengono sommate ai totali senza conversione. Si correggerà automaticamente quando sarai online.</item>
     </plurals>
     <plurals name="gun_icinde_odeme_yok">
         <item quantity="one">Nessun pagamento entro %1$s giorno</item>
         <item quantity="other">Nessun pagamento nei prossimi %1$s giorni</item>
+        <item quantity="many">Nessun pagamento nei prossimi %1$s giorni</item>
     </plurals>
     <plurals name="ay_sonuna_kadar_kalan">
         <item quantity="one">Il tuo limite sicuro per l\'ultimo %1$s giorno del mese.</item>
         <item quantity="other">Il tuo limite sicuro per i %1$s giorni rimanenti del mese.</item>
+        <item quantity="many">Il tuo limite sicuro per i %1$s giorni rimanenti del mese.</item>
     </plurals>
     <plurals name="onumuzdeki_gun_icin_harcanabilir">
         <item quantity="one">Quanto puoi spendere in %1$s giorno.</item>
         <item quantity="other">Quanto puoi spendere nei prossimi %1$s giorni.</item>
+        <item quantity="many">Quanto puoi spendere nei prossimi %1$s giorni.</item>
     </plurals>
     <plurals name="gun_sonra">
         <item quantity="one">tra %1$s giorno</item>
         <item quantity="other">tra %1$s giorni</item>
+        <item quantity="many">tra %1$s giorni</item>
     </plurals>
     <plurals name="payment_count">
         <item quantity="one">%1$s pagamento</item>
         <item quantity="other">%1$s pagamenti</item>
+        <item quantity="many">%1$s pagamenti</item>
     </plurals>
     <plurals name="within_days">
         <item quantity="one">entro %1$s giorno</item>
         <item quantity="other">entro %1$s giorni</item>
+        <item quantity="many">entro %1$s giorni</item>
     </plurals>
 </resources>
