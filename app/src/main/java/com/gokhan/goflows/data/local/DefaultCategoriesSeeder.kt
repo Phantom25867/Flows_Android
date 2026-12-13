@@ -81,7 +81,9 @@ object DefaultCategoriesSeeder {
         CategorySeed("inc_other", TransactionType.INCOME, "more_horiz", "#84918D", listOf(
             "gifts_allowance" to "card_giftcard", "refunds_reimbursements" to "currency_exchange",
             "miscellaneous" to "attach_money"
-        ))
+        )),
+        // Transferler için gizli kategori: gelir/gider listelerinde görünmez, yalnızca yabancı anahtar içindir.
+        CategorySeed("transfer", TransactionType.TRANSFER, "swap_horiz", "#5B8DEF", emptyList())
     )
 
     suspend fun seed(categoryDao: CategoryDao) {

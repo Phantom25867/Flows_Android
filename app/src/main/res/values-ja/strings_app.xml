@@ -448,6 +448,45 @@
     <string name="inc_other_gifts_allowance">贈与・お小遣い</string>
     <string name="inc_other_refunds_reimbursements">返金・払い戻し</string>
     <string name="inc_other_miscellaneous">その他の収入</string>
+    <string name="acc_title">口座</string>
+    <string name="acc_card_desc">口座残高と総資産</string>
+    <string name="acc_default_name">メイン口座</string>
+    <string name="acc_type_cash">現金</string>
+    <string name="acc_type_bank">銀行口座</string>
+    <string name="acc_type_credit">クレジットカード</string>
+    <string name="acc_type_savings">貯蓄口座</string>
+    <string name="acc_total">合計残高</string>
+    <string name="acc_total_hint">すべての口座を%1$sで表示</string>
+    <string name="acc_approx">一部の為替レートを取得できないため、合計は概算です。</string>
+    <string name="acc_add">口座を追加</string>
+    <string name="acc_edit">口座を編集</string>
+    <string name="acc_name">口座名</string>
+    <string name="acc_name_hint">例：ユーロ口座</string>
+    <string name="acc_type">口座の種類</string>
+    <string name="acc_currency">通貨</string>
+    <string name="acc_currency_locked">この口座には取引があるため、通貨を変更できません。</string>
+    <string name="acc_opening">開始残高</string>
+    <string name="acc_opening_debt">現在の借入額</string>
+    <string name="acc_opening_hint">アプリを使い始める前に口座にあった金額です。</string>
+    <string name="acc_delete">口座を削除</string>
+    <string name="acc_archive">アーカイブ</string>
+    <string name="acc_unarchive">アーカイブを解除</string>
+    <string name="acc_archived_section">アーカイブ済みの口座</string>
+    <string name="acc_has_records">この口座には取引があるため削除できません。非表示にするにはアーカイブしてください。</string>
+    <string name="acc_default_locked">メイン口座は削除もアーカイブもできません。</string>
+    <string name="acc_field">口座</string>
+    <string name="transfer">振替</string>
+    <string name="transfer_new">振替する</string>
+    <string name="transfer_edit">振替を編集</string>
+    <string name="transfer_from">振替元の口座</string>
+    <string name="transfer_to">振替先の口座</string>
+    <string name="transfer_amount">送金額</string>
+    <string name="transfer_received">入金額</string>
+    <string name="transfer_rate">レート：1 %1$s = %2$s %3$s</string>
+    <string name="transfer_same_account">振替元と振替先は別の口座にしてください。</string>
+    <string name="transfer_info">振替は収入にも支出にも含まれず、予算やレポートに影響しません。</string>
+    <string name="transfer_need_two">振替には2つ以上の口座が必要です。</string>
+    <string name="transfer_note">メモ（任意）</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>
@@ -486,5 +525,8 @@
     </plurals>
     <plurals name="within_days">
         <item quantity="other">%1$s日以内</item>
+    </plurals>
+    <plurals name="acc_count">
+        <item quantity="other">%1$s口座</item>
     </plurals>
 </resources>

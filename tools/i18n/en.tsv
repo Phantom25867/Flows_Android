@@ -471,3 +471,44 @@ inc_other	Other
 inc_other_gifts_allowance	Gifts & Allowance
 inc_other_refunds_reimbursements	Refunds & Reimbursements
 inc_other_miscellaneous	Miscellaneous Income
+acc_title	Accounts
+acc_card_desc	Account balances and total assets
+acc_default_name	Main account
+acc_type_cash	Cash
+acc_type_bank	Bank account
+acc_type_credit	Credit card
+acc_type_savings	Savings account
+acc_count#one	%1$s account
+acc_count#other	%1$s accounts
+acc_total	Total balance
+acc_total_hint	All accounts in %1$s
+acc_approx	Some exchange rates are missing; the total is an estimate.
+acc_add	Add account
+acc_edit	Edit account
+acc_name	Account name
+acc_name_hint	e.g. Euro account
+acc_type	Account type
+acc_currency	Currency
+acc_currency_locked	This account has records, so its currency can't be changed.
+acc_opening	Opening balance
+acc_opening_debt	Current debt
+acc_opening_hint	The amount in the account before you started using the app.
+acc_delete	Delete account
+acc_archive	Archive
+acc_unarchive	Unarchive
+acc_archived_section	Archived accounts
+acc_has_records	This account has records and can't be deleted. You can archive it to hide it.
+acc_default_locked	The main account can't be deleted or archived.
+acc_field	Account
+transfer	Transfer
+transfer_new	Make a transfer
+transfer_edit	Edit transfer
+transfer_from	From account
+transfer_to	To account
+transfer_amount	Amount sent
+transfer_received	Amount received
+transfer_rate	Rate: 1 %1$s = %2$s %3$s
+transfer_same_account	The source and destination accounts must be different.
+transfer_info	Transfers aren't counted as income or expenses; they don't affect your budget or reports.
+transfer_need_two	You need at least two accounts to make a transfer.
+transfer_note	Note (optional)

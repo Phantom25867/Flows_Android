@@ -113,6 +113,9 @@ import com.gokhan.goflows.settings.BalancePrivacy
 import com.gokhan.goflows.settings.OneHandedMode
 import com.gokhan.goflows.settings.SettingsPreferences
 import com.gokhan.goflows.settings.SettingsUiState
+import com.gokhan.goflows.data.accounts.AccountBalances
+import com.gokhan.goflows.data.accounts.AccountInfo
+import com.gokhan.goflows.data.accounts.AccountMovement
 import com.gokhan.goflows.data.local.CategoryWithSubCategories
 import com.gokhan.goflows.data.local.CategoryNameResolver
 import com.gokhan.goflows.data.local.DefaultCategoriesSeeder
@@ -184,6 +187,7 @@ enum class DashboardCardType(
     BUDGET("budget", R.string.butce, R.string.aylik_gelir_gider_ve, true, true),
     SAVINGS("savings", R.string.birikim, R.string.hedeflenen_birikim_ve_kumbara, false, true),
     PAYMENTS("payments", R.string.odemeler, R.string.yaklasan_faturalar_ve_sabit, false, true),
+    ACCOUNTS("accounts", R.string.acc_title, R.string.acc_card_desc, false, true),
     CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, false, false),
     LIMITS("limits", R.string.kategori_limitleri, R.string.market_yakit_ve_fatura, true, false),
     GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, false);
@@ -233,7 +237,9 @@ enum class TransactionCategory(
     RENTAL("inc_rental", R.string.inc_rental, Icons.Default.Key, Color(0xFF9B8B62), TransactionType.INCOME),
     DIGITAL("inc_digital", R.string.inc_digital, Icons.Default.Devices, Color(0xFF6386A1), TransactionType.INCOME),
     BENEFITS("inc_benefits", R.string.inc_benefits, Icons.Default.VolunteerActivism, Color(0xFF9A718F), TransactionType.INCOME),
-    OTHER_INCOME("inc_other", R.string.inc_other, Icons.Default.MoreHoriz, Color(0xFF84918D), TransactionType.INCOME);
+    OTHER_INCOME("inc_other", R.string.inc_other, Icons.Default.MoreHoriz, Color(0xFF84918D), TransactionType.INCOME),
+    // Hesaplar arası transfer: gelir/gider seçicilerinde, limitlerde ve raporlarda yer almaz.
+    TRANSFER("transfer", R.string.transfer, Icons.Default.SwapHoriz, Color(0xFF5B8DEF), TransactionType.TRANSFER);
 
     val label: String get() = txt(labelRes)
 
@@ -555,6 +561,9 @@ data class TransactionItem(
     val currencyCode: String = "TRY",
     val accountId: String = "default",
     val receiptUri: String? = null,
+    /** Yalnızca transferde: paranın girdiği hesap ve o hesabın biriminde giren tutar. */
+    val transferToAccountId: String? = null,
+    val transferToAmount: Double? = null,
     /**
      * Yalnızca gösterim kopyalarında dolu: kaydın kendi para birimindeki özgün tutar.
      * Bu durumda [amount] ana para birimine çevrilmiş tutardır. Saklanmaz.
@@ -613,12 +622,66 @@ private fun TransactionItem.toRoomEntity() = TransactionEntity(
     isAiScanned = isAiScanned,
     recurringDayOfWeek = recurringDayOfWeek,
     recurringDayOfMonth = recurringDayOfMonth,
-    recurringId = recurringId
+    recurringId = recurringId,
+    transferToAccountId = transferToAccountId.takeIf { type == TransactionType.TRANSFER },
+    transferToAmount = transferToAmount.takeIf { type == TransactionType.TRANSFER }
+)
+
+/** Tutar rengi: gelir yeşil, gider kırmızı, transfer (gelir/gider değil) mavi. */
+private fun amountColorOf(type: TransactionType): Color = when (type) {
+    TransactionType.INCOME -> GoFlowsColors.green
+    TransactionType.EXPENSE -> GoFlowsColors.red
+    TransactionType.TRANSFER -> GoFlowsColors.blue
+}
+
+/** Kaydın kendi birimindeki tutarı işaretiyle yazar; transfer işaretsizdir. */
+private fun signedAmountText(item: TransactionItem): String {
+    val sign = when (item.type) {
+        TransactionType.INCOME -> "+"
+        TransactionType.EXPENSE -> "-"
+        TransactionType.TRANSFER -> ""
+    }
+    return sign + formatOriginalCurrency(item)
+}
+
+/** "Ana hesap → Euro hesabı" */
+private fun transferRouteLabel(item: TransactionItem, accounts: Map<String, AccountUi>): String {
+    val from = accounts[item.accountId]?.displayName ?: "?"
+    val to = item.transferToAccountId?.let { accounts[it]?.displayName } ?: "?"
+    return "$from → $to"
+}
+
+/** Farklı birimdeki hesaba geçen tutar ("→ 1.000,00 €"); aynı birimde boş. */
+private fun transferReceivedLabel(item: TransactionItem, accounts: Map<String, AccountUi>): String {
+    val received = item.transferToAmount ?: return ""
+    val target = item.transferToAccountId?.let { accounts[it] } ?: return ""
+    if (target.currency.code.equals(item.currencyCode, ignoreCase = true)) return ""
+    return "→ " + formatCurrency(received, currency = target.currency)
+}
+
+/** Transfer düzenleyicisinin açılma isteği; [existing] düzenlenen kayıttır (yeni transferde null). */
+private class TransferEditorRequest(val existing: TransactionItem?)
+
+/** Kategorisi çözülemeyen kayıt için türüne uygun varsayılan kategori. */
+private fun fallbackCategory(type: TransactionType): TransactionCategory = when (type) {
+    TransactionType.INCOME -> TransactionCategory.SALARY
+    TransactionType.EXPENSE -> TransactionCategory.DINING
+    TransactionType.TRANSFER -> TransactionCategory.TRANSFER
+}
+
+/** Kaydın hesap bakiyelerine etkisi (bkz. AccountBalances). */
+private fun TransactionItem.toMovement() = AccountMovement(
+    accountId = accountId,
+    type = type,
+    amount = originalAmount ?: amount,
+    currencyCode = currencyCode,
+    toAccountId = transferToAccountId,
+    toAmount = transferToAmount
 )
 
 private fun TransactionEntity.toUiItem(): TransactionItem {
-    val uiCategory = TransactionCategory.fromId(categoryId)
-        ?: if (type == TransactionType.INCOME) TransactionCategory.SALARY else TransactionCategory.DINING
+    val uiCategory = TransactionCategory.fromId(categoryId)?.takeIf { it.defaultType == type }
+        ?: fallbackCategory(type)
     return TransactionItem(
         id = id,
         title = title,
@@ -639,7 +702,9 @@ private fun TransactionEntity.toUiItem(): TransactionItem {
         subCategoryId = subCategoryId,
         currencyCode = currencyCode,
         accountId = accountId,
-        receiptUri = receiptUri
+        receiptUri = receiptUri,
+        transferToAccountId = transferToAccountId.takeIf { type == TransactionType.TRANSFER },
+        transferToAmount = transferToAmount.takeIf { type == TransactionType.TRANSFER }
     )
 }
 
@@ -700,7 +765,7 @@ private fun formatPercent(value: Int): String =
  * Tutarı para birimi sembolüyle, seçili ülkenin biçim kurallarına göre yazar
  * (ör. "₺1.234,56", "1.234,56 €", "$1,234.56"). Varsayılan birim ana para birimidir.
  */
-private fun formatCurrency(
+internal fun formatCurrency(
     amount: Double,
     showDecimals: Boolean = true,
     currency: AppCurrency = CurrencyPreference.main
@@ -738,7 +803,7 @@ private fun formatOriginalCurrency(item: TransactionItem, showDecimals: Boolean 
  * Hem düzenleme alanları hem arama hem de fiş inceleme ekranı bu tek
  * yardımcıdan beslenir; eski iki ayrı implementasyon birleştirildi.
  */
-private fun formatAmount(
+internal fun formatAmount(
     value: Double,
     stripZeros: Boolean,
     groupDigits: Boolean = false
@@ -754,7 +819,7 @@ private fun formatAmount(
 }
 
 /** Tutar girişinde Türkçe ve uluslararası ondalık ayraçlarını güvenli biçimde çözer. */
-private fun parseMoneyInput(raw: String, allowZero: Boolean = false): Double? {
+internal fun parseMoneyInput(raw: String, allowZero: Boolean = false): Double? {
     val cleaned = raw.trim()
         .replace("₺", "")
         .replace("\u00A0", "")
@@ -779,7 +844,7 @@ private fun parseMoneyInput(raw: String, allowZero: Boolean = false): Double? {
     return rounded.toDouble().takeIf { it.isFinite() && (allowZero || it > 0.0) }
 }
 
-private fun normalizeMoney(value: Double): Double? {
+internal fun normalizeMoney(value: Double): Double? {
     if (!value.isFinite() || value <= 0.0) return null
     return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP)
         .toDouble().takeIf { it.isFinite() && it > 0.0 }
@@ -918,6 +983,10 @@ private fun encodeTransactions(items: List<TransactionItem>): String = JSONArray
             put("recurringDayOfMonth", item.recurringDayOfMonth)
             put("note", item.note)
             put("recurringId", item.recurringId ?: JSONObject.NULL)
+            if (item.type == TransactionType.TRANSFER) {
+                put("transferToAccountId", item.transferToAccountId ?: JSONObject.NULL)
+                put("transferToAmount", item.transferToAmount ?: JSONObject.NULL)
+            }
         })
     }
 }.toString()
@@ -937,7 +1006,8 @@ private fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem> 
                 val storedCategoryName = obj.optString("category")
                 val storedCategory = TransactionCategory.fromLegacyName(storedCategoryName)
                 val category = storedCategory?.takeIf { it.defaultType == type }
-                    ?: if (type == TransactionType.INCOME) TransactionCategory.SALARY else TransactionCategory.DINING
+                    ?: fallbackCategory(type)
+                val isTransfer = type == TransactionType.TRANSFER
                 val isRecurring = obj.optBoolean("isRecurring", false)
                 val recurringId = if (isRecurring) {
                     obj.optString("recurringId").takeIf { it.isNotBlank() && it != "null" } ?: id
@@ -964,7 +1034,13 @@ private fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem> 
                         recurringDayOfWeek = obj.optInt("recurringDayOfWeek", 1).coerceIn(1, 7),
                         recurringDayOfMonth = obj.optInt("recurringDayOfMonth", 1).coerceIn(1, 31),
                         note = obj.optString("note"),
-                        recurringId = recurringId
+                        recurringId = recurringId,
+                        transferToAccountId = if (isTransfer) {
+                            obj.optString("transferToAccountId").takeIf { it.isNotBlank() && it != "null" }
+                        } else null,
+                        transferToAmount = if (isTransfer) {
+                            obj.optDouble("transferToAmount", Double.NaN).takeIf { it.isFinite() && it > 0.0 }
+                        } else null
                     )
                 )
             }
@@ -1285,6 +1361,12 @@ fun GoFlowsMainScreen(
     val incomeCategoryGroups by transactionViewModel.incomeCategories.collectAsState()
     val frequentExpenseSubCategories by transactionViewModel.frequentExpenseSubCategories.collectAsState()
     val frequentIncomeSubCategories by transactionViewModel.frequentIncomeSubCategories.collectAsState()
+    val accountEntities by transactionViewModel.accounts.collectAsState()
+    val accounts = remember(accountEntities) { accountEntities.map { AccountUi(it) } }
+    val activeAccounts = remember(accounts) { accounts.filterNot { it.isArchived } }
+    var showAccounts by rememberSaveable { mutableStateOf(false) }
+    // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
+    var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
     val settingsPrefs = remember(context) { SettingsPreferences(context) }
     val settingsState by settingsPrefs.settings.collectAsState(initial = SettingsUiState())
     var isLeftHanded by remember { mutableStateOf(prefs.getBoolean("left_handed", false)) }
@@ -1364,7 +1446,10 @@ fun GoFlowsMainScreen(
 
     LaunchedEffect(transactionViewModel) {
         val migratedFromPreferences = decodeTransactions(prefs).map { it.toRoomEntity() }
-        val storedTransactions = transactionViewModel.initializeTransactions(migratedFromPreferences)
+        val storedTransactions = transactionViewModel.initializeTransactions(
+            migratedFromPreferences,
+            defaultCurrencyCode = AppCurrency.fromSetting(currency).code
+        )
         val loaded = storedTransactions.map { it.toUiItem() }
         transactions.clear()
         // Kayıt bazlı para biriminden önceki sürümlerde tüm tutarlar ana birim kabul ediliyordu
@@ -1394,7 +1479,32 @@ fun GoFlowsMainScreen(
         transactions.map { it.inMainCurrency(mainCurrency, exchangeRates) }
     }
     val unconvertedCount = displayTransactions.count {
-        it.originalAmount == null && !it.currencyCode.equals(mainCurrency.code, ignoreCase = true)
+        it.type != TransactionType.TRANSFER &&
+            it.originalAmount == null && !it.currencyCode.equals(mainCurrency.code, ignoreCase = true)
+    }
+    // Hesap bakiyeleri (her hesap kendi biriminde) ve ana birimdeki toplam varlık.
+    val accountBalances = remember(accountEntities, transactions.toList(), exchangeRates) {
+        AccountBalances.compute(
+            accountEntities.map { AccountInfo(it.id, it.currencyCode, it.openingBalance) },
+            transactions.map { it.toMovement() },
+            exchangeRates
+        )
+    }
+    val (accountsTotal, accountsTotalApproximate) = remember(activeAccounts, accountBalances, mainCurrency, exchangeRates) {
+        AccountBalances.total(
+            activeAccounts.map { AccountInfo(it.id, it.entity.currencyCode, it.entity.openingBalance) },
+            accountBalances,
+            mainCurrency.code,
+            exchangeRates
+        )
+    }
+    val accountsWithRecords = remember(transactions.toList()) {
+        buildSet {
+            transactions.forEach { item ->
+                add(item.accountId)
+                item.transferToAccountId?.let { add(it) }
+            }
+        }
     }
     // ---- Bildirimler ----
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -1588,7 +1698,14 @@ fun GoFlowsMainScreen(
     fun saveTransaction(item: TransactionItem) {
         val safeAmount = normalizeMoney(item.amount) ?: return
         val safeCategory = item.category.takeIf { it.defaultType == item.type }
-            ?: if (item.type == TransactionType.INCOME) TransactionCategory.SALARY else TransactionCategory.DINING
+            ?: fallbackCategory(item.type)
+        val isTransfer = item.type == TransactionType.TRANSFER
+        // Transferin iki ucu da geçerli ve farklı hesap olmalı; tutar hedef birimde saklanır.
+        val safeTransferAmount = if (isTransfer) {
+            val target = item.transferToAccountId?.takeIf { it != item.accountId } ?: return
+            if (target.isBlank()) return
+            normalizeMoney(item.transferToAmount ?: safeAmount) ?: return
+        } else null
         val oldRecurringId = transactions.firstOrNull { it.id == item.id }?.recurringId
         val recurrenceToStop = if (!item.isRecurring) {
             (item.recurringId ?: oldRecurringId)?.takeIf { it.isNotBlank() }
@@ -1609,7 +1726,12 @@ fun GoFlowsMainScreen(
             amount = safeAmount,
             originalAmount = null,
             category = safeCategory,
-            recurringId = if (item.isRecurring) {
+            categoryId = if (isTransfer) TransactionCategory.TRANSFER.id else item.categoryId,
+            subCategoryId = if (isTransfer) null else item.subCategoryId,
+            isRecurring = item.isRecurring && !isTransfer,
+            transferToAccountId = if (isTransfer) item.transferToAccountId else null,
+            transferToAmount = safeTransferAmount,
+            recurringId = if (item.isRecurring && !isTransfer) {
                 item.recurringId?.takeIf { it.isNotBlank() } ?: item.id
             } else null
         )
@@ -1676,12 +1798,19 @@ fun GoFlowsMainScreen(
 
     fun hasMoneyData(): Boolean =
         transactions.isNotEmpty() || categoryLimits.isNotEmpty() ||
-            savingsTarget > 0.0 || savingsCurrent > 0.0 || savingsContributions.isNotEmpty()
+            savingsTarget > 0.0 || savingsCurrent > 0.0 || savingsContributions.isNotEmpty() ||
+            accountEntities.any { it.openingBalance != 0.0 }
 
     fun requestMainCurrencyChange(target: AppCurrency) {
         if (target == mainCurrency) return
-        // Henüz para verisi yoksa çevrilecek bir şey yoktur; doğrudan geçilir.
+        // Henüz para verisi yoksa çevrilecek bir şey yoktur; doğrudan geçilir. Boş hesaplar
+        // (ör. ilk açılışta oluşan ana hesap) yeni ana birime taşınır.
         if (!hasMoneyData()) {
+            accountEntities
+                .filter { it.currencyCode.equals(mainCurrency.code, ignoreCase = true) }
+                .forEach { account ->
+                    coroutineScope.launch { transactionViewModel.saveAccount(account.copy(currencyCode = target.code)) }
+                }
             currency = target.displayLabel
             return
         }
@@ -1710,16 +1839,34 @@ fun GoFlowsMainScreen(
             savingsContributions[index] = contribution.copy(amount = convertSetting(contribution.amount))
         }
         if (convertRecords) {
+            // Eski ana birimdeki hesaplar yeni birime geçer; döviz hesapları (ör. € hesabı) ve
+            // onlardaki kayıtlar kendi biriminde kalır. Transferde iki uç ayrı ayrı ele alınır.
+            val convertedAccounts = accountEntities
+                .filter { it.currencyCode.equals(from.code, ignoreCase = true) }
+                .map { it.id }
+                .toSet()
+            accountEntities.filter { it.id in convertedAccounts }.forEach { account ->
+                val opening = rates.convert(account.openingBalance, from.code, target.code) ?: account.openingBalance
+                coroutineScope.launch {
+                    transactionViewModel.saveAccount(
+                        account.copy(currencyCode = target.code, openingBalance = roundMoney(opening, target.fractionDigits))
+                    )
+                }
+            }
             transactions.indices.forEach { index ->
-                val item = transactions[index]
-                if (!item.currencyCode.equals(target.code, ignoreCase = true)) {
+                var item = transactions[index]
+                if (item.accountId in convertedAccounts && !item.currencyCode.equals(target.code, ignoreCase = true)) {
                     rates.convert(item.amount, item.currencyCode, target.code)?.let { converted ->
-                        transactions[index] = item.copy(
-                            amount = roundMoney(converted, target.fractionDigits),
-                            currencyCode = target.code
-                        )
+                        item = item.copy(amount = roundMoney(converted, target.fractionDigits), currencyCode = target.code)
                     }
                 }
+                val received = item.transferToAmount
+                if (item.type == TransactionType.TRANSFER && item.transferToAccountId in convertedAccounts && received != null) {
+                    rates.convert(received, from.code, target.code)?.let { converted ->
+                        item = item.copy(transferToAmount = roundMoney(converted, target.fractionDigits))
+                    }
+                }
+                if (item != transactions[index]) transactions[index] = item
             }
         }
         currency = target.displayLabel
@@ -1733,10 +1880,13 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
-    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub) {
+    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts) {
         activity?.moveTaskToBack(true)
     }
 
+    // İşlem satırları hesap adlarını buradan okur (gönderen → alan hesap, hesap etiketi).
+    val accountsById = remember(accounts) { accounts.associateBy { it.id } }
+    CompositionLocalProvider(LocalAccounts provides accountsById) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (showBudgetChartDialog) {
             BudgetMonthlyChartDialog(
@@ -1822,14 +1972,22 @@ fun GoFlowsMainScreen(
                         onHideCard = hideCard,
                         onReorderVisibleCards = setVisibleCardsOrder,
                         onSeeAllTransactionsClick = { selectedTab = 1 },
-                        onBudgetCardClick = { showBudgetChartDialog = true }
+                        onBudgetCardClick = { showBudgetChartDialog = true },
+                        accountsTotal = accountsTotal,
+                        accountsTotalApproximate = accountsTotalApproximate,
+                        accountCount = activeAccounts.size,
+                        onAccountsCardClick = { showAccounts = true }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
                         onEditTransaction = { item ->
-                            editorFromAiFlow = false
-                            editorInitialType = null
-                            editingTransaction = originalOf(item)
+                            if (item.type == TransactionType.TRANSFER) {
+                                transferEditor = TransferEditorRequest(originalOf(item))
+                            } else {
+                                editorFromAiFlow = false
+                                editorInitialType = null
+                                editingTransaction = originalOf(item)
+                            }
                         },
                         onDeleteTransaction = { item -> deleteTransactionWithUndo(item) },
                         onDeleteMultiple = { ids -> deleteMultipleWithUndo(ids) },
@@ -1936,6 +2094,7 @@ fun GoFlowsMainScreen(
                         presetSubCategoryId = voicePresetSubCategoryId ?: (if (isFreshCategoryPreset) editingTransaction?.subCategoryId else null),
                         categoryUsage = transactions.groupingBy { it.category }.eachCount(),
                         currencyCode = mainCurrency.code,
+                        accounts = activeAccounts,
                         categoryUsageById = transactions.groupingBy { it.categoryId }.eachCount(),
                         expenseCategoryGroups = expenseCategoryGroups,
                         incomeCategoryGroups = incomeCategoryGroups,
@@ -1990,6 +2149,50 @@ fun GoFlowsMainScreen(
                     )
                 }
             }
+        }
+
+        // Hesaplar ekranı (tam ekran overlay): bakiyeler, hesap ekleme/düzenleme, transfer.
+        if (showAccounts) {
+            AccountsScreen(
+                accounts = accounts,
+                balances = accountBalances,
+                total = accountsTotal,
+                totalApproximate = accountsTotalApproximate,
+                accountsWithRecords = accountsWithRecords,
+                nextSortOrder = (accountEntities.maxOfOrNull { it.sortOrder } ?: -1) + 1,
+                onBack = { showAccounts = false },
+                onSaveAccount = { entity -> coroutineScope.launch { transactionViewModel.saveAccount(entity) } },
+                onDeleteAccount = { account ->
+                    coroutineScope.launch {
+                        transactionViewModel.deleteAccount(account.id)
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(
+                            message = txt(R.string.silindi, account.displayName),
+                            duration = SnackbarDuration.Short
+                        )
+                    }
+                },
+                onNewTransfer = { transferEditor = TransferEditorRequest(null) }
+            )
+        }
+
+        transferEditor?.let { request ->
+            TransferEditorDialog(
+                accounts = accounts,
+                existing = request.existing,
+                rates = exchangeRates,
+                onSave = { item ->
+                    saveTransaction(item)
+                    transferEditor = null
+                },
+                onDelete = request.existing?.let { existing ->
+                    {
+                        deleteTransactionWithUndo(existing)
+                        transferEditor = null
+                    }
+                },
+                onDismiss = { transferEditor = null }
+            )
         }
 
         // AI Hızlı İşlem Seçim Ekranı (tam ekran overlay).
@@ -2091,6 +2294,7 @@ fun GoFlowsMainScreen(
                         put("savings_current", savingsCurrent)
                         // Limitler ve birikim ana para biriminde tutulduğu için birimi de yedeklenir.
                         put("main_currency", mainCurrency.code)
+                        put("accounts_json", encodeAccounts(accountEntities))
                     }.toString()
                 },
                 onRestoreBackup = { json ->
@@ -2114,7 +2318,16 @@ fun GoFlowsMainScreen(
                         savingsContributions.addAll(decodeSavingsContributions(prefs))
                         savingsTarget = readSavedMoney(prefs, "savings_target", savingsTarget)
                         savingsCurrent = readSavedMoney(prefs, "savings_current", savingsCurrent)
-                        AppCurrency.fromCode(obj.optString("main_currency"))?.let { currency = it.displayLabel }
+                        val restoredMain = AppCurrency.fromCode(obj.optString("main_currency"))
+                        restoredMain?.let { currency = it.displayLabel }
+                        // Hesapları olmayan (eski sürüm) yedekte mevcut hesaplar korunur.
+                        val accountsRaw = obj.optString("accounts_json", "")
+                        if (accountsRaw.isNotBlank()) {
+                            val restoredAccounts = decodeAccounts(accountsRaw)
+                            coroutineScope.launch {
+                                transactionViewModel.replaceAccounts(restoredAccounts, (restoredMain ?: mainCurrency).code)
+                            }
+                        }
                         true
                     } catch (e: Exception) {
                         e.printStackTrace()
@@ -2129,6 +2342,8 @@ fun GoFlowsMainScreen(
                     savingsContributions.clear()
                     savingsCurrent = 0.0
                     savingsTarget = 0.0
+                    // Hesaplar da sıfırlanır: yalnızca boş ana hesap kalır.
+                    coroutineScope.launch { transactionViewModel.replaceAccounts(emptyList(), mainCurrency.code) }
                     prefs.edit { remove(KEY_NOTIFIED_BUDGET_ALERTS) }
                 },
                 onNavigateToTab = { tab ->
@@ -2165,6 +2380,7 @@ fun GoFlowsMainScreen(
                 onDismiss = { pendingCurrencyChange = null }
             )
         }
+    }
     }
 }
 
@@ -5229,9 +5445,10 @@ private fun SwipeableTransactionRow(
 
                 Spacer(Modifier.width(12.dp))
 
+                val accountsById = LocalAccounts.current
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = item.title,
+                        text = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -5279,27 +5496,35 @@ private fun SwipeableTransactionRow(
                 Spacer(Modifier.width(8.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
-                    val amountColor = if (item.type == TransactionType.INCOME) GoFlowsColors.green else GoFlowsColors.red
-                    val sign = if (item.type == TransactionType.INCOME) "+" else "-"
                     // Kayıt hangi para birimiyle girildiyse o tutar öne çıkar; ana birim karşılığı altta.
                     Text(
-                        text = sign + formatOriginalCurrency(item),
-                        color = amountColor,
+                        text = signedAmountText(item),
+                        color = amountColorOf(item.type),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.ExtraBold,
                         maxLines = 1
                     )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = if (item.originalAmount != null) {
-                            "≈ ${formatCurrency(item.amount)} · ${item.paymentMethod.label}"
-                        } else {
-                            item.paymentMethod.label
-                        },
-                        color = GoFlowsColors.textSecondary,
-                        fontSize = 10.sp,
-                        maxLines = 1
-                    )
+                    val detail = if (item.type == TransactionType.TRANSFER) {
+                        transferReceivedLabel(item, accountsById)
+                    } else {
+                        // Birden fazla hesap varsa kaydın hesabı da gösterilir.
+                        val accountLabel = accountsById[item.accountId]
+                            ?.takeIf { accountsById.values.count { !it.isArchived } > 1 }
+                            ?.displayName
+                        val method = listOfNotNull(accountLabel, item.paymentMethod.label).joinToString(" · ")
+                        if (item.originalAmount != null) "≈ ${formatCurrency(item.amount)} · $method" else method
+                    }
+                    if (detail.isNotEmpty()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(
+                            text = detail,
+                            color = GoFlowsColors.textSecondary,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 150.dp)
+                        )
+                    }
                 }
             }
         }
@@ -5399,7 +5624,7 @@ private fun CategoryPickerDialog(
                     )
                 }
 
-                TransactionCategory.entries.forEach { cat ->
+                TransactionCategory.entries.filter { it != TransactionCategory.TRANSFER }.forEach { cat ->
                     val active = selectedCategory == cat
                     Surface(
                         modifier = Modifier
@@ -5532,7 +5757,8 @@ private data class TransactionEditorSnapshot(
     val isAiScanned: Boolean,
     val categoryId: String,
     val subCategoryId: String?,
-    val currencyCode: String
+    val currencyCode: String,
+    val accountId: String
 )
 
 /**
@@ -5600,6 +5826,7 @@ private fun TransactionEditorSheet(
     presetCategory: TransactionCategory? = null,
     categoryUsage: Map<TransactionCategory, Int>,
     currencyCode: String,
+    accounts: List<AccountUi> = emptyList(),
     categoryUsageById: Map<String, Int>,
     expenseCategoryGroups: List<CategoryWithSubCategories>,
     incomeCategoryGroups: List<CategoryWithSubCategories>,
@@ -5640,6 +5867,15 @@ private fun TransactionEditorSheet(
         )
     }
     var showCurrencyMenu by remember { mutableStateOf(false) }
+    // Kaydın hesabı: mevcut kayıtta kendi hesabı, yeni kayıtta ana hesap (arşivliyse ilk açık hesap).
+    var accountId by remember {
+        mutableStateOf(
+            existingItem?.accountId
+                ?: accounts.firstOrNull { it.isDefault }?.id
+                ?: accounts.firstOrNull()?.id
+                ?: AccountBalances.DEFAULT_ACCOUNT_ID
+        )
+    }
 
     var note by remember { mutableStateOf(existingItem?.note ?: "") }
     var category by remember {
@@ -5773,7 +6009,8 @@ private fun TransactionEditorSheet(
         isAiScanned = isAiScanned,
         categoryId = selectedCategoryId,
         subCategoryId = selectedSubCategoryId,
-        currencyCode = selectedCurrency.code
+        currencyCode = selectedCurrency.code,
+        accountId = accountId
     )
     val initialSnapshot = remember { currentSnapshot() }
     // Fişten gelen tutar ve fotoğraf ilk snapshot'a dahil olsa da kullanıcı
@@ -6634,6 +6871,27 @@ private fun TransactionEditorSheet(
             )
         }
 
+        // Hesap seçici yalnızca birden fazla hesap varsa (ya da kayıt başka bir hesaptaysa) görünür.
+        val pickerAccounts = accounts + listOfNotNull(
+            LocalAccounts.current[accountId]?.takeIf { current -> accounts.none { it.id == current.id } }
+        )
+        if (pickerAccounts.size > 1) {
+            AccountPickerField(
+                label = txt(R.string.acc_field),
+                accounts = pickerAccounts,
+                selectedId = accountId,
+                onSelect = { account ->
+                    // Tutar hesabın biriminde girilmişse yeni hesabın birimine geçilir; elle
+                    // seçilmiş farklı bir birim (ör. yurt dışı harcaması) korunur.
+                    val previous = pickerAccounts.firstOrNull { it.id == accountId }
+                    if (previous == null || previous.currency == selectedCurrency) {
+                        selectedCurrency = account.currency
+                    }
+                    accountId = account.id
+                }
+            )
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(txt(R.string.odeme_yontemi),  color = GoFlowsColors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Row(
@@ -7008,7 +7266,7 @@ private fun TransactionEditorSheet(
                         categoryId = selectedCategoryId,
                         subCategoryId = selectedSubCategoryId,
                         currencyCode = selectedCurrency.code,
-                        accountId = existingItem?.accountId ?: "default",
+                        accountId = accountId,
                         receiptUri = scannedPhotoPath ?: existingItem?.receiptUri,
                         paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
                         timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
@@ -7077,7 +7335,7 @@ private fun TransactionEditorSheet(
                             categoryId = selectedCategoryId,
                             subCategoryId = selectedSubCategoryId,
                             currencyCode = selectedCurrency.code,
-                            accountId = existingItem?.accountId ?: "default",
+                            accountId = accountId,
                             receiptUri = scannedPhotoPath ?: existingItem?.receiptUri,
                             paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
                             timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
@@ -7137,7 +7395,11 @@ fun GenelBakisContent(
     onHideCard: (String) -> Unit,
     onReorderVisibleCards: (List<DashboardCardItem>) -> Unit,
     onSeeAllTransactionsClick: () -> Unit,
-    onBudgetCardClick: () -> Unit
+    onBudgetCardClick: () -> Unit,
+    accountsTotal: Double = 0.0,
+    accountsTotalApproximate: Boolean = false,
+    accountCount: Int = 0,
+    onAccountsCardClick: () -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -7155,7 +7417,7 @@ fun GenelBakisContent(
     val upcoming = remember(transactions.toList(), upcomingHorizonDays) {
         UpcomingPayments.compute(transactions.toRecurringRecords(), upcomingHorizonDays)
     }
-    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget) {
+    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount) {
         val monthExpenses = currentMonthTransactions.filter { it.type == TransactionType.EXPENSE }
         val trackedSpent = monthExpenses.filter { it.category in categoryLimits }.sumOf { it.amount }
         DashboardFigures(
@@ -7170,7 +7432,10 @@ fun GenelBakisContent(
             upcomingHorizonDays = upcomingHorizonDays,
             creditCardSpending = monthExpenses
                 .filter { it.paymentMethod == PaymentMethod.CREDIT_CARD }
-                .sumOf { it.amount }
+                .sumOf { it.amount },
+            accountsTotal = accountsTotal,
+            accountsTotalApproximate = accountsTotalApproximate,
+            accountCount = accountCount
         )
     }
 
@@ -7350,6 +7615,8 @@ fun GenelBakisContent(
                         onTap = {
                             if (card.type == DashboardCardType.BUDGET) {
                                 onBudgetCardClick()
+                            } else if (card.type == DashboardCardType.ACCOUNTS && selectedId == null) {
+                                onAccountsCardClick()
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null
@@ -7576,7 +7843,10 @@ data class DashboardFigures(
     val upcomingPaymentsTotal: Double,
     val upcomingPaymentsCount: Int,
     val upcomingHorizonDays: Int = 7,
-    val creditCardSpending: Double
+    val creditCardSpending: Double,
+    val accountsTotal: Double = 0.0,
+    val accountsTotalApproximate: Boolean = false,
+    val accountCount: Int = 0
 ) {
     val savingsPercent: Int?
         get() = if (savingsTarget > 0.0) ((savingsCurrent / savingsTarget) * 100).roundToInt() else null
@@ -7602,6 +7872,13 @@ private fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigures
                 txtPlural(R.plurals.gun_icinde_odeme_yok, figures.upcomingHorizonDays)
             },
             GoFlowsColors.orange
+        )
+        DashboardCardType.ACCOUNTS -> CompactCardContent(
+            txt(R.string.acc_title),
+            (if (figures.accountsTotalApproximate) "≈ " else "") +
+                formatSignedBalance(figures.accountsTotal, CurrencyPreference.main),
+            accountCountLabel(figures.accountCount),
+            GoFlowsColors.blue
         )
         DashboardCardType.CARDS -> CompactCardContent(
             txt(R.string.kartlarim),
@@ -7787,12 +8064,12 @@ fun RecentTransactionsCard(
             if (recentItems.isEmpty()) {
                 Text(txt(R.string.henuz_islem_kaydi_bulunmuyor), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
             } else {
+                val accountsById = LocalAccounts.current
                 recentItems.forEach { item ->
-                    val color = if (item.type == TransactionType.INCOME) GoFlowsColors.green else GoFlowsColors.red
                     TransactionMiniRow(
-                        title = item.title,
-                        amount = (if (item.type == TransactionType.INCOME) "+" else "-") + formatOriginalCurrency(item),
-                        color = color
+                        title = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
+                        amount = signedAmountText(item),
+                        color = amountColorOf(item.type)
                     )
                 }
             }

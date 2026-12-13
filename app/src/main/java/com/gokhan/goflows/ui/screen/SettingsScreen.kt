@@ -2543,7 +2543,11 @@ private fun buildTransactionsCsv(transactions: List<TransactionItem>): String {
 
                     item.category.label,
 
-                    if (item.type == TransactionType.INCOME) txt(R.string.gelir) else txt(R.string.gider),
+                    when (item.type) {
+                        TransactionType.INCOME -> txt(R.string.gelir)
+                        TransactionType.EXPENSE -> txt(R.string.gider)
+                        TransactionType.TRANSFER -> txt(R.string.transfer)
+                    },
 
                     item.amount.toString().replace('.', ','),
 

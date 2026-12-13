@@ -458,3 +458,43 @@ inc_other	기타
 inc_other_gifts_allowance	선물 및 용돈
 inc_other_refunds_reimbursements	환불 및 상환
 inc_other_miscellaneous	기타 수입
+acc_title	계좌
+acc_card_desc	계좌 잔액과 총자산
+acc_default_name	기본 계좌
+acc_type_cash	현금
+acc_type_bank	은행 계좌
+acc_type_credit	신용카드
+acc_type_savings	저축 계좌
+acc_count#other	계좌 %1$s개
+acc_total	총 잔액
+acc_total_hint	모든 계좌를 %1$s(으)로 표시
+acc_approx	일부 환율을 가져오지 못해 합계는 추정치입니다.
+acc_add	계좌 추가
+acc_edit	계좌 편집
+acc_name	계좌 이름
+acc_name_hint	예: 유로 계좌
+acc_type	계좌 유형
+acc_currency	통화
+acc_currency_locked	이 계좌에는 거래가 있어 통화를 변경할 수 없습니다.
+acc_opening	시작 잔액
+acc_opening_debt	현재 부채
+acc_opening_hint	앱을 사용하기 전에 계좌에 있던 금액입니다.
+acc_delete	계좌 삭제
+acc_archive	보관
+acc_unarchive	보관 해제
+acc_archived_section	보관된 계좌
+acc_has_records	이 계좌에는 거래가 있어 삭제할 수 없습니다. 숨기려면 보관하세요.
+acc_default_locked	기본 계좌는 삭제하거나 보관할 수 없습니다.
+acc_field	계좌
+transfer	이체
+transfer_new	이체하기
+transfer_edit	이체 편집
+transfer_from	보내는 계좌
+transfer_to	받는 계좌
+transfer_amount	보낸 금액
+transfer_received	받은 금액
+transfer_rate	환율: 1 %1$s = %2$s %3$s
+transfer_same_account	보내는 계좌와 받는 계좌가 달라야 합니다.
+transfer_info	이체는 수입이나 지출로 계산되지 않으며 예산과 보고서에 영향을 주지 않습니다.
+transfer_need_two	이체하려면 계좌가 2개 이상 필요합니다.
+transfer_note	메모(선택)

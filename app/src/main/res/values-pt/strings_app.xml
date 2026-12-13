@@ -448,6 +448,45 @@
     <string name="inc_other_gifts_allowance">Presentes e mesada</string>
     <string name="inc_other_refunds_reimbursements">Reembolsos e estornos</string>
     <string name="inc_other_miscellaneous">Receitas diversas</string>
+    <string name="acc_title">Contas</string>
+    <string name="acc_card_desc">Saldos das contas e patrimônio total</string>
+    <string name="acc_default_name">Conta principal</string>
+    <string name="acc_type_cash">Dinheiro</string>
+    <string name="acc_type_bank">Conta bancária</string>
+    <string name="acc_type_credit">Cartão de crédito</string>
+    <string name="acc_type_savings">Conta poupança</string>
+    <string name="acc_total">Saldo total</string>
+    <string name="acc_total_hint">Todas as contas em %1$s</string>
+    <string name="acc_approx">Algumas cotações não estão disponíveis; o total é uma estimativa.</string>
+    <string name="acc_add">Adicionar conta</string>
+    <string name="acc_edit">Editar conta</string>
+    <string name="acc_name">Nome da conta</string>
+    <string name="acc_name_hint">ex.: Conta em euro</string>
+    <string name="acc_type">Tipo de conta</string>
+    <string name="acc_currency">Moeda</string>
+    <string name="acc_currency_locked">Esta conta tem lançamentos, por isso a moeda não pode ser alterada.</string>
+    <string name="acc_opening">Saldo inicial</string>
+    <string name="acc_opening_debt">Dívida atual</string>
+    <string name="acc_opening_hint">O valor que havia na conta antes de você começar a usar o app.</string>
+    <string name="acc_delete">Excluir conta</string>
+    <string name="acc_archive">Arquivar</string>
+    <string name="acc_unarchive">Desarquivar</string>
+    <string name="acc_archived_section">Contas arquivadas</string>
+    <string name="acc_has_records">Esta conta tem lançamentos e não pode ser excluída. Você pode arquivá-la para ocultá-la.</string>
+    <string name="acc_default_locked">A conta principal não pode ser excluída nem arquivada.</string>
+    <string name="acc_field">Conta</string>
+    <string name="transfer">Transferência</string>
+    <string name="transfer_new">Fazer transferência</string>
+    <string name="transfer_edit">Editar transferência</string>
+    <string name="transfer_from">Conta de origem</string>
+    <string name="transfer_to">Conta de destino</string>
+    <string name="transfer_amount">Valor enviado</string>
+    <string name="transfer_received">Valor recebido</string>
+    <string name="transfer_rate">Cotação: 1 %1$s = %2$s %3$s</string>
+    <string name="transfer_same_account">As contas de origem e destino devem ser diferentes.</string>
+    <string name="transfer_info">Transferências não contam como receitas nem despesas; não afetam o orçamento nem os relatórios.</string>
+    <string name="transfer_need_two">Você precisa de pelo menos duas contas para fazer uma transferência.</string>
+    <string name="transfer_note">Observação (opcional)</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Pagamentos fixos são lembrados %1$s dia antes do vencimento</item>
         <item quantity="other">Pagamentos fixos são lembrados %1$s dias antes do vencimento</item>
@@ -512,5 +551,10 @@
         <item quantity="one">em %1$s dia</item>
         <item quantity="other">em %1$s dias</item>
         <item quantity="many">em %1$s dias</item>
+    </plurals>
+    <plurals name="acc_count">
+        <item quantity="one">%1$s conta</item>
+        <item quantity="many">%1$s contas</item>
+        <item quantity="other">%1$s contas</item>
     </plurals>
 </resources>

@@ -448,6 +448,45 @@
     <string name="inc_other_gifts_allowance">Cadeaux et argent de poche</string>
     <string name="inc_other_refunds_reimbursements">Remboursements</string>
     <string name="inc_other_miscellaneous">Revenus divers</string>
+    <string name="acc_title">Comptes</string>
+    <string name="acc_card_desc">Soldes des comptes et patrimoine total</string>
+    <string name="acc_default_name">Compte principal</string>
+    <string name="acc_type_cash">Espèces</string>
+    <string name="acc_type_bank">Compte bancaire</string>
+    <string name="acc_type_credit">Carte de crédit</string>
+    <string name="acc_type_savings">Compte épargne</string>
+    <string name="acc_total">Solde total</string>
+    <string name="acc_total_hint">Tous les comptes en %1$s</string>
+    <string name="acc_approx">Certains taux de change manquent ; le total est une estimation.</string>
+    <string name="acc_add">Ajouter un compte</string>
+    <string name="acc_edit">Modifier le compte</string>
+    <string name="acc_name">Nom du compte</string>
+    <string name="acc_name_hint">ex. Compte en euros</string>
+    <string name="acc_type">Type de compte</string>
+    <string name="acc_currency">Devise</string>
+    <string name="acc_currency_locked">Ce compte contient des opérations ; sa devise ne peut pas être modifiée.</string>
+    <string name="acc_opening">Solde initial</string>
+    <string name="acc_opening_debt">Dette actuelle</string>
+    <string name="acc_opening_hint">Le montant présent sur le compte avant d\'utiliser l\'application.</string>
+    <string name="acc_delete">Supprimer le compte</string>
+    <string name="acc_archive">Archiver</string>
+    <string name="acc_unarchive">Désarchiver</string>
+    <string name="acc_archived_section">Comptes archivés</string>
+    <string name="acc_has_records">Ce compte contient des opérations et ne peut pas être supprimé. Vous pouvez l\'archiver pour le masquer.</string>
+    <string name="acc_default_locked">Le compte principal ne peut être ni supprimé ni archivé.</string>
+    <string name="acc_field">Compte</string>
+    <string name="transfer">Virement</string>
+    <string name="transfer_new">Faire un virement</string>
+    <string name="transfer_edit">Modifier le virement</string>
+    <string name="transfer_from">Compte débité</string>
+    <string name="transfer_to">Compte crédité</string>
+    <string name="transfer_amount">Montant envoyé</string>
+    <string name="transfer_received">Montant reçu</string>
+    <string name="transfer_rate">Taux : 1 %1$s = %2$s %3$s</string>
+    <string name="transfer_same_account">Les comptes débité et crédité doivent être différents.</string>
+    <string name="transfer_info">Les virements ne sont comptés ni comme revenus ni comme dépenses ; ils n\'affectent ni le budget ni les rapports.</string>
+    <string name="transfer_need_two">Il faut au moins deux comptes pour faire un virement.</string>
+    <string name="transfer_note">Note (facultatif)</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Les paiements récurrents sont rappelés %1$s jour avant l\'échéance</item>
         <item quantity="other">Les paiements récurrents sont rappelés %1$s jours avant l\'échéance</item>
@@ -512,5 +551,10 @@
         <item quantity="one">sous %1$s jour</item>
         <item quantity="other">sous %1$s jours</item>
         <item quantity="many">sous %1$s jours</item>
+    </plurals>
+    <plurals name="acc_count">
+        <item quantity="one">%1$s compte</item>
+        <item quantity="many">%1$s comptes</item>
+        <item quantity="other">%1$s comptes</item>
     </plurals>
 </resources>

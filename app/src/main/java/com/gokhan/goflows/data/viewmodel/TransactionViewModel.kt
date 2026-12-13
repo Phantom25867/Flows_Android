@@ -7,7 +7,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.gokhan.goflows.data.local.DefaultCategoriesSeeder
+import com.gokhan.goflows.data.accounts.AccountBalances
+import com.gokhan.goflows.data.accounts.AccountType
 import com.gokhan.goflows.data.local.GoFlowsDatabase
+import com.gokhan.goflows.data.local.entity.AccountEntity
 import com.gokhan.goflows.data.local.entity.CategoryEntity
 import com.gokhan.goflows.data.local.entity.SubCategoryEntity
 import com.gokhan.goflows.data.local.entity.TransactionEntity
@@ -27,6 +30,12 @@ class TransactionViewModel(
     private val database = GoFlowsDatabase.getInstance(application, userId)
     private val categoryDao = database.categoryDao()
     private val transactionDao = database.transactionDao()
+    private val accountDao = database.accountDao()
+
+    /** Hesaplar (arşivlenenler dahil); sıralama kullanıcının belirlediği sıradır. */
+    val accounts = accountDao
+        .observeAccounts()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val expenseCategories = categoryDao
         .observeCategoriesWithSubCategories(TransactionType.EXPENSE)
@@ -48,10 +57,20 @@ class TransactionViewModel(
     private val syncMutex = Mutex()
     private var lastSynced: Map<String, TransactionEntity> = emptyMap()
 
-    suspend fun initializeTransactions(legacyTransactions: List<TransactionEntity>): List<TransactionEntity> =
+    /**
+     * Kategorileri tohumlar, eski kayıtları taşır ve hiç hesap yoksa varsayılan hesabı
+     * [defaultCurrencyCode] biriminde oluşturur (mevcut işlemlerin hepsi bu hesaba bağlıdır).
+     */
+    suspend fun initializeTransactions(
+        legacyTransactions: List<TransactionEntity>,
+        defaultCurrencyCode: String
+    ): List<TransactionEntity> =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
                 DefaultCategoriesSeeder.seed(categoryDao)
+                if (accountDao.count() == 0) {
+                    accountDao.upsert(defaultAccount(defaultCurrencyCode))
+                }
                 if (transactionDao.getTransactionCount() == 0 && legacyTransactions.isNotEmpty()) {
                     transactionDao.upsertAll(legacyTransactions)
                 }
@@ -130,6 +149,37 @@ class TransactionViewModel(
         withContext(Dispatchers.IO) {
             transactionDao.upsert(transaction)
         }
+
+    suspend fun saveAccount(account: AccountEntity) = withContext(Dispatchers.IO) {
+        accountDao.upsert(account)
+    }
+
+    suspend fun nextAccountSortOrder(): Int = withContext(Dispatchers.IO) { accountDao.nextSortOrder() }
+
+    /** Varsayılan hesap silinemez; diğerleri yalnızca kaydı yoksa silinir (arayüz bunu denetler). */
+    suspend fun deleteAccount(id: String) = withContext(Dispatchers.IO) {
+        if (id != AccountBalances.DEFAULT_ACCOUNT_ID) accountDao.delete(id)
+    }
+
+    /** Yedekten geri yükleme ve "tüm verileri sil" için: hesap listesini topluca değiştirir. */
+    suspend fun replaceAccounts(accounts: List<AccountEntity>, defaultCurrencyCode: String) =
+        withContext(Dispatchers.IO) {
+            val withDefault = if (accounts.any { it.id == AccountBalances.DEFAULT_ACCOUNT_ID }) accounts
+            else listOf(defaultAccount(defaultCurrencyCode)) + accounts
+            accountDao.replaceAll(withDefault)
+        }
+
+    private fun defaultAccount(currencyCode: String) = AccountEntity(
+        id = AccountBalances.DEFAULT_ACCOUNT_ID,
+        name = "",
+        type = AccountType.BANK.name,
+        currencyCode = currencyCode,
+        openingBalance = 0.0,
+        colorHex = "#10B981",
+        sortOrder = 0,
+        isArchived = false,
+        createdAt = System.currentTimeMillis()
+    )
 
     suspend fun observeTransactionCount(): Int = withContext(Dispatchers.IO) {
         transactionDao.getTransactionCount()

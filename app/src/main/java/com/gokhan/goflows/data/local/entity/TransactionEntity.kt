@@ -26,7 +26,8 @@ import com.gokhan.goflows.data.model.TransactionType
         Index("categoryId"),
         Index("subCategoryId"),
         Index("accountId"),
-        Index("timestamp")
+        Index("timestamp"),
+        Index("transferToAccountId")
     ]
 )
 data class TransactionEntity(
@@ -47,5 +48,8 @@ data class TransactionEntity(
     val isAiScanned: Boolean,
     val recurringDayOfWeek: Int,
     val recurringDayOfMonth: Int,
-    val recurringId: String?
+    val recurringId: String?,
+    // Yalnızca transferde dolu: paranın girdiği hesap ve o hesabın biriminde giren tutar.
+    val transferToAccountId: String? = null,
+    val transferToAmount: Double? = null
 )

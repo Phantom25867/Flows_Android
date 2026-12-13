@@ -73,6 +73,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
+    // room-testing (androidTest) 1.8 serileştirici bekler; uygulama paketi de aynı sürümü taşımalı.
+    implementation(libs.kotlinx.serialization.core)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)

@@ -484,3 +484,45 @@ inc_other	Otros
 inc_other_gifts_allowance	Regalos y paga
 inc_other_refunds_reimbursements	Reembolsos y devoluciones
 inc_other_miscellaneous	Ingresos varios
+acc_title	Cuentas
+acc_card_desc	Saldos de las cuentas y patrimonio total
+acc_default_name	Cuenta principal
+acc_type_cash	Efectivo
+acc_type_bank	Cuenta bancaria
+acc_type_credit	Tarjeta de crédito
+acc_type_savings	Cuenta de ahorro
+acc_count#one	%1$s cuenta
+acc_count#many	%1$s cuentas
+acc_count#other	%1$s cuentas
+acc_total	Saldo total
+acc_total_hint	Todas las cuentas en %1$s
+acc_approx	Faltan algunos tipos de cambio; el total es una estimación.
+acc_add	Añadir cuenta
+acc_edit	Editar cuenta
+acc_name	Nombre de la cuenta
+acc_name_hint	p. ej., Cuenta en euros
+acc_type	Tipo de cuenta
+acc_currency	Moneda
+acc_currency_locked	Esta cuenta tiene movimientos, por lo que no se puede cambiar su moneda.
+acc_opening	Saldo inicial
+acc_opening_debt	Deuda actual
+acc_opening_hint	El importe que había en la cuenta antes de empezar a usar la app.
+acc_delete	Eliminar cuenta
+acc_archive	Archivar
+acc_unarchive	Desarchivar
+acc_archived_section	Cuentas archivadas
+acc_has_records	Esta cuenta tiene movimientos y no se puede eliminar. Puedes archivarla para ocultarla.
+acc_default_locked	La cuenta principal no se puede eliminar ni archivar.
+acc_field	Cuenta
+transfer	Transferencia
+transfer_new	Hacer una transferencia
+transfer_edit	Editar transferencia
+transfer_from	Cuenta de origen
+transfer_to	Cuenta de destino
+transfer_amount	Importe enviado
+transfer_received	Importe recibido
+transfer_rate	Tipo: 1 %1$s = %2$s %3$s
+transfer_same_account	Las cuentas de origen y destino deben ser distintas.
+transfer_info	Las transferencias no cuentan como ingresos ni gastos; no afectan al presupuesto ni a los informes.
+transfer_need_two	Necesitas al menos dos cuentas para hacer una transferencia.
+transfer_note	Nota (opcional)

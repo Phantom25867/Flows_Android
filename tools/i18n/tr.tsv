@@ -471,3 +471,44 @@ inc_other	Diğer
 inc_other_gifts_allowance	Hediye & Harçlık
 inc_other_refunds_reimbursements	İade & Geri Ödeme
 inc_other_miscellaneous	Çeşitli Gelirler
+acc_title	Hesaplar
+acc_card_desc	Hesap bakiyeleri ve toplam varlık
+acc_default_name	Ana hesap
+acc_type_cash	Nakit
+acc_type_bank	Banka hesabı
+acc_type_credit	Kredi kartı
+acc_type_savings	Birikim hesabı
+acc_count#one	%1$s hesap
+acc_count#other	%1$s hesap
+acc_total	Toplam bakiye
+acc_total_hint	Tüm hesaplar %1$s cinsinden
+acc_approx	Bazı kurlar alınamadı; toplam tahminidir.
+acc_add	Hesap ekle
+acc_edit	Hesabı düzenle
+acc_name	Hesap adı
+acc_name_hint	Örn. Euro hesabı
+acc_type	Hesap türü
+acc_currency	Para birimi
+acc_currency_locked	Bu hesapta kayıt olduğu için para birimi değiştirilemez.
+acc_opening	Açılış bakiyesi
+acc_opening_debt	Mevcut borç
+acc_opening_hint	Uygulamayı kullanmaya başlamadan önce hesapta olan tutar.
+acc_delete	Hesabı sil
+acc_archive	Arşivle
+acc_unarchive	Arşivden çıkar
+acc_archived_section	Arşivlenmiş hesaplar
+acc_has_records	Bu hesapta kayıtlar var, silinemez. Gizlemek için arşivleyebilirsin.
+acc_default_locked	Ana hesap silinemez ve arşivlenemez.
+acc_field	Hesap
+transfer	Transfer
+transfer_new	Transfer yap
+transfer_edit	Transferi düzenle
+transfer_from	Gönderen hesap
+transfer_to	Alan hesap
+transfer_amount	Gönderilen tutar
+transfer_received	Hesaba geçen tutar
+transfer_rate	Kur: 1 %1$s = %2$s %3$s
+transfer_same_account	Gönderen ve alan hesap farklı olmalı.
+transfer_info	Transferler gelir veya gider sayılmaz; bütçeyi ve raporları etkilemez.
+transfer_need_two	Transfer için en az iki hesap gerekir.
+transfer_note	Not (isteğe bağlı)

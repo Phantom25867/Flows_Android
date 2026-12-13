@@ -471,3 +471,44 @@ inc_other	Sonstiges
 inc_other_gifts_allowance	Geschenke & Taschengeld
 inc_other_refunds_reimbursements	Erstattungen & Rückzahlungen
 inc_other_miscellaneous	Sonstige Einnahmen
+acc_title	Konten
+acc_card_desc	Kontostände und Gesamtvermögen
+acc_default_name	Hauptkonto
+acc_type_cash	Bargeld
+acc_type_bank	Bankkonto
+acc_type_credit	Kreditkarte
+acc_type_savings	Sparkonto
+acc_count#one	%1$s Konto
+acc_count#other	%1$s Konten
+acc_total	Gesamtsaldo
+acc_total_hint	Alle Konten in %1$s
+acc_approx	Einige Wechselkurse fehlen; die Summe ist geschätzt.
+acc_add	Konto hinzufügen
+acc_edit	Konto bearbeiten
+acc_name	Kontoname
+acc_name_hint	z. B. Euro-Konto
+acc_type	Kontoart
+acc_currency	Währung
+acc_currency_locked	Dieses Konto hat Buchungen, daher kann die Währung nicht geändert werden.
+acc_opening	Anfangssaldo
+acc_opening_debt	Aktuelle Schulden
+acc_opening_hint	Der Betrag auf dem Konto, bevor du die App genutzt hast.
+acc_delete	Konto löschen
+acc_archive	Archivieren
+acc_unarchive	Wiederherstellen
+acc_archived_section	Archivierte Konten
+acc_has_records	Dieses Konto hat Buchungen und kann nicht gelöscht werden. Du kannst es archivieren, um es auszublenden.
+acc_default_locked	Das Hauptkonto kann nicht gelöscht oder archiviert werden.
+acc_field	Konto
+transfer	Umbuchung
+transfer_new	Umbuchen
+transfer_edit	Umbuchung bearbeiten
+transfer_from	Von Konto
+transfer_to	Auf Konto
+transfer_amount	Gesendeter Betrag
+transfer_received	Gutgeschriebener Betrag
+transfer_rate	Kurs: 1 %1$s = %2$s %3$s
+transfer_same_account	Quell- und Zielkonto müssen verschieden sein.
+transfer_info	Umbuchungen zählen nicht als Einnahmen oder Ausgaben und beeinflussen weder Budget noch Berichte.
+transfer_need_two	Für eine Umbuchung brauchst du mindestens zwei Konten.
+transfer_note	Notiz (optional)

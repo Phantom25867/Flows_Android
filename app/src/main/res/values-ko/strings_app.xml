@@ -448,6 +448,45 @@
     <string name="inc_other_gifts_allowance">선물 및 용돈</string>
     <string name="inc_other_refunds_reimbursements">환불 및 상환</string>
     <string name="inc_other_miscellaneous">기타 수입</string>
+    <string name="acc_title">계좌</string>
+    <string name="acc_card_desc">계좌 잔액과 총자산</string>
+    <string name="acc_default_name">기본 계좌</string>
+    <string name="acc_type_cash">현금</string>
+    <string name="acc_type_bank">은행 계좌</string>
+    <string name="acc_type_credit">신용카드</string>
+    <string name="acc_type_savings">저축 계좌</string>
+    <string name="acc_total">총 잔액</string>
+    <string name="acc_total_hint">모든 계좌를 %1$s(으)로 표시</string>
+    <string name="acc_approx">일부 환율을 가져오지 못해 합계는 추정치입니다.</string>
+    <string name="acc_add">계좌 추가</string>
+    <string name="acc_edit">계좌 편집</string>
+    <string name="acc_name">계좌 이름</string>
+    <string name="acc_name_hint">예: 유로 계좌</string>
+    <string name="acc_type">계좌 유형</string>
+    <string name="acc_currency">통화</string>
+    <string name="acc_currency_locked">이 계좌에는 거래가 있어 통화를 변경할 수 없습니다.</string>
+    <string name="acc_opening">시작 잔액</string>
+    <string name="acc_opening_debt">현재 부채</string>
+    <string name="acc_opening_hint">앱을 사용하기 전에 계좌에 있던 금액입니다.</string>
+    <string name="acc_delete">계좌 삭제</string>
+    <string name="acc_archive">보관</string>
+    <string name="acc_unarchive">보관 해제</string>
+    <string name="acc_archived_section">보관된 계좌</string>
+    <string name="acc_has_records">이 계좌에는 거래가 있어 삭제할 수 없습니다. 숨기려면 보관하세요.</string>
+    <string name="acc_default_locked">기본 계좌는 삭제하거나 보관할 수 없습니다.</string>
+    <string name="acc_field">계좌</string>
+    <string name="transfer">이체</string>
+    <string name="transfer_new">이체하기</string>
+    <string name="transfer_edit">이체 편집</string>
+    <string name="transfer_from">보내는 계좌</string>
+    <string name="transfer_to">받는 계좌</string>
+    <string name="transfer_amount">보낸 금액</string>
+    <string name="transfer_received">받은 금액</string>
+    <string name="transfer_rate">환율: 1 %1$s = %2$s %3$s</string>
+    <string name="transfer_same_account">보내는 계좌와 받는 계좌가 달라야 합니다.</string>
+    <string name="transfer_info">이체는 수입이나 지출로 계산되지 않으며 예산과 보고서에 영향을 주지 않습니다.</string>
+    <string name="transfer_need_two">이체하려면 계좌가 2개 이상 필요합니다.</string>
+    <string name="transfer_note">메모(선택)</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>
@@ -486,5 +525,8 @@
     </plurals>
     <plurals name="within_days">
         <item quantity="other">%1$s일 이내</item>
+    </plurals>
+    <plurals name="acc_count">
+        <item quantity="other">계좌 %1$s개</item>
     </plurals>
 </resources>

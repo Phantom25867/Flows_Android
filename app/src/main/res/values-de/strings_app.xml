@@ -448,6 +448,45 @@
     <string name="inc_other_gifts_allowance">Geschenke &amp; Taschengeld</string>
     <string name="inc_other_refunds_reimbursements">Erstattungen &amp; Rückzahlungen</string>
     <string name="inc_other_miscellaneous">Sonstige Einnahmen</string>
+    <string name="acc_title">Konten</string>
+    <string name="acc_card_desc">Kontostände und Gesamtvermögen</string>
+    <string name="acc_default_name">Hauptkonto</string>
+    <string name="acc_type_cash">Bargeld</string>
+    <string name="acc_type_bank">Bankkonto</string>
+    <string name="acc_type_credit">Kreditkarte</string>
+    <string name="acc_type_savings">Sparkonto</string>
+    <string name="acc_total">Gesamtsaldo</string>
+    <string name="acc_total_hint">Alle Konten in %1$s</string>
+    <string name="acc_approx">Einige Wechselkurse fehlen; die Summe ist geschätzt.</string>
+    <string name="acc_add">Konto hinzufügen</string>
+    <string name="acc_edit">Konto bearbeiten</string>
+    <string name="acc_name">Kontoname</string>
+    <string name="acc_name_hint">z. B. Euro-Konto</string>
+    <string name="acc_type">Kontoart</string>
+    <string name="acc_currency">Währung</string>
+    <string name="acc_currency_locked">Dieses Konto hat Buchungen, daher kann die Währung nicht geändert werden.</string>
+    <string name="acc_opening">Anfangssaldo</string>
+    <string name="acc_opening_debt">Aktuelle Schulden</string>
+    <string name="acc_opening_hint">Der Betrag auf dem Konto, bevor du die App genutzt hast.</string>
+    <string name="acc_delete">Konto löschen</string>
+    <string name="acc_archive">Archivieren</string>
+    <string name="acc_unarchive">Wiederherstellen</string>
+    <string name="acc_archived_section">Archivierte Konten</string>
+    <string name="acc_has_records">Dieses Konto hat Buchungen und kann nicht gelöscht werden. Du kannst es archivieren, um es auszublenden.</string>
+    <string name="acc_default_locked">Das Hauptkonto kann nicht gelöscht oder archiviert werden.</string>
+    <string name="acc_field">Konto</string>
+    <string name="transfer">Umbuchung</string>
+    <string name="transfer_new">Umbuchen</string>
+    <string name="transfer_edit">Umbuchung bearbeiten</string>
+    <string name="transfer_from">Von Konto</string>
+    <string name="transfer_to">Auf Konto</string>
+    <string name="transfer_amount">Gesendeter Betrag</string>
+    <string name="transfer_received">Gutgeschriebener Betrag</string>
+    <string name="transfer_rate">Kurs: 1 %1$s = %2$s %3$s</string>
+    <string name="transfer_same_account">Quell- und Zielkonto müssen verschieden sein.</string>
+    <string name="transfer_info">Umbuchungen zählen nicht als Einnahmen oder Ausgaben und beeinflussen weder Budget noch Berichte.</string>
+    <string name="transfer_need_two">Für eine Umbuchung brauchst du mindestens zwei Konten.</string>
+    <string name="transfer_note">Notiz (optional)</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Fixkosten werden %1$s Tag vor Fälligkeit erinnert</item>
         <item quantity="other">Fixkosten werden %1$s Tage vor Fälligkeit erinnert</item>
@@ -499,5 +538,9 @@
     <plurals name="within_days">
         <item quantity="one">innerhalb von %1$s Tag</item>
         <item quantity="other">innerhalb von %1$s Tagen</item>
+    </plurals>
+    <plurals name="acc_count">
+        <item quantity="one">%1$s Konto</item>
+        <item quantity="other">%1$s Konten</item>
     </plurals>
 </resources>

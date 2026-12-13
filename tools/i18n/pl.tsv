@@ -497,3 +497,46 @@ inc_other	Inne
 inc_other_gifts_allowance	Prezenty i kieszonkowe
 inc_other_refunds_reimbursements	Zwroty
 inc_other_miscellaneous	Różne przychody
+acc_title	Konta
+acc_card_desc	Salda kont i łączny majątek
+acc_default_name	Konto główne
+acc_type_cash	Gotówka
+acc_type_bank	Konto bankowe
+acc_type_credit	Karta kredytowa
+acc_type_savings	Konto oszczędnościowe
+acc_count#one	%1$s konto
+acc_count#few	%1$s konta
+acc_count#many	%1$s kont
+acc_count#other	%1$s konta
+acc_total	Saldo łączne
+acc_total_hint	Wszystkie konta w %1$s
+acc_approx	Brakuje niektórych kursów walut; suma jest szacunkowa.
+acc_add	Dodaj konto
+acc_edit	Edytuj konto
+acc_name	Nazwa konta
+acc_name_hint	np. Konto w euro
+acc_type	Typ konta
+acc_currency	Waluta
+acc_currency_locked	To konto ma transakcje, więc nie można zmienić jego waluty.
+acc_opening	Saldo początkowe
+acc_opening_debt	Obecne zadłużenie
+acc_opening_hint	Kwota na koncie sprzed rozpoczęcia korzystania z aplikacji.
+acc_delete	Usuń konto
+acc_archive	Archiwizuj
+acc_unarchive	Przywróć z archiwum
+acc_archived_section	Zarchiwizowane konta
+acc_has_records	To konto ma transakcje i nie można go usunąć. Możesz je zarchiwizować, aby je ukryć.
+acc_default_locked	Konta głównego nie można usunąć ani zarchiwizować.
+acc_field	Konto
+transfer	Przelew
+transfer_new	Zrób przelew
+transfer_edit	Edytuj przelew
+transfer_from	Z konta
+transfer_to	Na konto
+transfer_amount	Kwota wysłana
+transfer_received	Kwota otrzymana
+transfer_rate	Kurs: 1 %1$s = %2$s %3$s
+transfer_same_account	Konto źródłowe i docelowe muszą być różne.
+transfer_info	Przelewy nie są liczone jako przychody ani wydatki; nie wpływają na budżet ani raporty.
+transfer_need_two	Do przelewu potrzebne są co najmniej dwa konta.
+transfer_note	Notatka (opcjonalnie)
