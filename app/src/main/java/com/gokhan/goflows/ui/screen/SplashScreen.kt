@@ -39,9 +39,10 @@ fun SplashScreen(onTimeout: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(R.drawable.app_logo),
+            painter = painterResource(R.drawable.splash_logo),
             contentDescription = "Flows",
-            modifier = Modifier.size(288.dp)
+            // Sistem açılış ekranındaki simgeyle (splash_icon_centered, 136dp) aynı görünen boy.
+            modifier = Modifier.size(240.dp)
         )
     }
 }
