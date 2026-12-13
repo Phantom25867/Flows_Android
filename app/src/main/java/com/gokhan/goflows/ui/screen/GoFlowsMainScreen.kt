@@ -17,6 +17,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -2723,6 +2724,19 @@ private fun CenterAiWavePlusButton(
         label = "ai_plus_pulse"
     )
 
+    // Merkez simge döngüsü: artı (gelir/gider) -> fiş (OCR) -> mikrofon (ses)
+    val reducedMotion = rememberReducedMotion()
+    val glyphPhaseAnim by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = AI_GLYPH_COUNT.toFloat(),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 7_500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ai_glyph_phase"
+    )
+    val glyphPhase = if (reducedMotion) 0f else glyphPhaseAnim
+
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.88f else outerBreath,
         animationSpec = spring(
@@ -2859,21 +2873,13 @@ private fun CenterAiWavePlusButton(
                 style = Stroke(width = 1.6.dp.toPx())
             )
 
-            val armHalfLen = innerSphereRadius * 0.46f * plusPulse
-            val armThickness = (innerSphereRadius * 0.26f).coerceAtLeast(4.dp.toPx())
-            val corner = CornerRadius(armThickness / 2f, armThickness / 2f)
-
-            drawRoundRect(
-                color = Color(0xFFDFFEF0),
-                topLeft = Offset(center.x - armHalfLen, center.y - armThickness / 2f),
-                size = Size(armHalfLen * 2f, armThickness),
-                cornerRadius = corner
-            )
-            drawRoundRect(
-                color = Color(0xFFDFFEF0),
-                topLeft = Offset(center.x - armThickness / 2f, center.y - armHalfLen),
-                size = Size(armThickness, armHalfLen * 2f),
-                cornerRadius = corner
+            drawAiGlyphs(
+                center = center,
+                unit = innerSphereRadius,
+                phase = glyphPhase,
+                pulse = plusPulse,
+                accent = neonGreen,
+                animated = !reducedMotion
             )
         }
     }
