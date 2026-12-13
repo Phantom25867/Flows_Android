@@ -99,6 +99,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -2690,10 +2692,23 @@ fun GoFlowsBottomBar(
                     .offset(y = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CenterAiWavePlusButton(onTap = onAiTap, onLongPress = onAiLongPress)
+                // Gelir kısayolu yanlışlıkla tetiklenmesin diye uzun basma süresi iki katı.
+                val baseViewConfig = LocalViewConfiguration.current
+                val slowLongPress = remember(baseViewConfig) { SlowLongPressViewConfiguration(baseViewConfig) }
+                CompositionLocalProvider(LocalViewConfiguration provides slowLongPress) {
+                    CenterAiWavePlusButton(onTap = onAiTap, onLongPress = onAiLongPress)
+                }
             }
         }
     }
+}
+
+/** Uzun basma süresini iki katına çıkaran ViewConfiguration sarmalayıcısı. */
+private class SlowLongPressViewConfiguration(
+    private val base: ViewConfiguration
+) : ViewConfiguration by base {
+    override val longPressTimeoutMillis: Long
+        get() = base.longPressTimeoutMillis * 2
 }
 
 @OptIn(ExperimentalFoundationApi::class)
