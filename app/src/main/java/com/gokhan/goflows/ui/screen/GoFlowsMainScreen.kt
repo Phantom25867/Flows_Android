@@ -2664,13 +2664,13 @@ fun GoFlowsBottomBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceAround
             ) {
-                BottomNavItem(txt(R.string.genel_bakis), Icons.Default.Home, selectedIndex == 0) { onTabSelected(0) }
+                BottomNavItem(txt(R.string.genel_bakis), NavGlyph.HOME, selectedIndex == 0) { onTabSelected(0) }
                 Box(modifier = Modifier.offset(x = (-14).dp)) {
-                    BottomNavItem(txt(R.string.islemler), Icons.AutoMirrored.Filled.ReceiptLong, selectedIndex == 1) { onTabSelected(1) }
+                    BottomNavItem(txt(R.string.islemler), NavGlyph.RECEIPT, selectedIndex == 1) { onTabSelected(1) }
                 }
                 Spacer(modifier = Modifier.width(72.dp))
-                BottomNavItem(txt(R.string.butce), Icons.Default.AccountBalanceWallet, selectedIndex == 2) { onTabSelected(2) }
-                BottomNavItem(txt(R.string.raporlar), Icons.Default.PieChart, selectedIndex == 3) { onTabSelected(3) }
+                BottomNavItem(txt(R.string.butce), NavGlyph.WALLET, selectedIndex == 2) { onTabSelected(2) }
+                BottomNavItem(txt(R.string.raporlar), NavGlyph.CHART, selectedIndex == 3) { onTabSelected(3) }
             }
 
             Box(
@@ -2886,7 +2886,7 @@ private fun CenterAiWavePlusButton(
 }
 
 @Composable
-private fun BottomNavItem(label: String, icon: ImageVector, selected: Boolean, onClick: () -> Unit) {
+private fun BottomNavItem(label: String, glyph: NavGlyph, selected: Boolean, onClick: () -> Unit) {
     val tint = if (selected) GoFlowsColors.green else GoFlowsColors.textSecondary
     Column(
         modifier = Modifier
@@ -2895,7 +2895,7 @@ private fun BottomNavItem(label: String, icon: ImageVector, selected: Boolean, o
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = label, tint = tint, modifier = Modifier.size(22.dp))
+        NavGlyphIcon(glyph = glyph, tint = tint, selected = selected)
         Spacer(Modifier.height(2.dp))
         Text(label, color = tint, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
