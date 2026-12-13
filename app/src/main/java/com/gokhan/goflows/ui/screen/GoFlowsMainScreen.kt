@@ -2785,13 +2785,15 @@ private fun CenterAiWavePlusButton(
         label = "ai_hold_progress"
     )
     val holdDone = isPressed && holdProgress >= 0.999f
-    // Gelir büyümesi: basılı tutarken yumuşak eğriyle büyür, bırakınca yumuşakça eski boyuta döner.
+    // Gelir büyümesi: basılıyken bar ile aynı süre ve eğride büyür (senkron),
+    // bırakınca yumuşakça eski boyuta döner.
     val incomeGrow by animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = if (isPressed) longPressMs else 320,
-            easing = FastOutSlowInEasing
-        ),
+        animationSpec = if (isPressed) {
+            tween(durationMillis = longPressMs, easing = LinearEasing)
+        } else {
+            tween(durationMillis = 320, easing = FastOutSlowInEasing)
+        },
         label = "ai_income_grow"
     )
 
