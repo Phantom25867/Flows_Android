@@ -35,7 +35,20 @@ fun rememberReducedMotion(): Boolean {
 /** Döngüdeki simge sayısı: 0 = artı, 1 = fiş, 2 = mikrofon. */
 const val AI_GLYPH_COUNT = 3
 
-private val GlyphColor = Color(0xFFDFFEF0)
+private val GlyphColor = Color(0xFFF4F7FF)
+
+/** Yapay zeka butonunun renk geçişi (mavi, yeşil, sarı, kırmızı; halka için başa dönüyor). */
+val AiGradientColors = listOf(
+    Color(0xFF3B82F6),
+    Color(0xFF22C55E),
+    Color(0xFFFACC15),
+    Color(0xFFEF4444),
+    Color(0xFF8B5CF6),
+    Color(0xFF3B82F6)
+)
+
+/** Tarama çizgisi, ses dalgaları ve parıltılar için açık yapay zeka mavisi. */
+val AiAccentColor = Color(0xFF9CC3FF)
 
 /**
  * @param unit küre yarıçapı (simge boyutu buna göre ölçeklenir)
@@ -105,7 +118,7 @@ private fun DrawScope.drawReceiptGlyph(unit: Float, progress: Float, alpha: Floa
     }
     drawPath(path, GlyphColor, alpha = alpha)
     // metin satırları
-    val line = Color(0xFF0A2E24)
+    val line = Color(0xFF0F1B3D)
     for (k in 0..2) {
         val y = -h + unit * 0.2f + k * unit * 0.17f
         val len = if (k == 2) w * 0.9f else w * 1.35f

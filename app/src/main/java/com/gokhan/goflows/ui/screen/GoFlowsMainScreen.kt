@@ -17,6 +17,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -88,6 +89,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -141,6 +144,7 @@ import com.gokhan.goflows.data.viewmodel.TransactionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -2762,6 +2766,16 @@ private fun CenterAiWavePlusButton(
         label = "ai_glyph_phase"
     )
     val glyphPhase = if (reducedMotion || isPressed) 0f else glyphPhaseAnim
+    val ringSpinAnim by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 8_000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "ai_ring_spin"
+    )
+    val ringSpin = if (reducedMotion) 0f else ringSpinAnim
 
     // Basılı tutma halkası: uzun basma süresince dolar, dolunca gelir kısayolu tetiklenir.
     val longPressMs = LocalViewConfiguration.current.longPressTimeoutMillis.toInt()
@@ -2772,6 +2786,15 @@ private fun CenterAiWavePlusButton(
     )
     val holdDone = isPressed && holdProgress >= 0.999f
 
+    // Durum renkleri: dokununca (gider) yumuşakça kırmızıya, halka dolunca (gelir) yeşile döner.
+    val scope = rememberCoroutineScope()
+    val redAmount = remember { Animatable(0f) }
+    val greenAmount by animateFloatAsState(
+        targetValue = if (holdDone) 1f else 0f,
+        animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing),
+        label = "ai_income_green"
+    )
+
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.88f else outerBreath,
         animationSpec = spring(
@@ -2781,9 +2804,13 @@ private fun CenterAiWavePlusButton(
         label = "ai_plus_press_scale"
     )
 
-    val neonGreen = Color(0xFF34F5A8)
     val midEmerald = GoFlowsColors.green
-    val deepSphere = Color(0xFF0A2E24)
+    // Yapay zeka renkleri: mavi -> yeşil -> sarı -> kırmızı geçişi, dinlenme halinde halkada döner.
+    val tintTarget = if (greenAmount >= redAmount.value) GoFlowsColors.green else GoFlowsColors.red
+    val tintAmount = maxOf(greenAmount, redAmount.value)
+    val palette = AiGradientColors.map { lerp(it, tintTarget, tintAmount) }
+    val accent = lerp(AiAccentColor, tintTarget, tintAmount)
+    val deepSphere = Color(0xFF0F1B3D)
 
     Box(
         modifier = Modifier
@@ -2805,7 +2832,13 @@ private fun CenterAiWavePlusButton(
                 },
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onTap()
+                    scope.launch {
+                        // Önce kırmızıya yumuşak geçiş, sonra menü; ardından yapay zeka renklerine dönüş.
+                        redAmount.animateTo(1f, tween(durationMillis = 200, easing = FastOutSlowInEasing))
+                        onTap()
+                        delay(450)
+                        redAmount.animateTo(0f, tween(durationMillis = 500, easing = FastOutSlowInEasing))
+                    }
                 }
             ),
         contentAlignment = Alignment.Center
@@ -2818,8 +2851,8 @@ private fun CenterAiWavePlusButton(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        midEmerald.copy(alpha = 0.25f),
-                        midEmerald.copy(alpha = 0.08f),
+                        palette[0].copy(alpha = 0.28f),
+                        palette[2].copy(alpha = 0.08f),
                         Color.Transparent
                     ),
                     center = center,
@@ -2830,23 +2863,25 @@ private fun CenterAiWavePlusButton(
             )
 
             drawCircle(
-                color = neonGreen.copy(alpha = 0.34f),
+                color = accent.copy(alpha = 0.34f),
                 radius = outerRadius + 2.5.dp.toPx(),
                 center = center,
                 style = Stroke(width = 1.2.dp.toPx())
             )
 
-            drawCircle(
-                color = neonGreen,
-                radius = outerRadius,
-                center = center,
-                style = Stroke(width = 2.6.dp.toPx())
-            )
+            rotate(degrees = ringSpin, pivot = center) {
+                drawCircle(
+                    brush = Brush.sweepGradient(palette, center),
+                    radius = outerRadius,
+                    center = center,
+                    style = Stroke(width = 2.6.dp.toPx())
+                )
+            }
 
             if (holdProgress > 0f) {
                 val r = outerRadius + 5.dp.toPx()
                 drawArc(
-                    color = if (holdDone) neonGreen else Color.White,
+                    color = lerp(Color.White, GoFlowsColors.green, greenAmount),
                     startAngle = -90f,
                     sweepAngle = 360f * holdProgress,
                     useCenter = false,
@@ -2859,6 +2894,11 @@ private fun CenterAiWavePlusButton(
             val waveReach = outerRadius * 0.96f
             val waveStart = innerSphereRadius * 0.72f
             val waveAmpBase = 4.6.dp.toPx()
+            val waveBrush = Brush.horizontalGradient(
+                palette,
+                startX = center.x - outerRadius,
+                endX = center.x + outerRadius
+            )
 
             for (side in listOf(-1f, 1f)) {
                 val steps = 30
@@ -2878,11 +2918,12 @@ private fun CenterAiWavePlusButton(
                     val x1 = center.x + side * r1
 
                     drawLine(
-                        color = neonGreen.copy(alpha = (0.35f + 0.55f * envelope0).coerceIn(0f, 1f)),
+                        brush = waveBrush,
                         start = Offset(x0, y0),
                         end = Offset(x1, y1),
                         strokeWidth = 1.6.dp.toPx(),
-                        cap = StrokeCap.Round
+                        cap = StrokeCap.Round,
+                        alpha = (0.35f + 0.55f * envelope0).coerceIn(0f, 1f)
                     )
                 }
             }
@@ -2890,9 +2931,9 @@ private fun CenterAiWavePlusButton(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        midEmerald.copy(alpha = 0.58f),
+                        palette[0].copy(alpha = 0.55f),
                         deepSphere.copy(alpha = 0.92f),
-                        Color(0xFF071A15).copy(alpha = 0.96f)
+                        Color(0xFF0A1128).copy(alpha = 0.96f)
                     ),
                     center = Offset(
                         center.x - innerSphereRadius * 0.25f,
@@ -2907,26 +2948,29 @@ private fun CenterAiWavePlusButton(
             for (ringIdx in 1..3) {
                 val frac = ringIdx / 3.5f
                 drawCircle(
-                    color = neonGreen.copy(alpha = 0.16f * frac),
+                    color = Color.White.copy(alpha = 0.12f * frac),
                     radius = innerSphereRadius * frac,
                     center = center,
                     style = Stroke(width = 0.9.dp.toPx())
                 )
             }
 
-            drawCircle(
-                color = neonGreen.copy(alpha = 0.75f),
-                radius = innerSphereRadius,
-                center = center,
-                style = Stroke(width = 1.6.dp.toPx())
-            )
+            rotate(degrees = -ringSpin, pivot = center) {
+                drawCircle(
+                    brush = Brush.sweepGradient(palette, center),
+                    radius = innerSphereRadius,
+                    center = center,
+                    alpha = 0.8f,
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
+            }
 
             drawAiGlyphs(
                 center = center,
                 unit = innerSphereRadius,
                 phase = glyphPhase,
                 pulse = plusPulse,
-                accent = neonGreen,
+                accent = accent,
                 animated = !reducedMotion
             )
         }
