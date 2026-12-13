@@ -2785,8 +2785,8 @@ private fun CenterAiWavePlusButton(
         label = "ai_hold_progress"
     )
     val holdDone = isPressed && holdProgress >= 0.999f
-    // Gelir büyümesi: basılıyken bar ile aynı süre ve eğride büyür (senkron),
-    // bırakınca yumuşakça eski boyuta döner.
+    // Gelir büyümesi: basılıyken doğrudan bar ilerlemesini (holdProgress) kullanır, böylece
+    // bar ile birebir senkron olur; bırakınca bu değer yumuşakça eski boyuta döner.
     val incomeGrow by animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
         animationSpec = if (isPressed) {
@@ -2984,7 +2984,7 @@ private fun CenterAiWavePlusButton(
                 accent = accent,
                 animated = !reducedMotion,
                 // Basılı tutarken simge kademeli büyür (gelir), dokununca küçülür (gider).
-                glyphScale = 1f + 0.15f * incomeGrow - 0.25f * redAmount.value
+                glyphScale = 1f + 0.15f * (if (isPressed) holdProgress else incomeGrow) - 0.25f * redAmount.value
             )
         }
 
