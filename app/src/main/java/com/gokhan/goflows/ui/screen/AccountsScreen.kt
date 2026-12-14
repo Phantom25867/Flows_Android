@@ -467,7 +467,7 @@ private fun AccountEditorDialog(
     var openingText by remember {
         mutableStateOf(
             existing?.entity?.openingBalance?.takeIf { it != 0.0 }
-                ?.let { formatAmount(kotlin.math.abs(it), stripZeros = true) } ?: ""
+                ?.let { MoneyInput.toRaw(kotlin.math.abs(it), currency.fractionDigits, CurrencyPreference.locale) } ?: ""
         )
     }
     var showCurrencyMenu by remember { mutableStateOf(false) }
@@ -588,7 +588,8 @@ private fun AccountEditorDialog(
 
                 OutlinedTextField(
                     value = openingText,
-                    onValueChange = { if (it.length <= 16) openingText = it },
+                    onValueChange = { openingText = MoneyInput.sanitize(it, currency.fractionDigits, CurrencyPreference.locale) },
+                    visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, currency.fractionDigits, GoFlowsColors.textSecondary.copy(alpha = 0.6f)),
                     singleLine = true,
                     label = {
                         Text(txt(if (type == AccountType.CREDIT_CARD) R.string.acc_opening_debt else R.string.acc_opening))
@@ -775,10 +776,10 @@ internal fun TransferEditorDialog(
         mutableStateOf(existing?.transferToAccountId ?: active.firstOrNull { it.id != fromId }?.id)
     }
     var amountText by remember {
-        mutableStateOf(existing?.amount?.let { formatAmount(it, stripZeros = true) } ?: "")
+        mutableStateOf(existing?.let { e -> MoneyInput.toRaw(e.amount, AppCurrency.fromCode(e.currencyCode)?.fractionDigits ?: 2, CurrencyPreference.locale) } ?: "")
     }
     var receivedText by remember {
-        mutableStateOf(existing?.transferToAmount?.let { formatAmount(it, stripZeros = true) } ?: "")
+        mutableStateOf(existing?.transferToAmount?.let { MoneyInput.toRaw(it, active.firstOrNull { a -> a.id == existing?.transferToAccountId }?.currency?.fractionDigits ?: 2, CurrencyPreference.locale) } ?: "")
     }
     // Kullanıcı alınan tutarı elle değiştirdiyse kur önerisi artık üzerine yazmaz.
     var receivedEdited by remember { mutableStateOf(existing?.transferToAmount != null) }
@@ -793,7 +794,7 @@ internal fun TransferEditorDialog(
         if (receivedEdited || from == null || to == null || sameCurrency) return
         val value = amount ?: run { receivedText = ""; return }
         AccountBalances.suggestTransferAmount(value, from.currency.code, to.currency.code, rates, to.currency.fractionDigits)
-            ?.let { receivedText = formatAmount(it, stripZeros = true) }
+            ?.let { receivedText = MoneyInput.toRaw(it, to.currency.fractionDigits, CurrencyPreference.locale) }
     }
 
     val received = if (sameCurrency) amount else parseMoneyInput(receivedText)
@@ -829,10 +830,9 @@ internal fun TransferEditorDialog(
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { input ->
-                        if (input.length <= 16) {
-                            amountText = input
-                        }
+                        amountText = MoneyInput.sanitize(input, from?.currency?.fractionDigits ?: 2, CurrencyPreference.locale)
                     },
+                    visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, from?.currency?.fractionDigits ?: 2, GoFlowsColors.textSecondary.copy(alpha = 0.6f)),
                     singleLine = true,
                     label = { Text(txt(R.string.transfer_amount)) },
                     suffix = { Text(from?.currency?.symbol ?: "", color = GoFlowsColors.textSecondary) },
@@ -853,11 +853,10 @@ internal fun TransferEditorDialog(
                     OutlinedTextField(
                         value = receivedText,
                         onValueChange = { input ->
-                            if (input.length <= 16) {
-                                receivedText = input
-                                receivedEdited = true
-                            }
+                            receivedText = MoneyInput.sanitize(input, to.currency.fractionDigits, CurrencyPreference.locale)
+                            receivedEdited = true
                         },
+                        visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, to.currency.fractionDigits, GoFlowsColors.textSecondary.copy(alpha = 0.6f)),
                         singleLine = true,
                         label = { Text(txt(R.string.transfer_received)) },
                         suffix = { Text(to.currency.symbol, color = GoFlowsColors.textSecondary) },

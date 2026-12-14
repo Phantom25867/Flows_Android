@@ -3972,8 +3972,8 @@ fun ButceContent(
 
     var editingCategory by remember { mutableStateOf<TransactionCategory?>(null) }
     var showSavingsTargetDialog by remember { mutableStateOf(false) }
-    var savingsTargetDraft by remember(savingsTarget) { mutableStateOf(formatAmountForInput(savingsTarget)) }
-    var savingsCurrentDraft by remember(savingsCurrent) { mutableStateOf(formatAmountForInput(savingsCurrent)) }
+    var savingsTargetDraft by remember(savingsTarget) { mutableStateOf(MoneyInput.toRaw(savingsTarget, CurrencyPreference.main.fractionDigits, CurrencyPreference.locale)) }
+    var savingsCurrentDraft by remember(savingsCurrent) { mutableStateOf(MoneyInput.toRaw(savingsCurrent, CurrencyPreference.main.fractionDigits, CurrencyPreference.locale)) }
 
     val isCurrentMonth = selectedYear == currentPeriod.first && selectedMonth == currentPeriod.second
     val monthTransactions = remember(transactions.toList(), selectedYear, selectedMonth) {
@@ -4235,7 +4235,8 @@ fun ButceContent(
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = savingsCurrentDraft,
-                            onValueChange = { savingsCurrentDraft = it.take(16) },
+                            onValueChange = { savingsCurrentDraft = MoneyInput.sanitize(it, CurrencyPreference.main.fractionDigits, CurrencyPreference.locale) },
+                            visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, CurrencyPreference.main.fractionDigits, GoFlowsColors.textSecondary.copy(alpha = 0.6f)),
                             singleLine = true,
                             label = { Text(txt(R.string.mevcut_birikim, CurrencyPreference.symbol)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -4251,7 +4252,8 @@ fun ButceContent(
                         )
                         OutlinedTextField(
                             value = savingsTargetDraft,
-                            onValueChange = { savingsTargetDraft = it.take(16) },
+                            onValueChange = { savingsTargetDraft = MoneyInput.sanitize(it, CurrencyPreference.main.fractionDigits, CurrencyPreference.locale) },
+                            visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, CurrencyPreference.main.fractionDigits, GoFlowsColors.textSecondary.copy(alpha = 0.6f)),
                             singleLine = true,
                             label = { Text(txt(R.string.hedef_tutar, CurrencyPreference.symbol)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -4718,6 +4720,7 @@ private fun CategoryLimitEditorSheet(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             label = { Text(txt(R.string.aylik_tavan_tutar, CurrencyPreference.symbol)) },
+            visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, 0),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -6200,8 +6203,8 @@ private fun TransactionEditorSheet(
     }
     var amountText by remember {
         mutableStateOf(
-            existingItem?.amount?.takeIf { it > 0.0 }?.let { formatAmount(it, stripZeros = false, groupDigits = false) }
-                ?: scannedTotalText?.let { raw -> parseMoneyInput(raw)?.let { formatAmount(it, stripZeros = false, groupDigits = false) } ?: raw }
+            existingItem?.amount?.takeIf { it > 0.0 }?.let { MoneyInput.toRaw(it, 2, CurrencyPreference.locale) }
+                ?: scannedTotalText?.let { raw -> parseMoneyInput(raw)?.let { MoneyInput.toRaw(it, 2, CurrencyPreference.locale) } }
                 ?: ""
         )
     }
@@ -6226,6 +6229,12 @@ private fun TransactionEditorSheet(
         )
     }
     var showCurrencyMenu by remember { mutableStateOf(false) }
+    // Para birimi değişince (ör. TRY → JPY) tutar o birimin hane sayısına uyarlanır: "500,00" → "500".
+    LaunchedEffect(selectedCurrency) {
+        if (amountText.isNotBlank()) {
+            amountText = MoneyInput.finalize(amountText, selectedCurrency.fractionDigits, CurrencyPreference.locale)
+        }
+    }
 
     var note by remember { mutableStateOf(existingItem?.note ?: "") }
     var category by remember {
@@ -6250,7 +6259,7 @@ private fun TransactionEditorSheet(
     LaunchedEffect(scannedPhotoPath, scannedTotalText, initialTitle, presetCategory, presetSubCategoryId) {
         val parsedScannedTotal = scannedTotalText?.let(::parseMoneyInput)
         if (parsedScannedTotal != null && parsedScannedTotal > 0.0) {
-            amountText = formatAmount(parsedScannedTotal, stripZeros = false, groupDigits = false)
+            amountText = MoneyInput.toRaw(parsedScannedTotal, selectedCurrency.fractionDigits, CurrencyPreference.locale)
             isAiScanned = true
         }
         if (scannedPhotoPath != null || !scannedTotalText.isNullOrBlank()) {
@@ -6378,7 +6387,7 @@ private fun TransactionEditorSheet(
     fun formatCurrentAmount() {
         val parsed = parseMoneyInput(amountText)
         if (parsed != null && parsed > 0.0) {
-            amountText = formatAmount(parsed, stripZeros = false, groupDigits = false)
+            amountText = MoneyInput.finalize(amountText, selectedCurrency.fractionDigits, CurrencyPreference.locale)
         }
     }
 
@@ -6557,8 +6566,14 @@ private fun TransactionEditorSheet(
             OutlinedTextField(
                 value = amountText,
                 onValueChange = { input ->
-                    if (input.length <= 16) amountText = input
+                    amountText = MoneyInput.sanitize(input, selectedCurrency.fractionDigits, CurrencyPreference.locale)
                 },
+                // Binlikler yazarken eklenir; yazılmamış kuruş haneleri soluk gösterilir ("500.000,00").
+                visualTransformation = MoneyVisualTransformation(
+                    CurrencyPreference.locale,
+                    selectedCurrency.fractionDigits,
+                    GoFlowsColors.textSecondary.copy(alpha = 0.6f)
+                ),
                 modifier = Modifier
                     .weight(1f)
                     .height(68.dp)
@@ -6570,7 +6585,7 @@ private fun TransactionEditorSheet(
                     },
                 singleLine = true,
                 label = { Text(txt(R.string.tutar)) },
-                placeholder = { Text("0,00", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GoFlowsColors.textSecondary.copy(alpha = 0.5f)) },
+                placeholder = { Text(MoneyInput.format(MoneyInput.toRaw(0.0, selectedCurrency.fractionDigits, CurrencyPreference.locale), CurrencyPreference.locale), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GoFlowsColors.textSecondary.copy(alpha = 0.5f)) },
                 suffix = {
                     // Para birimi seçici: farklı birimde (ör. yurt dışı) harcama girilebilir.
                     Box {
@@ -6662,7 +6677,7 @@ private fun TransactionEditorSheet(
                     onClick = { isRecurring = !isRecurring },
                     onLongClick = {
                         draftRecurringAmount = parseMoneyInput(amountText)
-                            ?.let { formatAmountForInput(it) }
+                            ?.let { MoneyInput.toRaw(it, selectedCurrency.fractionDigits, CurrencyPreference.locale) }
                             .orEmpty()
                         draftRecurringFrequency = recurringFrequency
                         draftRecurringDayOfWeek = recurringDayOfWeek
@@ -7424,15 +7439,9 @@ private fun TransactionEditorSheet(
                         OutlinedTextField(
                             value = draftRecurringAmount,
                             onValueChange = { input ->
-                                val normalized = input.replace(".", ",")
-                                val decimalIndex = normalized.indexOf(',')
-                                draftRecurringAmount = if (decimalIndex >= 0) {
-                                    normalized.substring(0, decimalIndex + 1) +
-                                            normalized.substring(decimalIndex + 1).filter(Char::isDigit).take(2)
-                                } else {
-                                    normalized.filter(Char::isDigit)
-                                }
+                                draftRecurringAmount = MoneyInput.sanitize(input, selectedCurrency.fractionDigits, CurrencyPreference.locale)
                             },
+                            visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, selectedCurrency.fractionDigits, GoFlowsColors.textSecondary.copy(alpha = 0.6f)),
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                             label = { Text(txt(R.string.tutar)) },
@@ -7668,7 +7677,7 @@ private fun TransactionEditorSheet(
                     TextButton(
                         enabled = parseMoneyInput(draftRecurringAmount) != null,
                         onClick = {
-                            amountText = formatAmountForInput(parseMoneyInput(draftRecurringAmount) ?: 0.0)
+                            amountText = MoneyInput.toRaw(parseMoneyInput(draftRecurringAmount) ?: 0.0, selectedCurrency.fractionDigits, CurrencyPreference.locale)
                             recurringFrequency = draftRecurringFrequency
                             recurringDayOfWeek = draftRecurringDayOfWeek
                             recurringDayOfMonth = draftRecurringDayOfMonth

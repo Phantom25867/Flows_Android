@@ -1082,9 +1082,11 @@ private fun TradeEditorDialog(
                 OutlinedTextField(
                     value = priceText,
                     onValueChange = {
-                        priceText = it.take(20)
+                        priceText = MoneyInput.sanitize(it, 8, CurrencyPreference.locale)
                         priceEdited = true
                     },
+                    // Binlikler otomatik; kripto gibi küçük fiyatlar için 8 ondalığa kadar izin verilir.
+                    visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, 0),
                     singleLine = true,
                     label = { Text(txt(R.string.inv_unit_price)) },
                     suffix = { Text(currency, color = GoFlowsColors.textSecondary) },
