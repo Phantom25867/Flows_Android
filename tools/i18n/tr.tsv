@@ -182,6 +182,7 @@ onceki_aya_gore	önceki aya göre
 n_6_aylik_gelir_gider	6 Aylık Gelir / Gider Akışı
 net	Net: %1$s
 kategori_dagilimi	Kategori Dağılımı
+rep_show_category_transactions	Bu kategorinin işlemlerini gör
 secili_donemde_gider_kaydi	Seçili dönemde gider kaydı bulunmuyor.
 secili_donemde_gelir_kaydi	Seçili dönemde gelir kaydı bulunmuyor.
 toplam_gider	Toplam Gider
@@ -546,6 +547,7 @@ inv_price_loading	Güncel fiyat alınıyor…
 inv_price_unavailable	Güncel fiyat alınamadı; fiyatı kendin girebilirsin.
 inv_available	Eldeki miktar: %1$s
 inv_sell_too_much	Eldeki miktardan fazlası satılamaz
+inv_edit_below_sold	Daha sonra satılan miktar nedeniyle en az %1$s olmalı
 inv_link_account	Hesap bakiyesine yansıt
 inv_link_account_hint	Alımda tutar hesaptan düşer, satışta hesaba eklenir.
 inv_cash_out	Hesaptan çıkacak: %1$s

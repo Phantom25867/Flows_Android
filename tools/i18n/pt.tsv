@@ -186,6 +186,7 @@ onceki_aya_gore	em relação ao mês anterior
 n_6_aylik_gelir_gider	Fluxo de receitas / despesas em 6 meses
 net	Líquido: %1$s
 kategori_dagilimi	Distribuição por categoria
+rep_show_category_transactions	Ver as transações desta categoria
 secili_donemde_gider_kaydi	Nenhuma despesa no período selecionado.
 secili_donemde_gelir_kaydi	Nenhuma receita no período selecionado.
 toplam_gider	Despesa total
@@ -560,6 +561,7 @@ inv_price_loading	Obtendo a cotação atual…
 inv_price_unavailable	Não foi possível obter a cotação atual; você pode digitar o preço.
 inv_available	Em carteira: %1$s
 inv_sell_too_much	Você não pode vender mais do que possui
+inv_edit_below_sold	Deve ser pelo menos %1$s por causa das vendas posteriores
 inv_link_account	Refletir no saldo da conta
 inv_link_account_hint	A compra é debitada da conta e a venda é creditada nela.
 inv_cash_out	Sai da conta: %1$s

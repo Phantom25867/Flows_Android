@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CurrencyBitcoin
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -415,7 +416,8 @@ internal fun decodeInvestments(raw: String): Pair<List<AssetEntity>, List<AssetT
 private sealed interface InvestmentDialog {
     data object Add : InvestmentDialog
     data class Detail(val assetId: String) : InvestmentDialog
-    data class Trade(val asset: AssetEntity, val side: TradeSide) : InvestmentDialog
+    // existing doluysa var olan alım/satım düzenlenir; kapanınca varlık ayrıntısına dönülür.
+    data class Trade(val asset: AssetEntity, val side: TradeSide, val existing: AssetTradeEntity? = null) : InvestmentDialog
 }
 
 @Composable
@@ -578,6 +580,10 @@ internal fun InvestmentsScreen(
                     accounts = accounts,
                     onBuy = { dialog = InvestmentDialog.Trade(holding.asset, TradeSide.BUY) },
                     onSell = { dialog = InvestmentDialog.Trade(holding.asset, TradeSide.SELL) },
+                    onEditTrade = { trade ->
+                        val side = runCatching { TradeSide.valueOf(trade.side) }.getOrDefault(TradeSide.BUY)
+                        dialog = InvestmentDialog.Trade(holding.asset, side, trade)
+                    },
                     onDeleteTrade = onDeleteTrade,
                     onDeleteAsset = {
                         onDeleteAsset(holding.asset)
@@ -589,17 +595,28 @@ internal fun InvestmentsScreen(
         }
         is InvestmentDialog.Trade -> {
             val held = holdings.firstOrNull { it.asset.id == current.asset.id }?.position?.quantity ?: 0.0
+            val existing = current.existing
+            // Düzenlemeden çıkınca kullanıcı geldiği varlık ayrıntısına döner.
+            val afterClose: () -> Unit = {
+                dialog = if (existing != null) InvestmentDialog.Detail(current.asset.id) else null
+            }
             TradeEditorDialog(
                 asset = current.asset,
                 side = current.side,
-                available = held,
-                accounts = accounts.filterNot { it.isArchived },
+                // Satış düzenlenirken kaydın kendi miktarı da satılabilir sayılır.
+                available = if (existing != null && current.side == TradeSide.SELL) held + existing.quantity else held,
+                // Alım düzenlenirken sonraki satışlar nedeniyle eldeki miktar eksiye düşmemelidir.
+                minQuantity = if (existing != null && current.side == TradeSide.BUY) {
+                    (existing.quantity - held).coerceAtLeast(0.0)
+                } else 0.0,
+                existing = existing,
+                accounts = accounts.filter { !it.isArchived || it.id == existing?.accountId },
                 rates = rates,
                 onSave = { asset, trade ->
                     onSaveTrade(asset, trade)
-                    dialog = null
+                    afterClose()
                 },
-                onDismiss = { dialog = null }
+                onDismiss = afterClose
             )
         }
     }
@@ -952,16 +969,19 @@ private fun TradeEditorDialog(
     accounts: List<AccountUi>,
     rates: ExchangeRates?,
     onSave: (AssetEntity, AssetTradeEntity) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    existing: AssetTradeEntity? = null,
+    minQuantity: Double = 0.0
 ) {
     val context = LocalContext.current
     val mainCode = CurrencyPreference.main.code
     var loading by remember { mutableStateOf(true) }
-    var quantityText by remember { mutableStateOf("") }
-    var priceText by remember { mutableStateOf("") }
-    var priceEdited by remember { mutableStateOf(false) }
-    var linkAccount by remember { mutableStateOf(false) }
-    var accountId by remember { mutableStateOf(accounts.firstOrNull()?.id) }
+    // Var olan kayıt düzenleniyorsa alanlar onun değerleriyle dolar; fiyat önerisi üzerine yazmaz.
+    var quantityText by remember { mutableStateOf(existing?.let { formatDecimalInput(it.quantity) } ?: "") }
+    var priceText by remember { mutableStateOf(existing?.let { formatDecimalInput(it.unitPrice) } ?: "") }
+    var priceEdited by remember { mutableStateOf(existing != null) }
+    var linkAccount by remember { mutableStateOf(existing?.accountId != null) }
+    var accountId by remember { mutableStateOf(existing?.accountId ?: accounts.firstOrNull()?.id) }
 
     LaunchedEffect(asset.id) {
         loading = true
@@ -981,11 +1001,12 @@ private fun TradeEditorDialog(
     val price = parseDecimalInput(priceText)
     val total = if (quantity != null && price != null) quantity * price else null
     val tooMuch = side == TradeSide.SELL && quantity != null && quantity > available + Position.EPSILON
+    val tooLittle = quantity != null && quantity < minQuantity - Position.EPSILON
     val account = accounts.firstOrNull { it.id == accountId }
     val cash = if (linkAccount && total != null && account != null && currency.isNotBlank()) {
         converter(rates)(total, currency, account.currency.code)?.let { normalizeMoney(it) }
     } else null
-    val canSave = quantity != null && price != null && currency.isNotBlank() && !tooMuch &&
+    val canSave = quantity != null && price != null && currency.isNotBlank() && !tooMuch && !tooLittle &&
         (!linkAccount || cash != null)
 
     KeyboardAwareDialog(
@@ -1038,10 +1059,16 @@ private fun TradeEditorDialog(
                             }
                         )
                     },
-                    isError = tooMuch,
-                    supportingText = if (tooMuch) {
-                        { Text(txt(R.string.inv_sell_too_much)) }
-                    } else null,
+                    isError = tooMuch || tooLittle,
+                    supportingText = when {
+                        tooMuch -> {
+                            { Text(txt(R.string.inv_sell_too_much)) }
+                        }
+                        tooLittle -> {
+                            { Text(txt(R.string.inv_edit_below_sold, quantityWithUnit(minQuantity, unitOf(asset)))) }
+                        }
+                        else -> null
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     colors = dialogFieldColors(),
                     modifier = Modifier.fillMaxWidth()
@@ -1115,16 +1142,17 @@ private fun TradeEditorDialog(
                     val p = price ?: return@TextButton
                     onSave(
                         asset.copy(currencyCode = currency),
+                        // Düzenlemede kimlik ve tarih korunur; aynı kimlikle yazmak kaydı günceller.
                         AssetTradeEntity(
-                            id = "trd_" + UUID.randomUUID().toString().replace("-", ""),
+                            id = existing?.id ?: ("trd_" + UUID.randomUUID().toString().replace("-", "")),
                             assetId = asset.id,
                             side = side.name,
                             quantity = if (side == TradeSide.SELL) minOf(q, available) else q,
                             unitPrice = p,
-                            timestamp = System.currentTimeMillis(),
+                            timestamp = existing?.timestamp ?: System.currentTimeMillis(),
                             accountId = if (linkAccount) accountId else null,
                             cashAmount = if (linkAccount) cash else null,
-                            note = ""
+                            note = existing?.note ?: ""
                         )
                     )
                 }
@@ -1154,6 +1182,7 @@ private fun AssetDetailDialog(
     accounts: List<AccountUi>,
     onBuy: () -> Unit,
     onSell: () -> Unit,
+    onEditTrade: (AssetTradeEntity) -> Unit,
     onDeleteTrade: (AssetTradeEntity) -> Unit,
     onDeleteAsset: () -> Unit,
     onDismiss: () -> Unit
@@ -1226,6 +1255,8 @@ private fun AssetDetailDialog(
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(GoFlowsColors.surface)
+                                // Satıra dokununca kayıt düzenleyicide açılır.
+                                .clickable { onEditTrade(trade) }
                                 .padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -1250,6 +1281,9 @@ private fun AssetDetailDialog(
                                         fontSize = 11.sp
                                     )
                                 }
+                            }
+                            IconButton(onClick = { onEditTrade(trade) }) {
+                                Icon(Icons.Default.Edit, contentDescription = txt(R.string.duzenle), tint = GoFlowsColors.textSecondary, modifier = Modifier.size(18.dp))
                             }
                             // Silme geri alınamadığı için varlık silmede olduğu gibi önce onay istenir.
                             IconButton(onClick = { tradePendingDelete = trade }) {

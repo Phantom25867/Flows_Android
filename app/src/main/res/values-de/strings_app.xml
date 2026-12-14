@@ -177,6 +177,7 @@
     <string name="n_6_aylik_gelir_gider">Einnahmen / Ausgaben der letzten 6 Monate</string>
     <string name="net">Netto: %1$s</string>
     <string name="kategori_dagilimi">Verteilung nach Kategorie</string>
+    <string name="rep_show_category_transactions">Buchungen dieser Kategorie ansehen</string>
     <string name="secili_donemde_gider_kaydi">Keine Ausgaben im gewählten Zeitraum.</string>
     <string name="secili_donemde_gelir_kaydi">Keine Einnahmen im gewählten Zeitraum.</string>
     <string name="toplam_gider">Ausgaben gesamt</string>
@@ -521,6 +522,7 @@
     <string name="inv_price_unavailable">Aktueller Kurs nicht verfügbar; du kannst den Preis selbst eingeben.</string>
     <string name="inv_available">Bestand: %1$s</string>
     <string name="inv_sell_too_much">Du kannst nicht mehr verkaufen, als du besitzt</string>
+    <string name="inv_edit_below_sold">Wegen späterer Verkäufe mindestens %1$s</string>
     <string name="inv_link_account">Kontostand anpassen</string>
     <string name="inv_link_account_hint">Ein Kauf wird vom Konto abgezogen, ein Verkauf gutgeschrieben.</string>
     <string name="inv_cash_out">Vom Konto: %1$s</string>

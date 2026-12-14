@@ -732,6 +732,9 @@ private enum class QuickFilter(@StringRes private val labelRes: Int) {
 // Ana sayfa kartlarından Bütçe ekranına gelindiğinde kaydırılacak bölüm.
 enum class BudgetFocus { LIMITS, RECURRING, SAVINGS }
 
+// Raporlar'dan İşlemler'e geçerken açılacak dönem ve kategori.
+data class TransactionsFocus(val year: Int, val month: Int, val category: TransactionCategory)
+
 private enum class ReportScope(@StringRes private val labelRes: Int) {
     MONTHLY(R.string.aylik_gorunum),
     SIX_MONTHS(R.string.son_6_ay_trend);
@@ -1362,7 +1365,6 @@ fun GoFlowsMainScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showCardManagerSheet by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    var showBudgetChartDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
     // İşlemler, limitler, birikim ve profil her hesap için ayrı tutulur.
@@ -1385,6 +1387,7 @@ fun GoFlowsMainScreen(
     // Ana sayfadaki bir karttan gelindiğinde hedef ekran ilgili bölüme kaydırılır.
     var budgetFocus by rememberSaveable { mutableStateOf<BudgetFocus?>(null) }
     var focusReportPayments by rememberSaveable { mutableStateOf(false) }
+    var transactionsFocus by remember { mutableStateOf<TransactionsFocus?>(null) }
     // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
     val settingsPrefs = remember(context) { SettingsPreferences(context) }
@@ -1916,7 +1919,7 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
-    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts && !showInvestments) {
+    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showAiInputHub && !showAccounts && !showInvestments) {
         // Diğer sekmelerde geri tuşu önce Genel Bakış'a döner; uygulama yalnızca oradan arka plana alınır.
         if (selectedTab != 0) selectedTab = 0 else activity?.moveTaskToBack(true)
     }
@@ -1936,12 +1939,6 @@ fun GoFlowsMainScreen(
     val accountsById = remember(accounts) { accounts.associateBy { it.id } }
     CompositionLocalProvider(LocalAccounts provides accountsById) {
     Box(modifier = Modifier.fillMaxSize()) {
-        if (showBudgetChartDialog) {
-            BudgetMonthlyChartDialog(
-                transactions = displayTransactions,
-                onDismiss = { showBudgetChartDialog = false }
-            )
-        }
         Scaffold(
             containerColor = GoFlowsColors.background,
             snackbarHost = {
@@ -2020,7 +2017,7 @@ fun GoFlowsMainScreen(
                         onHideCard = hideCard,
                         onReorderVisibleCards = setVisibleCardsOrder,
                         onSeeAllTransactionsClick = { selectedTab = 1 },
-                        onBudgetCardClick = { showBudgetChartDialog = true },
+                        onBudgetCardClick = { selectedTab = 2 },
                         accountsTotal = accountsTotal,
                         accountsTotalApproximate = accountsTotalApproximate,
                         accountCount = activeAccounts.size,
@@ -2042,7 +2039,9 @@ fun GoFlowsMainScreen(
                         onEditTransaction = { item -> openTransactionForEdit(item) },
                         onDeleteTransaction = { item -> deleteTransactionWithUndo(item) },
                         onDeleteMultiple = { ids -> deleteMultipleWithUndo(ids) },
-                        onRepeatTransaction = { item -> repeatTransactionNow(item) }
+                        onRepeatTransaction = { item -> repeatTransactionNow(item) },
+                        focus = transactionsFocus,
+                        onFocusHandled = { transactionsFocus = null }
                     )
                     2 -> ButceContent(
                         transactions = displayTransactions,
@@ -2112,7 +2111,11 @@ fun GoFlowsMainScreen(
                     3 -> RaporlarContent(
                         transactions = displayTransactions,
                         focusPaymentMethods = focusReportPayments,
-                        onFocusHandled = { focusReportPayments = false }
+                        onFocusHandled = { focusReportPayments = false },
+                        onShowCategoryTransactions = { request ->
+                            transactionsFocus = request
+                            selectedTab = 1
+                        }
                     )
                 }
                 }
@@ -3117,7 +3120,8 @@ private fun BottomNavItem(label: String, glyph: NavGlyph, selected: Boolean, onC
 fun RaporlarContent(
     transactions: List<TransactionItem>,
     focusPaymentMethods: Boolean = false,
-    onFocusHandled: () -> Unit = {}
+    onFocusHandled: () -> Unit = {},
+    onShowCategoryTransactions: (TransactionsFocus) -> Unit = {}
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -3209,9 +3213,9 @@ fun RaporlarContent(
 
     fun jumpToCurrentMonth() {
         highlightedCategory = null
-        val today = Calendar.getInstance()
-        selectedYear = today.get(Calendar.YEAR)
-        selectedMonth = today.get(Calendar.MONTH)
+        // Takvim ayı değil, bugünün ait olduğu bütçe dönemi seçilir.
+        selectedYear = currentPeriod.first
+        selectedMonth = currentPeriod.second
     }
 
     val reportListState = rememberLazyListState()
@@ -3321,6 +3325,9 @@ fun RaporlarContent(
                 highlightedCategory = highlightedCategory,
                 onHighlightCategory = { cat ->
                     highlightedCategory = if (highlightedCategory == cat) null else cat
+                },
+                onShowCategoryTransactions = { cat ->
+                    onShowCategoryTransactions(TransactionsFocus(selectedYear, selectedMonth, cat))
                 }
             )
         }
@@ -3506,7 +3513,8 @@ private fun CategoryDonutBreakdownCard(
     onBreakdownTypeChange: (TransactionType) -> Unit,
     entries: List<Pair<TransactionCategory, Double>>,
     highlightedCategory: TransactionCategory?,
-    onHighlightCategory: (TransactionCategory) -> Unit
+    onHighlightCategory: (TransactionCategory) -> Unit,
+    onShowCategoryTransactions: (TransactionCategory) -> Unit
 ) {
     val totalAmount = remember(entries) { entries.sumOf { it.second } }
     val activePair = entries.firstOrNull { it.first == highlightedCategory }
@@ -3693,6 +3701,32 @@ private fun CategoryDonutBreakdownCard(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
+                        }
+                        // Seçili kategorinin altında, o ayın bu kategorideki işlemlerine giden bağlantı.
+                        if (isHighlighted) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onShowCategoryTransactions(cat) }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.End
+                            ) {
+                                Text(
+                                    text = txt(R.string.rep_show_category_transactions),
+                                    color = cat.accentColor,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Icon(
+                                    Icons.Default.ChevronRight,
+                                    contentDescription = null,
+                                    tint = cat.accentColor,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -3981,9 +4015,9 @@ fun ButceContent(
     }
 
     fun jumpToCurrentMonth() {
-        val today = Calendar.getInstance()
-        selectedYear = today.get(Calendar.YEAR)
-        selectedMonth = today.get(Calendar.MONTH)
+        // Takvim ayı değil, bugünün ait olduğu bütçe dönemi seçilir.
+        selectedYear = currentPeriod.first
+        selectedMonth = currentPeriod.second
     }
 
     val budgetListState = rememberLazyListState()
@@ -4972,7 +5006,9 @@ fun IslemlerContent(
     onEditTransaction: (TransactionItem) -> Unit,
     onDeleteTransaction: (TransactionItem) -> Unit,
     onDeleteMultiple: (Set<String>) -> Unit,
-    onRepeatTransaction: (TransactionItem) -> Unit
+    onRepeatTransaction: (TransactionItem) -> Unit,
+    focus: TransactionsFocus? = null,
+    onFocusHandled: () -> Unit = {}
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -4993,6 +5029,18 @@ fun IslemlerContent(
 
     LaunchedEffect(searchQuery, activeFilter, selectedCategory) {
         selectedIds = emptySet()
+    }
+
+    // Raporlar'dan bir kategoriyle gelindiyse o dönem ve kategori, diğer süzgeçler temizlenerek açılır.
+    LaunchedEffect(focus) {
+        if (focus != null) {
+            selectedYear = focus.year
+            selectedMonth = focus.month
+            selectedCategory = focus.category
+            activeFilter = QuickFilter.ALL
+            searchQuery = ""
+            onFocusHandled()
+        }
     }
 
     val monthTransactions = remember(transactions.toList(), selectedYear, selectedMonth) {
@@ -5046,9 +5094,9 @@ fun IslemlerContent(
 
     fun jumpToCurrentMonth() {
         selectedIds = emptySet()
-        val today = Calendar.getInstance()
-        selectedYear = today.get(Calendar.YEAR)
-        selectedMonth = today.get(Calendar.MONTH)
+        // Takvim ayı değil, bugünün ait olduğu bütçe dönemi seçilir.
+        selectedYear = currentPeriod.first
+        selectedMonth = currentPeriod.second
     }
 
     val isCurrentMonth = selectedYear == currentPeriod.first && selectedMonth == currentPeriod.second
@@ -5110,6 +5158,37 @@ fun IslemlerContent(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        // Seçili kategori satırın başında durur ki kaydırmadan görünsün.
+                        if (selectedCategory != null) {
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { selectedCategory = null },
+                                shape = RoundedCornerShape(12.dp),
+                                color = selectedCategory!!.accentColor.copy(alpha = 0.18f),
+                                border = BorderStroke(1.dp, selectedCategory!!.accentColor.copy(alpha = 0.5f))
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = selectedCategory!!.label,
+                                        color = Color.White,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Spacer(Modifier.width(5.dp))
+                                    Icon(
+                                        Icons.Default.Close,
+                                        contentDescription = txt(R.string.kategoriyi_kaldir),
+                                        tint = Color.White,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            }
+                        }
+
                         QuickFilter.entries.forEach { filter ->
                             val selected = activeFilter == filter
                             val chipBg = when {
@@ -5139,36 +5218,6 @@ fun IslemlerContent(
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                 )
-                            }
-                        }
-
-                        if (selectedCategory != null) {
-                            Surface(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { selectedCategory = null },
-                                shape = RoundedCornerShape(12.dp),
-                                color = selectedCategory!!.accentColor.copy(alpha = 0.18f),
-                                border = BorderStroke(1.dp, selectedCategory!!.accentColor.copy(alpha = 0.5f))
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = selectedCategory!!.label,
-                                        color = Color.White,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    Spacer(Modifier.width(5.dp))
-                                    Icon(
-                                        Icons.Default.Close,
-                                        contentDescription = txt(R.string.kategoriyi_kaldir),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                }
                             }
                         }
                     }
@@ -8617,216 +8666,3 @@ private fun AiHubOptionCard(
         }
     }
 }
-
-
-@Composable
-private fun BudgetMonthlyChartDialog(
-    transactions: List<TransactionItem>,
-    onDismiss: () -> Unit
-) {
-    val monthlyPoints = remember(transactions.toList()) {
-        (5 downTo 0).map { monthsAgo ->
-            val cal = Calendar.getInstance().apply {
-                timeInMillis = System.currentTimeMillis()
-                add(Calendar.MONTH, -monthsAgo)
-            }
-            val year = cal.get(Calendar.YEAR)
-            val month = cal.get(Calendar.MONTH)
-            
-            val label = formatShortMonth(month)
-
-            val monthTxs = transactions.filter { tx ->
-                val txCal = Calendar.getInstance().apply { timeInMillis = tx.timestampMillis }
-                txCal.get(Calendar.YEAR) == year && txCal.get(Calendar.MONTH) == month
-            }
-            val inc = monthTxs.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
-            val exp = monthTxs.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
-            Triple(label, inc, exp)
-        }
-    }
-
-    val maxAmount = remember(monthlyPoints) {
-        val maxInc = monthlyPoints.maxOfOrNull { it.second } ?: 1.0
-        val maxExp = monthlyPoints.maxOfOrNull { it.third } ?: 1.0
-        maxOf(maxInc, maxExp, 100.0).toFloat()
-    }
-
-    val totalIncome = monthlyPoints.sumOf { it.second }
-    val totalExpense = monthlyPoints.sumOf { it.third }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card),
-            border = BorderStroke(1.dp, GoFlowsColors.divider)
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = txt(R.string.aylik_butce_grafigi),
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = txt(R.string.son_6_aylik_gelir),
-                            color = GoFlowsColors.textSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(GoFlowsColors.surface)
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = txt(R.string.kapat), tint = Color.White, modifier = Modifier.size(16.dp))
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = GoFlowsColors.surface),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(txt(R.string.toplam_gelir), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
-                            Spacer(Modifier.height(2.dp))
-                            Text(formatCurrency(totalIncome), color = GoFlowsColors.green, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = GoFlowsColors.surface),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(txt(R.string.toplam_gider), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
-                            Spacer(Modifier.height(2.dp))
-                            Text(formatCurrency(totalExpense), color = GoFlowsColors.red, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .background(GoFlowsColors.surface, RoundedCornerShape(16.dp))
-                        .padding(16.dp)
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val width = size.width
-                        val height = size.height
-                        val stepX = if (monthlyPoints.size > 1) width / (monthlyPoints.size - 1) else width
-
-                        val linesCount = 4
-                        for (i in 0..linesCount) {
-                            val y = height * (i.toFloat() / linesCount)
-                            drawLine(
-                                color = GoFlowsColors.divider,
-                                start = Offset(0f, y),
-                                end = Offset(width, y),
-                                strokeWidth = 1.dp.toPx()
-                            )
-                        }
-
-                        val incomePoints = monthlyPoints.mapIndexed { index, point ->
-                            val x = index * stepX
-                            val y = height - (point.second.toFloat() / maxAmount * height * 0.85f) - 10f
-                            Offset(x, y.coerceIn(10f, height - 10f))
-                        }
-
-                        val expensePoints = monthlyPoints.mapIndexed { index, point ->
-                            val x = index * stepX
-                            val y = height - (point.third.toFloat() / maxAmount * height * 0.85f) - 10f
-                            Offset(x, y.coerceIn(10f, height - 10f))
-                        }
-
-                        for (i in 0 until incomePoints.size - 1) {
-                            drawLine(
-                                color = GoFlowsColors.green,
-                                start = incomePoints[i],
-                                end = incomePoints[i + 1],
-                                strokeWidth = 2.5.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        }
-                        incomePoints.forEach { pt ->
-                            drawCircle(color = GoFlowsColors.green, radius = 4.dp.toPx(), center = pt)
-                            drawCircle(color = Color.White, radius = 2.dp.toPx(), center = pt)
-                        }
-
-                        for (i in 0 until expensePoints.size - 1) {
-                            drawLine(
-                                color = GoFlowsColors.red,
-                                start = expensePoints[i],
-                                end = expensePoints[i + 1],
-                                strokeWidth = 2.5.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        }
-                        expensePoints.forEach { pt ->
-                            drawCircle(color = GoFlowsColors.red, radius = 4.dp.toPx(), center = pt)
-                            drawCircle(color = Color.White, radius = 2.dp.toPx(), center = pt)
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    monthlyPoints.forEach { pt ->
-                        Text(
-                            text = pt.first,
-                            color = GoFlowsColors.textSecondary,
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(GoFlowsColors.green))
-                    Spacer(Modifier.width(6.dp))
-                    Text(txt(R.string.gelir), color = Color.White, fontSize = 12.sp)
-                    Spacer(Modifier.width(20.dp))
-                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(GoFlowsColors.red))
-                    Spacer(Modifier.width(6.dp))
-                    Text(txt(R.string.gider), color = Color.White, fontSize = 12.sp)
-                }
-
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(txt(R.string.tamam), color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-}
-

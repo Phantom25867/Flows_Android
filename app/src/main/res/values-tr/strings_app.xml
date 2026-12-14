@@ -177,6 +177,7 @@
     <string name="n_6_aylik_gelir_gider">6 Aylık Gelir / Gider Akışı</string>
     <string name="net">Net: %1$s</string>
     <string name="kategori_dagilimi">Kategori Dağılımı</string>
+    <string name="rep_show_category_transactions">Bu kategorinin işlemlerini gör</string>
     <string name="secili_donemde_gider_kaydi">Seçili dönemde gider kaydı bulunmuyor.</string>
     <string name="secili_donemde_gelir_kaydi">Seçili dönemde gelir kaydı bulunmuyor.</string>
     <string name="toplam_gider">Toplam Gider</string>
@@ -521,6 +522,7 @@
     <string name="inv_price_unavailable">Güncel fiyat alınamadı; fiyatı kendin girebilirsin.</string>
     <string name="inv_available">Eldeki miktar: %1$s</string>
     <string name="inv_sell_too_much">Eldeki miktardan fazlası satılamaz</string>
+    <string name="inv_edit_below_sold">Daha sonra satılan miktar nedeniyle en az %1$s olmalı</string>
     <string name="inv_link_account">Hesap bakiyesine yansıt</string>
     <string name="inv_link_account_hint">Alımda tutar hesaptan düşer, satışta hesaba eklenir.</string>
     <string name="inv_cash_out">Hesaptan çıkacak: %1$s</string>

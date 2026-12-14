@@ -190,6 +190,7 @@ onceki_aya_gore	w porównaniu z poprzednim miesiącem
 n_6_aylik_gelir_gider	Przychody / wydatki z 6 miesięcy
 net	Netto: %1$s
 kategori_dagilimi	Podział na kategorie
+rep_show_category_transactions	Pokaż transakcje z tej kategorii
 secili_donemde_gider_kaydi	Brak wydatków w wybranym okresie.
 secili_donemde_gelir_kaydi	Brak przychodów w wybranym okresie.
 toplam_gider	Wydatki łącznie
@@ -574,6 +575,7 @@ inv_price_loading	Pobieranie aktualnej ceny…
 inv_price_unavailable	Nie udało się pobrać aktualnej ceny; możesz wpisać ją samodzielnie.
 inv_available	Posiadane: %1$s
 inv_sell_too_much	Nie możesz sprzedać więcej, niż posiadasz
+inv_edit_below_sold	Co najmniej %1$s z powodu późniejszej sprzedaży
 inv_link_account	Uwzględnij w saldzie konta
 inv_link_account_hint	Zakup zostanie pobrany z konta, a sprzedaż na nie wpłynie.
 inv_cash_out	Z konta: %1$s

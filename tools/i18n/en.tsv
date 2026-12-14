@@ -182,6 +182,7 @@ onceki_aya_gore	compared to last month
 n_6_aylik_gelir_gider	6-Month Income / Expense Flow
 net	Net: %1$s
 kategori_dagilimi	Category Breakdown
+rep_show_category_transactions	See transactions in this category
 secili_donemde_gider_kaydi	No expenses in the selected period.
 secili_donemde_gelir_kaydi	No income in the selected period.
 toplam_gider	Total Expenses
@@ -546,6 +547,7 @@ inv_price_loading	Getting the current price…
 inv_price_unavailable	Couldn't get the current price; you can enter it yourself.
 inv_available	Holding: %1$s
 inv_sell_too_much	You can't sell more than you hold
+inv_edit_below_sold	Must be at least %1$s because of later sales
 inv_link_account	Update account balance
 inv_link_account_hint	A purchase is deducted from the account; a sale is added to it.
 inv_cash_out	Paid from account: %1$s

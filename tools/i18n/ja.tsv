@@ -178,6 +178,7 @@ onceki_aya_gore	先月と比べて
 n_6_aylik_gelir_gider	6か月の収入 / 支出の推移
 net	純額: %1$s
 kategori_dagilimi	カテゴリ別内訳
+rep_show_category_transactions	このカテゴリの取引を見る
 secili_donemde_gider_kaydi	選択した期間に支出はありません。
 secili_donemde_gelir_kaydi	選択した期間に収入はありません。
 toplam_gider	支出合計
@@ -532,6 +533,7 @@ inv_price_loading	現在値を取得しています…
 inv_price_unavailable	現在値を取得できませんでした。価格を手入力できます。
 inv_available	保有数量: %1$s
 inv_sell_too_much	保有数量を超えて売却できません
+inv_edit_below_sold	後の売却があるため、%1$s以上にしてください
 inv_link_account	口座残高に反映
 inv_link_account_hint	購入時は口座から差し引かれ、売却時は口座に入金されます。
 inv_cash_out	口座から: %1$s

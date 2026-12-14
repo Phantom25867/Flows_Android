@@ -177,6 +177,7 @@
     <string name="n_6_aylik_gelir_gider">6か月の収入 / 支出の推移</string>
     <string name="net">純額: %1$s</string>
     <string name="kategori_dagilimi">カテゴリ別内訳</string>
+    <string name="rep_show_category_transactions">このカテゴリの取引を見る</string>
     <string name="secili_donemde_gider_kaydi">選択した期間に支出はありません。</string>
     <string name="secili_donemde_gelir_kaydi">選択した期間に収入はありません。</string>
     <string name="toplam_gider">支出合計</string>
@@ -521,6 +522,7 @@
     <string name="inv_price_unavailable">現在値を取得できませんでした。価格を手入力できます。</string>
     <string name="inv_available">保有数量: %1$s</string>
     <string name="inv_sell_too_much">保有数量を超えて売却できません</string>
+    <string name="inv_edit_below_sold">後の売却があるため、%1$s以上にしてください</string>
     <string name="inv_link_account">口座残高に反映</string>
     <string name="inv_link_account_hint">購入時は口座から差し引かれ、売却時は口座に入金されます。</string>
     <string name="inv_cash_out">口座から: %1$s</string>

@@ -182,6 +182,7 @@ onceki_aya_gore	im Vergleich zum Vormonat
 n_6_aylik_gelir_gider	Einnahmen / Ausgaben der letzten 6 Monate
 net	Netto: %1$s
 kategori_dagilimi	Verteilung nach Kategorie
+rep_show_category_transactions	Buchungen dieser Kategorie ansehen
 secili_donemde_gider_kaydi	Keine Ausgaben im gewählten Zeitraum.
 secili_donemde_gelir_kaydi	Keine Einnahmen im gewählten Zeitraum.
 toplam_gider	Ausgaben gesamt
@@ -546,6 +547,7 @@ inv_price_loading	Aktueller Kurs wird abgerufen…
 inv_price_unavailable	Aktueller Kurs nicht verfügbar; du kannst den Preis selbst eingeben.
 inv_available	Bestand: %1$s
 inv_sell_too_much	Du kannst nicht mehr verkaufen, als du besitzt
+inv_edit_below_sold	Wegen späterer Verkäufe mindestens %1$s
 inv_link_account	Kontostand anpassen
 inv_link_account_hint	Ein Kauf wird vom Konto abgezogen, ein Verkauf gutgeschrieben.
 inv_cash_out	Vom Konto: %1$s

@@ -177,6 +177,7 @@
     <string name="n_6_aylik_gelir_gider">Przychody / wydatki z 6 miesięcy</string>
     <string name="net">Netto: %1$s</string>
     <string name="kategori_dagilimi">Podział na kategorie</string>
+    <string name="rep_show_category_transactions">Pokaż transakcje z tej kategorii</string>
     <string name="secili_donemde_gider_kaydi">Brak wydatków w wybranym okresie.</string>
     <string name="secili_donemde_gelir_kaydi">Brak przychodów w wybranym okresie.</string>
     <string name="toplam_gider">Wydatki łącznie</string>
@@ -521,6 +522,7 @@
     <string name="inv_price_unavailable">Nie udało się pobrać aktualnej ceny; możesz wpisać ją samodzielnie.</string>
     <string name="inv_available">Posiadane: %1$s</string>
     <string name="inv_sell_too_much">Nie możesz sprzedać więcej, niż posiadasz</string>
+    <string name="inv_edit_below_sold">Co najmniej %1$s z powodu późniejszej sprzedaży</string>
     <string name="inv_link_account">Uwzględnij w saldzie konta</string>
     <string name="inv_link_account_hint">Zakup zostanie pobrany z konta, a sprzedaż na nie wpłynie.</string>
     <string name="inv_cash_out">Z konta: %1$s</string>

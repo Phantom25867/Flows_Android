@@ -177,6 +177,7 @@
     <string name="n_6_aylik_gelir_gider">Flux revenus / dépenses sur 6 mois</string>
     <string name="net">Net : %1$s</string>
     <string name="kategori_dagilimi">Répartition par catégorie</string>
+    <string name="rep_show_category_transactions">Voir les opérations de cette catégorie</string>
     <string name="secili_donemde_gider_kaydi">Aucune dépense sur la période sélectionnée.</string>
     <string name="secili_donemde_gelir_kaydi">Aucun revenu sur la période sélectionnée.</string>
     <string name="toplam_gider">Total des dépenses</string>
@@ -521,6 +522,7 @@
     <string name="inv_price_unavailable">Cours actuel indisponible ; tu peux saisir le prix toi-même.</string>
     <string name="inv_available">Détenu : %1$s</string>
     <string name="inv_sell_too_much">Tu ne peux pas vendre plus que ce que tu détiens</string>
+    <string name="inv_edit_below_sold">Au moins %1$s en raison des ventes ultérieures</string>
     <string name="inv_link_account">Répercuter sur le solde du compte</string>
     <string name="inv_link_account_hint">Un achat est débité du compte, une vente y est créditée.</string>
     <string name="inv_cash_out">Débité du compte : %1$s</string>

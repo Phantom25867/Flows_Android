@@ -177,6 +177,7 @@
     <string name="n_6_aylik_gelir_gider">Fluxo de receitas / despesas em 6 meses</string>
     <string name="net">Líquido: %1$s</string>
     <string name="kategori_dagilimi">Distribuição por categoria</string>
+    <string name="rep_show_category_transactions">Ver as transações desta categoria</string>
     <string name="secili_donemde_gider_kaydi">Nenhuma despesa no período selecionado.</string>
     <string name="secili_donemde_gelir_kaydi">Nenhuma receita no período selecionado.</string>
     <string name="toplam_gider">Despesa total</string>
@@ -521,6 +522,7 @@
     <string name="inv_price_unavailable">Não foi possível obter a cotação atual; você pode digitar o preço.</string>
     <string name="inv_available">Em carteira: %1$s</string>
     <string name="inv_sell_too_much">Você não pode vender mais do que possui</string>
+    <string name="inv_edit_below_sold">Deve ser pelo menos %1$s por causa das vendas posteriores</string>
     <string name="inv_link_account">Refletir no saldo da conta</string>
     <string name="inv_link_account_hint">A compra é debitada da conta e a venda é creditada nela.</string>
     <string name="inv_cash_out">Sai da conta: %1$s</string>

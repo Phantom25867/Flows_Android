@@ -178,6 +178,7 @@ onceki_aya_gore	지난달 대비
 n_6_aylik_gelir_gider	6개월 수입 / 지출 흐름
 net	순액: %1$s
 kategori_dagilimi	카테고리별 분포
+rep_show_category_transactions	이 카테고리의 거래 보기
 secili_donemde_gider_kaydi	선택한 기간에 지출이 없습니다.
 secili_donemde_gelir_kaydi	선택한 기간에 수입이 없습니다.
 toplam_gider	총지출
@@ -532,6 +533,7 @@ inv_price_loading	현재가를 가져오는 중…
 inv_price_unavailable	현재가를 가져오지 못했습니다. 가격을 직접 입력할 수 있습니다.
 inv_available	보유 수량: %1$s
 inv_sell_too_much	보유 수량보다 많이 매도할 수 없습니다
+inv_edit_below_sold	이후 매도 때문에 %1$s 이상이어야 합니다
 inv_link_account	계좌 잔액에 반영
 inv_link_account_hint	매수 시 계좌에서 차감되고 매도 시 계좌로 입금됩니다.
 inv_cash_out	계좌에서 출금: %1$s

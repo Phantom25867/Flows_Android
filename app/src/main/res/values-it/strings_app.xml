@@ -177,6 +177,7 @@
     <string name="n_6_aylik_gelir_gider">Flusso entrate / uscite a 6 mesi</string>
     <string name="net">Netto: %1$s</string>
     <string name="kategori_dagilimi">Ripartizione per categoria</string>
+    <string name="rep_show_category_transactions">Vedi le transazioni di questa categoria</string>
     <string name="secili_donemde_gider_kaydi">Nessuna uscita nel periodo selezionato.</string>
     <string name="secili_donemde_gelir_kaydi">Nessuna entrata nel periodo selezionato.</string>
     <string name="toplam_gider">Uscite totali</string>
@@ -521,6 +522,7 @@
     <string name="inv_price_unavailable">Prezzo attuale non disponibile; puoi inserirlo tu.</string>
     <string name="inv_available">In portafoglio: %1$s</string>
     <string name="inv_sell_too_much">Non puoi vendere più di quanto possiedi</string>
+    <string name="inv_edit_below_sold">Deve essere almeno %1$s per le vendite successive</string>
     <string name="inv_link_account">Aggiorna il saldo del conto</string>
     <string name="inv_link_account_hint">L’acquisto viene addebitato sul conto, la vendita accreditata.</string>
     <string name="inv_cash_out">Addebitato sul conto: %1$s</string>

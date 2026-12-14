@@ -186,6 +186,7 @@ onceki_aya_gore	rispetto al mese scorso
 n_6_aylik_gelir_gider	Flusso entrate / uscite a 6 mesi
 net	Netto: %1$s
 kategori_dagilimi	Ripartizione per categoria
+rep_show_category_transactions	Vedi le transazioni di questa categoria
 secili_donemde_gider_kaydi	Nessuna uscita nel periodo selezionato.
 secili_donemde_gelir_kaydi	Nessuna entrata nel periodo selezionato.
 toplam_gider	Uscite totali
@@ -560,6 +561,7 @@ inv_price_loading	Recupero del prezzo attuale…
 inv_price_unavailable	Prezzo attuale non disponibile; puoi inserirlo tu.
 inv_available	In portafoglio: %1$s
 inv_sell_too_much	Non puoi vendere più di quanto possiedi
+inv_edit_below_sold	Deve essere almeno %1$s per le vendite successive
 inv_link_account	Aggiorna il saldo del conto
 inv_link_account_hint	L’acquisto viene addebitato sul conto, la vendita accreditata.
 inv_cash_out	Addebitato sul conto: %1$s
