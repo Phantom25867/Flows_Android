@@ -603,7 +603,7 @@
     <string name="uygulama_kilidi_aciklama">Demande l’empreinte, le visage ou le verrouillage à l’ouverture</string>
     <string name="uygulama_kilidi_kullanilamaz">Configurez d’abord un verrouillage d’écran (code, schéma ou empreinte)</string>
     <string name="kimligini_dogrula">Confirmez votre identité</string>
-    <string name="kilit_baslik">GoFlows est verrouillé</string>
+    <string name="kilit_baslik">Flows est verrouillé</string>
     <string name="kilit_aciklama">Confirmez votre identité pour continuer</string>
     <string name="kilidi_ac">Déverrouiller</string>
     <string name="hakkinda">À propos</string>
@@ -622,8 +622,8 @@
     <string name="oturum_ve_veriler">Session et données</string>
     <string name="yedegi_eposta_ile_gonder">M’envoyer par e-mail</string>
     <string name="yedek_eposta_aciklama">Envoie le fichier de sauvegarde en pièce jointe</string>
-    <string name="yedek_eposta_konu">Sauvegarde GoFlows</string>
-    <string name="yedek_eposta_metin">Votre sauvegarde GoFlows est jointe. Pour la restaurer, ouvrez Paramètres &gt; Compte &gt; Restaurer une sauvegarde dans l’app.</string>
+    <string name="yedek_eposta_konu">Sauvegarde Flows</string>
+    <string name="yedek_eposta_metin">Votre sauvegarde Flows est jointe. Pour la restaurer, ouvrez Paramètres &gt; Compte &gt; Restaurer une sauvegarde dans l’app.</string>
     <string name="eposta_uygulamasi_yok">Aucune app de messagerie trouvée sur cet appareil</string>
     <string name="drive_baglan">Connecter Google Drive</string>
     <string name="drive_baglan_aciklama">Conservez vos sauvegardes dans votre Drive</string>

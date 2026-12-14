@@ -1,6 +1,7 @@
 package com.gokhan.goflows.data.backup
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,8 +12,8 @@ class DriveApiTest {
     fun `backup list is parsed and sorted newest first`() {
         val body = """
             {"files":[
-              {"id":"a","name":"GoFlows-2026-12-01_10-00.json","modifiedTime":"2026-12-01T10:00:00.000Z","size":"1200"},
-              {"id":"b","name":"GoFlows-2026-12-14_09-30.json","modifiedTime":"2026-12-14T09:30:00.000Z","size":"1500"},
+              {"id":"a","name":"Flows-2026-12-01_10-00.json","modifiedTime":"2026-12-01T10:00:00.000Z","size":"1200"},
+              {"id":"b","name":"Flows-2026-12-14_09-30.json","modifiedTime":"2026-12-14T09:30:00.000Z","size":"1500"},
               {"name":"no id is skipped"}
             ]}
         """.trimIndent()
@@ -47,8 +48,8 @@ class DriveApiTest {
             DriveApi.fileMetadata("a \"b\".json", "p1", "application/json")
         )
         assertEquals(
-            """{"name":"GoFlows","mimeType":"application/vnd.google-apps.folder"}""",
-            DriveApi.fileMetadata("GoFlows", null, "application/vnd.google-apps.folder")
+            """{"name":"Flows","mimeType":"application/vnd.google-apps.folder"}""",
+            DriveApi.fileMetadata("Flows", null, "application/vnd.google-apps.folder")
         )
     }
 
@@ -68,10 +69,28 @@ class DriveApiTest {
 
     @Test
     fun `only automatic backups beyond the newest seven are pruned`() {
-        val autos = (1..10).map { DriveBackupFile("a$it", "GoFlows-auto-2026-12-${10 + it}_03-00.json", it * 1000L, 10) }
-        val manual = DriveBackupFile("m1", "GoFlows-2026-12-01_10-00.json", 1L, 10)
+        val autos = (1..10).map { DriveBackupFile("a$it", "Flows-auto-2026-12-${10 + it}_03-00.json", it * 1000L, 10) }
+        val manual = DriveBackupFile("m1", "Flows-2026-12-01_10-00.json", 1L, 10)
         val pruned = DriveApi.autoBackupsToPrune((autos + manual).shuffled(), keep = 7)
         assertEquals(listOf("a3", "a2", "a1"), pruned.map { it.id })
         assertTrue(DriveApi.autoBackupsToPrune(autos.take(7) + manual, keep = 7).isEmpty())
+    }
+
+    @Test
+    fun `old GoFlows automatic backups are still pruned but manual ones never`() {
+        val legacyAutos = (1..5).map { DriveBackupFile("g$it", "GoFlows-auto-2026-11-${10 + it}_03-00.json", it * 1000L, 10) }
+        val newAutos = (1..5).map { DriveBackupFile("n$it", "Flows-auto-2026-12-${10 + it}_03-00.json", 10_000L + it * 1000L, 10) }
+        val legacyManual = DriveBackupFile("m0", "GoFlows-2026-10-01_10-00.json", 1L, 10)
+        val pruned = DriveApi.autoBackupsToPrune((legacyAutos + newAutos + legacyManual).shuffled(), keep = 7)
+        assertEquals(listOf("g3", "g2", "g1"), pruned.map { it.id })
+        assertTrue(DriveApi.isAutoBackup("GoFlows-auto-2026-11-11_03-00.json"))
+        assertTrue(DriveApi.isAutoBackup("Flows-auto-2026-12-11_03-00.json"))
+        assertFalse(DriveApi.isAutoBackup("GoFlows-2026-10-01_10-00.json"))
+    }
+
+    @Test
+    fun `folder query can look up the legacy folder name`() {
+        assertTrue(DriveApi.folderQuery().startsWith("name = 'Flows'"))
+        assertTrue(DriveApi.folderQuery(DriveApi.LEGACY_FOLDER_NAME).startsWith("name = 'GoFlows'"))
     }
 }

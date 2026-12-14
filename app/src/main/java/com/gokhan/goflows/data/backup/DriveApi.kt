@@ -19,7 +19,7 @@ import java.time.Instant
  * Google Drive REST v3 ile yedekleme. Yalnızca "drive.file" yetkisi kullanılır: uygulama
  * Drive'da sadece kendi oluşturduğu dosyaları görür, kullanıcının diğer dosyalarına erişemez.
  *
- * Yedekler kullanıcının Drive'ında görünür bir "GoFlows" klasörüne JSON olarak yazılır;
+ * Yedekler kullanıcının Drive'ında görünür bir "Flows" klasörüne JSON olarak yazılır;
  * böylece kullanıcı onları Drive'da görebilir, indirebilir ya da silebilir.
  *
  * Bu dosya Android'e bağımlı değildir (HttpURLConnection + kotlinx.serialization); ayrıştırma
@@ -36,9 +36,15 @@ class DriveApiException(val code: Int, message: String) : IOException(message)
 
 object DriveApi {
     const val SCOPE = "https://www.googleapis.com/auth/drive.file"
-    const val FOLDER_NAME = "GoFlows"
+    const val FOLDER_NAME = "Flows"
+    /** Uygulamanın eski adı (GoFlows) döneminde oluşturulan klasör; bulunursa "Flows" olarak yeniden adlandırılır. */
+    const val LEGACY_FOLDER_NAME = "GoFlows"
+    /** Elle alınan yedeklerin dosya adı öneki. */
+    const val MANUAL_PREFIX = "Flows-"
     /** Otomatik yedeklerin dosya adı öneki; yalnızca bunlar budanır, elle alınan yedekler silinmez. */
-    const val AUTO_PREFIX = "GoFlows-auto-"
+    const val AUTO_PREFIX = "Flows-auto-"
+    /** Eski adla ("GoFlows-auto-") alınmış otomatik yedekler de otomatik sayılır. */
+    const val LEGACY_AUTO_PREFIX = "GoFlows-auto-"
     private const val FOLDER_MIME = "application/vnd.google-apps.folder"
     private const val API = "https://www.googleapis.com/drive/v3"
     private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
@@ -53,8 +59,8 @@ object DriveApi {
     /** Drive sorgu dizgisindeki tek tırnak ve ters bölüyü kaçırır. */
     fun escapeQuery(value: String): String = value.replace("\\", "\\\\").replace("'", "\\'")
 
-    fun folderQuery(): String =
-        "name = '${escapeQuery(FOLDER_NAME)}' and mimeType = '$FOLDER_MIME' and trashed = false and 'root' in parents"
+    fun folderQuery(name: String = FOLDER_NAME): String =
+        "name = '${escapeQuery(name)}' and mimeType = '$FOLDER_MIME' and trashed = false and 'root' in parents"
 
     fun backupsQuery(folderId: String): String =
         "'${escapeQuery(folderId)}' in parents and trashed = false and mimeType = 'application/json'"
@@ -81,9 +87,13 @@ object DriveApi {
      * yedekler ve klasöre kullanıcının koyduğu başka dosyalar hiçbir zaman listeye girmez.
      */
     fun autoBackupsToPrune(files: List<DriveBackupFile>, keep: Int): List<DriveBackupFile> =
-        files.filter { it.name.startsWith(AUTO_PREFIX) }
+        files.filter { isAutoBackup(it.name) }
             .sortedByDescending { it.modifiedAtMillis }
             .drop(keep.coerceAtLeast(0))
+
+    /** Dosya otomatik yedek mi (yeni "Flows-auto-" ya da eski "GoFlows-auto-" öneki). */
+    fun isAutoBackup(name: String): Boolean =
+        name.startsWith(AUTO_PREFIX) || name.startsWith(LEGACY_AUTO_PREFIX)
 
     fun parseId(body: String): String? =
         runCatching { json.parseToJsonElement(body).jsonObject.string("id") }.getOrNull()
@@ -132,12 +142,24 @@ object DriveApi {
     fun userEmail(token: String): String? =
         parseUserEmail(request(token, "GET", "$API/about?fields=${enc("user(emailAddress)")}"))
 
-    /** "GoFlows" klasörünü bulur, yoksa oluşturur. */
+    /**
+     * "Flows" klasörünü bulur, yoksa oluşturur. Eski sürümlerin oluşturduğu "GoFlows" klasörü
+     * varsa yeni klasör açılmaz: o klasör "Flows" olarak yeniden adlandırılır, böylece eski
+     * yedekler geri yükleme listesinde görünmeye devam eder.
+     */
     fun ensureFolder(token: String): String {
-        val found = parseFirstId(
-            request(token, "GET", "$API/files?spaces=drive&fields=${enc("files(id)")}&q=${enc(folderQuery())}")
-        )
-        if (found != null) return found
+        findFolder(token, FOLDER_NAME)?.let { return it }
+        findFolder(token, LEGACY_FOLDER_NAME)?.let { legacy ->
+            // Yeniden adlandırma başarısız olsa da eski klasör kullanılmaya devam eder.
+            runCatching {
+                request(
+                    token, "PATCH", "$API/files/${enc(legacy)}?fields=id",
+                    body = "{\"name\":${jsonString(FOLDER_NAME)}}".toByteArray(Charsets.UTF_8),
+                    contentType = "application/json; charset=UTF-8"
+                )
+            }
+            return legacy
+        }
         val created = request(
             token, "POST", "$API/files?fields=id",
             body = fileMetadata(FOLDER_NAME, null, FOLDER_MIME).toByteArray(Charsets.UTF_8),
@@ -146,8 +168,12 @@ object DriveApi {
         return parseId(created) ?: throw DriveApiException(-1, "folder id missing")
     }
 
+    private fun findFolder(token: String, name: String): String? = parseFirstId(
+        request(token, "GET", "$API/files?spaces=drive&fields=${enc("files(id)")}&q=${enc(folderQuery(name))}")
+    )
+
     fun upload(token: String, folderId: String, fileName: String, content: String): DriveBackupFile {
-        val boundary = "goflows-" + System.nanoTime()
+        val boundary = "flows-" + System.nanoTime()
         val body = multipartBody(
             boundary,
             fileMetadata(fileName, folderId, "application/json"),
@@ -189,7 +215,13 @@ object DriveApi {
         contentType: String? = null
     ): String {
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = method
+            // HttpURLConnection PATCH desteklemez; Drive bu başlıkla POST'u PATCH olarak işler.
+            if (method == "PATCH") {
+                requestMethod = "POST"
+                setRequestProperty("X-HTTP-Method-Override", "PATCH")
+            } else {
+                requestMethod = method
+            }
             connectTimeout = TIMEOUT_MS
             readTimeout = TIMEOUT_MS
             setRequestProperty("Authorization", "Bearer $token")

@@ -24,7 +24,7 @@ import kotlin.coroutines.resumeWithException
 /**
  * Google Drive bağlantısının Android tarafı: yetki (AuthorizationClient, drive.file) ve
  * bağlantı durumu. Durum Firebase kullanıcısının kendi tercihlerinde tutulur; aynı cihazdaki
- * başka bir GoFlows hesabı bu Drive bağlantısını görmez.
+ * başka bir Flows hesabı bu Drive bağlantısını görmez.
  *
  * Erişim jetonu saklanmaz: her işlemden önce [authorize] yeniden çağrılır; izin zaten
  * verilmişse Google Play Hizmetleri yeni jetonu kullanıcıya bir şey göstermeden döndürür.
@@ -161,11 +161,11 @@ object DriveBackup {
     }
 
     /**
-     * Dil bağımsız, sıralanabilir dosya adı: GoFlows-2026-12-14_11-20.json; otomatik yedekte
-     * GoFlows-auto-2026-12-14_03-10.json (yalnızca bu önekli dosyalar budanır).
+     * Dil bağımsız, sıralanabilir dosya adı: Flows-2026-12-14_11-20.json; otomatik yedekte
+     * Flows-auto-2026-12-14_03-10.json (yalnızca bu önekli dosyalar budanır).
      */
     fun backupFileName(nowMillis: Long = System.currentTimeMillis(), automatic: Boolean = false): String =
-        (if (automatic) DriveApi.AUTO_PREFIX else "GoFlows-") + SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ROOT).format(Date(nowMillis)) + ".json"
+        (if (automatic) DriveApi.AUTO_PREFIX else DriveApi.MANUAL_PREFIX) + SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.ROOT).format(Date(nowMillis)) + ".json"
 
     private suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { continuation ->
         addOnSuccessListener { continuation.resume(it) }

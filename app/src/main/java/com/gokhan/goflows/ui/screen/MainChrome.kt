@@ -106,7 +106,7 @@ fun GoFlowsTopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppLogoIcon(iconSize = 36.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("GoFlows", color = GoFlowsColors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(txt(R.string.app_name), color = GoFlowsColors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,4 +1,4 @@
-O GoFlows mostra de forma simples para onde vai o seu dinheiro e quanto você pode gastar com tranquilidade.
+O Flows mostra de forma simples para onde vai o seu dinheiro e quanto você pode gastar com tranquilidade.
 
 ★ REGISTRE GASTOS EM SEGUNDOS
 • Escaneie a nota: total, impostos e nome da loja são lidos automaticamente

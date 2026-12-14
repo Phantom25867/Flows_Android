@@ -603,7 +603,7 @@
     <string name="uygulama_kilidi_aciklama">Açılışta parmak izi, yüz veya ekran kilidi ister</string>
     <string name="uygulama_kilidi_kullanilamaz">Önce cihazında bir ekran kilidi (PIN, desen veya parmak izi) ayarla</string>
     <string name="kimligini_dogrula">Kimliğini doğrula</string>
-    <string name="kilit_baslik">GoFlows kilitli</string>
+    <string name="kilit_baslik">Flows kilitli</string>
     <string name="kilit_aciklama">Devam etmek için kimliğini doğrula</string>
     <string name="kilidi_ac">Kilidi aç</string>
     <string name="hakkinda">Hakkında</string>
@@ -622,8 +622,8 @@
     <string name="oturum_ve_veriler">Oturum ve Veriler</string>
     <string name="yedegi_eposta_ile_gonder">Kendine e-posta ile gönder</string>
     <string name="yedek_eposta_aciklama">Yedek dosyasını e-posta ekinde gönderir</string>
-    <string name="yedek_eposta_konu">GoFlows yedeği</string>
-    <string name="yedek_eposta_metin">GoFlows verilerinin yedeği ektedir. Geri yüklemek için uygulamada Ayarlar &gt; Hesap &gt; Yedekten geri yükle adımını kullan.</string>
+    <string name="yedek_eposta_konu">Flows yedeği</string>
+    <string name="yedek_eposta_metin">Flows verilerinin yedeği ektedir. Geri yüklemek için uygulamada Ayarlar &gt; Hesap &gt; Yedekten geri yükle adımını kullan.</string>
     <string name="eposta_uygulamasi_yok">Bu cihazda e-posta uygulaması bulunamadı</string>
     <string name="drive_baglan">Google Drive\'a bağlan</string>
     <string name="drive_baglan_aciklama">Yedeklerini kendi Drive hesabında sakla</string>

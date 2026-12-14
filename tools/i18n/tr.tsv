@@ -630,7 +630,7 @@ uygulama_kilidi	Uygulama kilidi
 uygulama_kilidi_aciklama	Açılışta parmak izi, yüz veya ekran kilidi ister
 uygulama_kilidi_kullanilamaz	Önce cihazında bir ekran kilidi (PIN, desen veya parmak izi) ayarla
 kimligini_dogrula	Kimliğini doğrula
-kilit_baslik	GoFlows kilitli
+kilit_baslik	Flows kilitli
 kilit_aciklama	Devam etmek için kimliğini doğrula
 kilidi_ac	Kilidi aç
 hakkinda	Hakkında
@@ -649,8 +649,8 @@ tema_aciklama	Açık, koyu mod ve renk teması
 oturum_ve_veriler	Oturum ve Veriler
 yedegi_eposta_ile_gonder	Kendine e-posta ile gönder
 yedek_eposta_aciklama	Yedek dosyasını e-posta ekinde gönderir
-yedek_eposta_konu	GoFlows yedeği
-yedek_eposta_metin	GoFlows verilerinin yedeği ektedir. Geri yüklemek için uygulamada Ayarlar > Hesap > Yedekten geri yükle adımını kullan.
+yedek_eposta_konu	Flows yedeği
+yedek_eposta_metin	Flows verilerinin yedeği ektedir. Geri yüklemek için uygulamada Ayarlar > Hesap > Yedekten geri yükle adımını kullan.
 eposta_uygulamasi_yok	Bu cihazda e-posta uygulaması bulunamadı
 drive_baglan	Google Drive'a bağlan
 drive_baglan_aciklama	Yedeklerini kendi Drive hesabında sakla

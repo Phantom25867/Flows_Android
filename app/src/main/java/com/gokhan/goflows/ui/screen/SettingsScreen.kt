@@ -1449,7 +1449,7 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes) +
-                                            if (file.name.startsWith(DriveApi.AUTO_PREFIX)) " • " + txt(R.string.drive_otomatik_etiket) else "",
+                                            if (DriveApi.isAutoBackup(file.name)) " • " + txt(R.string.drive_otomatik_etiket) else "",
                                         color = GoFlowsColors.textSecondary,
                                         fontSize = 12.sp
                                     )

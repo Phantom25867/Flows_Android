@@ -603,7 +603,7 @@
     <string name="uygulama_kilidi_aciklama">Pede digital, rosto ou bloqueio de tela ao abrir</string>
     <string name="uygulama_kilidi_kullanilamaz">Primeiro configure um bloqueio de tela (PIN, padrão ou digital)</string>
     <string name="kimligini_dogrula">Confirme sua identidade</string>
-    <string name="kilit_baslik">GoFlows está bloqueado</string>
+    <string name="kilit_baslik">Flows está bloqueado</string>
     <string name="kilit_aciklama">Confirme sua identidade para continuar</string>
     <string name="kilidi_ac">Desbloquear</string>
     <string name="hakkinda">Sobre</string>
@@ -622,8 +622,8 @@
     <string name="oturum_ve_veriler">Sessão e dados</string>
     <string name="yedegi_eposta_ile_gonder">Enviar para meu e-mail</string>
     <string name="yedek_eposta_aciklama">Envia o arquivo de backup como anexo</string>
-    <string name="yedek_eposta_konu">Backup do GoFlows</string>
-    <string name="yedek_eposta_metin">Seu backup do GoFlows está anexado. Para restaurar, abra Configurações &gt; Conta &gt; Restaurar backup no app.</string>
+    <string name="yedek_eposta_konu">Backup do Flows</string>
+    <string name="yedek_eposta_metin">Seu backup do Flows está anexado. Para restaurar, abra Configurações &gt; Conta &gt; Restaurar backup no app.</string>
     <string name="eposta_uygulamasi_yok">Nenhum app de e-mail encontrado neste aparelho</string>
     <string name="drive_baglan">Conectar ao Google Drive</string>
     <string name="drive_baglan_aciklama">Guarde seus backups no seu Drive</string>

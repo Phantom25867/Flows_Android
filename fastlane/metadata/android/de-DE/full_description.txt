@@ -1,4 +1,4 @@
-Mit GoFlows siehst du auf einen Blick, wohin dein Geld fließt und wie viel du sicher ausgeben kannst.
+Mit Flows siehst du auf einen Blick, wohin dein Geld fließt und wie viel du sicher ausgeben kannst.
 
 ★ AUSGABEN IN SEKUNDEN ERFASSEN
 • Beleg scannen: Summe, MwSt. und Geschäft werden automatisch erkannt

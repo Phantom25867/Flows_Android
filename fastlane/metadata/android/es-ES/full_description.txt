@@ -1,4 +1,4 @@
-GoFlows te muestra de forma sencilla en qué se va tu dinero y cuánto puedes gastar con tranquilidad.
+Flows te muestra de forma sencilla en qué se va tu dinero y cuánto puedes gastar con tranquilidad.
 
 ★ AÑADE GASTOS EN SEGUNDOS
 • Escanea un ticket: el total, el IVA y la tienda se leen automáticamente

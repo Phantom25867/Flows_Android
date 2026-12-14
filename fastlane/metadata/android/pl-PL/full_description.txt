@@ -1,4 +1,4 @@
-GoFlows pokazuje w prosty sposób, na co idą Twoje pieniądze i ile możesz bezpiecznie wydać.
+Flows pokazuje w prosty sposób, na co idą Twoje pieniądze i ile możesz bezpiecznie wydać.
 
 ★ DODAWAJ WYDATKI W KILKA SEKUND
 • Zeskanuj paragon: suma, PTU i nazwa sklepu są odczytywane automatycznie
