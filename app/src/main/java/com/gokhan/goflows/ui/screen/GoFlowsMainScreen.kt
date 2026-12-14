@@ -1379,6 +1379,8 @@ fun GoFlowsMainScreen(
     val assetEntities by transactionViewModel.assets.collectAsState()
     val tradeEntities by transactionViewModel.assetTrades.collectAsState()
     var showInvestments by rememberSaveable { mutableStateOf(false) }
+    // Ana sayfadaki Birikim kartından gelindiğinde Bütçe ekranı birikim kartına kaydırılır.
+    var focusSavingsInBudget by rememberSaveable { mutableStateOf(false) }
     // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
     val settingsPrefs = remember(context) { SettingsPreferences(context) }
@@ -2008,7 +2010,11 @@ fun GoFlowsMainScreen(
                         accountCount = activeAccounts.size,
                         onAccountsCardClick = { showAccounts = true },
                         portfolio = portfolio,
-                        onInvestmentsCardClick = { showInvestments = true }
+                        onInvestmentsCardClick = { showInvestments = true },
+                        onSavingsCardClick = {
+                            focusSavingsInBudget = true
+                            selectedTab = 2
+                        }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
@@ -2086,7 +2092,9 @@ fun GoFlowsMainScreen(
                                 category = cat
                             )
                             editorInitialType = null
-                        }
+                        },
+                        focusSavings = focusSavingsInBudget,
+                        onSavingsFocused = { focusSavingsInBudget = false }
                     )
                     3 -> RaporlarContent(transactions = displayTransactions)
                 }
@@ -3879,7 +3887,9 @@ fun ButceContent(
     onUpdateCategoryLimit: (TransactionCategory, Double) -> Unit,
     onAddToSavings: (Double) -> Unit,
     onMarkRecurringPaid: (TransactionItem) -> Unit,
-    onQuickAddExpenseForCategory: (TransactionCategory) -> Unit
+    onQuickAddExpenseForCategory: (TransactionCategory) -> Unit,
+    focusSavings: Boolean = false,
+    onSavingsFocused: () -> Unit = {}
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -3946,9 +3956,20 @@ fun ButceContent(
         selectedMonth = today.get(Calendar.MONTH)
     }
 
+    val budgetListState = rememberLazyListState()
+    // Ana sayfadaki Birikim kartından gelindiyse birikim kartına kaydırılır.
+    // Sıra: ay seçici, özet, limit başlığı, kategoriler, düzenli ödemeler, birikim.
+    LaunchedEffect(focusSavings) {
+        if (focusSavings) {
+            budgetListState.animateScrollToItem(3 + expenseCategories.size + 1)
+            onSavingsFocused()
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
+            state = budgetListState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -7590,7 +7611,8 @@ fun GenelBakisContent(
     accountCount: Int = 0,
     onAccountsCardClick: () -> Unit = {},
     portfolio: PortfolioSummary? = null,
-    onInvestmentsCardClick: () -> Unit = {}
+    onInvestmentsCardClick: () -> Unit = {},
+    onSavingsCardClick: () -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -7811,6 +7833,8 @@ fun GenelBakisContent(
                                 onAccountsCardClick()
                             } else if (card.type == DashboardCardType.INVESTMENTS && selectedId == null) {
                                 onInvestmentsCardClick()
+                            } else if (card.type == DashboardCardType.SAVINGS && selectedId == null) {
+                                onSavingsCardClick()
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null
