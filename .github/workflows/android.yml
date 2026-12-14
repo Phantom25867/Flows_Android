@@ -38,10 +38,10 @@ jobs:
           git diff --exit-code app/src/main/res
 
       - name: Derle ve birim testlerini çalıştır
-        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest
+        run: bash ./gradlew --no-daemon assembleDebug testDebugUnitTest
 
       - name: Lint
-        run: ./gradlew --no-daemon lintDebug
+        run: bash ./gradlew --no-daemon lintDebug
 
       - name: Raporları sakla
         if: failure()
