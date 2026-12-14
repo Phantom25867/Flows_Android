@@ -1,0 +1,159 @@
+package com.gokhan.goflows.ui.screen
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import com.gokhan.goflows.settings.BalancePrivacy
+import com.gokhan.goflows.data.currency.AppCountry
+import com.gokhan.goflows.data.currency.AppCurrency
+import com.gokhan.goflows.data.model.TransactionType
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.text.DecimalFormat
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.abs
+import com.gokhan.goflows.i18n.Strings
+
+/**
+ * Ana para birimi ve sayı biçimi tercihi. Compose durumu olduğu için değiştiğinde
+ * tutar gösteren tüm ekranlar yeniden çizilir.
+ */
+internal object CurrencyPreference {
+    /** Toplamlar, bütçe, limitler ve raporlar bu birimde gösterilir. */
+    var main by mutableStateOf(AppCurrency.TRY)
+
+    /** Ondalık ve binlik ayıracı ülke tercihinden gelir (Türkiye: 1.234,56 · ABD: 1,234.56). */
+    var locale by mutableStateOf(AppCountry.TURKEY.locale)
+
+    val symbol: String get() = main.symbol
+}
+
+/** Yalnızca arama anahtarı (searchKey) için: Türkçe I/İ harflerini doğru küçültür. Tarihler Strings.locale kullanır. */
+internal val TurkishLocale: Locale = Locale.forLanguageTag("tr-TR")
+
+/** Yüzdeyi arayüz dilinin kuralıyla yazar: tr "%42", en "42%", fr "42 %". */
+internal fun formatPercent(value: Int): String =
+    java.text.NumberFormat.getPercentInstance(Strings.locale).format(value / 100.0)
+
+/**
+ * Tutarı para birimi sembolüyle, seçili ülkenin biçim kurallarına göre yazar
+ * (ör. "₺1.234,56", "1.234,56 €", "$1,234.56"). Varsayılan birim ana para birimidir.
+ */
+internal fun formatCurrency(
+    amount: Double,
+    showDecimals: Boolean = true,
+    currency: AppCurrency = CurrencyPreference.main
+): String {
+    // "Bakiyeleri gizle" etkinse tüm tutarlar maskelenir (Ayarlar > Gizlilik ve Kilit).
+    if (BalancePrivacy.hidden) return "•••••"
+    val safeAmount = if (amount.isFinite()) abs(amount) else 0.0
+    val digits = if (showDecimals) currency.fractionDigits else 0
+    val formatter = (NumberFormat.getCurrencyInstance(CurrencyPreference.locale) as? DecimalFormat)?.apply {
+        decimalFormatSymbols = decimalFormatSymbols.apply { currencySymbol = currency.symbol }
+        minimumFractionDigits = digits
+        maximumFractionDigits = digits
+        roundingMode = RoundingMode.HALF_UP
+    }
+    if (formatter != null) return formatter.format(safeAmount)
+
+    val fallback = NumberFormat.getNumberInstance(CurrencyPreference.locale).apply {
+        minimumFractionDigits = digits
+        maximumFractionDigits = digits
+        roundingMode = RoundingMode.HALF_UP
+    }
+    return "${currency.symbol}${fallback.format(safeAmount)}"
+}
+
+/** Kaydın kendi para birimindeki tutarını yazar (ör. € ana birimken "₺19.250,00"). */
+internal fun formatOriginalCurrency(item: TransactionItem, showDecimals: Boolean = true): String =
+    formatCurrency(item.originalAmount ?: item.amount, showDecimals, AppCurrency.fromCode(item.currencyCode) ?: CurrencyPreference.main)
+
+/**
+ * Tutar metni üretir.
+ * - [stripZeros] true  → sondaki sıfırlar atılır ("1.235,50" → "1235,5")
+ * - [stripZeros] false → her zaman 2 ondalık basamak ("1.235,50")
+ * - [groupDigits] true → binlik ayracı kullanılır (tr-TR formatı)
+ *
+ * Hem düzenleme alanları hem arama hem de fiş inceleme ekranı bu tek
+ * yardımcıdan beslenir; eski iki ayrı implementasyon birleştirildi.
+ */
+internal fun formatAmount(
+    value: Double,
+    stripZeros: Boolean,
+    groupDigits: Boolean = false
+): String {
+    val safeValue = if (value.isFinite()) value else 0.0
+    val formatter = NumberFormat.getNumberInstance(CurrencyPreference.locale).apply {
+        roundingMode = RoundingMode.HALF_UP
+        maximumFractionDigits = 2
+        minimumFractionDigits = if (stripZeros) 0 else 2
+        isGroupingUsed = groupDigits
+    }
+    return formatter.format(safeValue)
+}
+
+/** Tutar girişinde Türkçe ve uluslararası ondalık ayraçlarını güvenli biçimde çözer. */
+internal fun parseMoneyInput(raw: String, allowZero: Boolean = false): Double? {
+    val cleaned = raw.trim()
+        .replace("₺", "")
+        .replace("\u00A0", "")
+        .replace(" ", "")
+    if (cleaned.isEmpty()) return null
+
+    val normalized = when {
+        cleaned.contains(',') && cleaned.contains('.') -> {
+            if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
+                cleaned.replace(".", "").replace(',', '.')
+            } else {
+                cleaned.replace(",", "")
+            }
+        }
+        cleaned.contains(',') -> cleaned.replace(',', '.')
+        else -> cleaned
+    }
+
+    val value = normalized.toBigDecimalOrNull() ?: return null
+    if (value < BigDecimal.ZERO || (!allowZero && value == BigDecimal.ZERO)) return null
+    val rounded = value.setScale(2, RoundingMode.HALF_UP)
+    return rounded.toDouble().takeIf { it.isFinite() && (allowZero || it > 0.0) }
+}
+
+internal fun normalizeMoney(value: Double): Double? {
+    if (!value.isFinite() || value <= 0.0) return null
+    return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP)
+        .toDouble().takeIf { it.isFinite() && it > 0.0 }
+}
+
+internal fun formatSignedCurrency(amount: Double, type: TransactionType, showDecimals: Boolean = true): String {
+    val prefix = if (type == TransactionType.INCOME) "+" else "-"
+    return "$prefix${formatCurrency(amount, showDecimals)}"
+}
+
+internal fun formatNetCurrency(net: Double): String {
+    val prefix = when {
+        net > 0.0 -> "+"
+        net < 0.0 -> "-"
+        else -> ""
+    }
+    return "$prefix${formatCurrency(net, showDecimals = true)}"
+}
+
+/** Düzenleme/arama alanına yazılacak tutar metni (binlik ayracsız, virgüllü, gereksiz sıfırlar atılmış). */
+internal fun formatAmountForInput(value: Double): String =
+    formatAmount(value, stripZeros = true, groupDigits = false)
+
+/**
+- Arama ve başlık eşleştirme anahtarı: Türkçe'ye uygun küçük harfe çevirir (İ/I sorunu olmaz)
+- ve Türkçe karakterleri sadeleştirir ("Doğalgaz" -> "dogalgaz").
+ */
+internal fun String.searchKey(): String =
+    lowercase(TurkishLocale)
+        .replace('ı', 'i')
+        .replace('ş', 's')
+        .replace('ğ', 'g')
+        .replace('ü', 'u')
+        .replace('ö', 'o')
+        .replace('ç', 'c')
+        .trim()

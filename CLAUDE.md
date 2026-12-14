@@ -24,9 +24,19 @@ Toolchain: AGP 9.x, Kotlin 2.2 with KSP (used for the Room compiler), compile an
 
 ## Architecture
 
-The code is mostly in a few very large files rather than many small layers. Use Grep to navigate instead of reading whole files:
+The code is in a few large files rather than many small layers. Use Grep to navigate instead of reading whole files:
 
-- **`ui/screen/GoFlowsMainScreen.kt` (~350 KB)** holds almost the whole app UI: the dashboard, transactions, reports, budgets and limits, savings, the transaction editor, the category pickers, and the formatting helpers (`formatCurrency`, `CurrencyPreference`). It also defines the UI models (`TransactionItem`, `TransactionCategory`, `DashboardCardType`, etc.) and the `TransactionItem` ↔ `TransactionEntity` mappers (`toRoomEntity` / `toUiItem`). `GoFlowsColors` is defined here too, and the other screens use it.
+- **The main app UI** is split across files in `ui/screen/`, all in the same package. Shared top-level helpers are `internal` so every file can use them:
+  - `GoFlowsMainScreen.kt`: the `GoFlowsMainScreen` composable (all app state, persistence `LaunchedEffect`s, navigation) and the currency-change dialogs
+  - `MainModels.kt`: `GoFlowsColors` (the other screens use it too), the UI models (`TransactionItem`, `TransactionCategory`, `DashboardCardType`, etc.), the category icon mapping (`subCategoryIcon`) and the `TransactionItem` ↔ `TransactionEntity` mappers (`toRoomEntity` / `toUiItem`)
+  - `Formatting.kt`: `formatCurrency`, `CurrencyPreference` and the amount helpers
+  - `PeriodAndDates.kt`: `BudgetPeriod` and the date helpers
+  - `BudgetCalculations.kt`: `computeMonthBudgetSnapshot`
+  - `LocalPersistence.kt`: the SharedPreferences JSON encoders and decoders
+  - `MainChrome.kt`: the top bar, the bottom bar, the AI button and the AI menu
+  - `DashboardScreen.kt` (Genel Bakış), `ReportsScreen.kt` (Raporlar), `BudgetScreen.kt` (Bütçe, limits, savings), `TransactionsScreen.kt` (İşlemler) and `TransactionEditor.kt` (the transaction editor and the category pickers)
+  
+  `DefaultCategoriesSeederTest` reads `MainModels.kt` as text to check the icon mapping; update its path if that mapping moves.
 - **`ui/screen/ReceiptOcr.kt`** handles receipt scanning:
   - pure parsing logic: `ReceiptTextAnalyzer`, `CurrencyDetector`, `parseAmount`, `parseReceiptText` (totals, VAT/KDV, deposits, discounts, currency and locale detection, merchant name)
   - Android glue: `ReceiptOcrManager`, `enhanceForOcr`, and the `ReceiptScanScreen` composable
@@ -84,7 +94,7 @@ The app ships in 10 languages: English (default, `values/`), Turkish (`values-tr
 - `i18n/AppLanguage.kt`: `AppLanguage` is the in-app language choice (or SYSTEM). On API 33+ it is the system per-app locale (`LocaleManager`); below that it is stored in the `goflows_device` prefs and applied through `MainActivity.attachBaseContext`. A change recreates the activity.
 - `txt(R.string.x, args)` / `txtPlural(R.plurals.x, count, args)` resolve strings anywhere, including outside Compose (workers, notifications, enum labels). `Strings.bind(activity)` runs in `MainActivity.onCreate`; background code calls `Strings.ensure(context)` first. Enum labels hold a `@StringRes` and resolve it in a getter, never at class load.
 - Dates use `formatLocalized(skeleton, millis)` (best pattern for `Strings.locale`); percentages use `formatPercent`. Currency and country names come from `java.util.Currency` / `Locale` display names. Stored settings keep their old storage strings (`AppCurrency.storageName`, `AppCountry.storageName`).
-- **Translations live in `tools/i18n/<lang>.tsv`** (`key<TAB>text`; plural forms as `key#one`, `key#few`, `key#many`, `key#other`). `tr.tsv` defines the key set. After editing, run `powershell -File tools\i18n\generate.ps1`. It regenerates every `strings_app.xml` and fails on missing or extra keys and on placeholder mismatches. Do not edit `strings_app.xml` by hand. A new user-facing string needs a key in all ten TSVs.
+- **Translations live in `tools/i18n/<lang>.tsv`** (`key<TAB>text`; plural forms as `key#one`, `key#few`, `key#many`, `key#other`). `tr.tsv` defines the key set. After editing, run `powershell -File tools\i18n\generate.ps1`. It regenerates every `strings_app.xml` and fails on missing or extra keys and on placeholder mismatches. Do not edit `strings_app.xml` by hand. Without PowerShell (Linux), compile `tools/i18n/I18nTool.java` with `javac` and run `java -cp <classes> I18nTool xml tools/i18n/<lang>.tsv app/src/main/res/<values-folder>/strings_app.xml tools/i18n/tr.tsv` for each of the ten languages; the folders are listed in `generate.ps1`. A new user-facing string needs a key in all ten TSVs.
 - `voice/VoiceExpenseParser.kt` (pure Kotlin, unit-tested) parses spoken expenses with keyword tables per language. Receipt parsing has keywords for all supported languages. `ReceiptScript.choose` picks the ML Kit model (Latin, or Japanese / Korean / Chinese from Play Services, downloaded on first use, with Latin as fallback) from the UI language, the country setting and the main currency.
 - New users get the country and currency of the device region (`AppCountry.deviceDefault()`; USA / USD if it is unsupported).
 - Play Store listings are in `fastlane/metadata/android/<locale>/`.

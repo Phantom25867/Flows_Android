@@ -11,7 +11,8 @@ import java.io.File
  */
 class DefaultCategoriesSeederTest {
     private val seederText = File("src/main/java/com/gokhan/goflows/data/local/DefaultCategoriesSeeder.kt").readText()
-    private val screenText = File("src/main/java/com/gokhan/goflows/ui/screen/GoFlowsMainScreen.kt").readText()
+    // Simge eşlemesi (subCategoryIcon / categoryIconOptions) MainModels.kt içindedir.
+    private val screenText = File("src/main/java/com/gokhan/goflows/ui/screen/MainModels.kt").readText()
     private val languageFolders = listOf(
         "values", "values-tr", "values-de", "values-fr", "values-es",
         "values-pt", "values-it", "values-pl", "values-ja", "values-ko"
