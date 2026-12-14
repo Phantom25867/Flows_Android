@@ -351,6 +351,35 @@ fun GoFlowsMainScreen(
     var scannedPhotoPath by remember { mutableStateOf<String?>(null) }
     var scannedTotalText by remember { mutableStateOf<String?>(null) }
 
+    // Düzenleyici oturumu: her yeni giriş (ses, fiş, galeri, elle) sayacı artırır ve düzenleyici
+    // key(editorSession) ile sıfırdan kurulur. Böylece açık bir taslağın açıklama/tutar/kategori
+    // değerleri yeni girişe karışmaz.
+    var editorSession by remember { mutableIntStateOf(0) }
+
+    /** Önceki taslağı tamamen bırakıp yeni bir kayıt için düzenleyiciyi verilen değerlerle açar. */
+    fun openNewDraft(
+        type: TransactionType,
+        fromAiFlow: Boolean = true,
+        photoPath: String? = null,
+        totalText: String? = null,
+        title: String? = null,
+        category: TransactionCategory? = null,
+        subCategoryId: String? = null,
+        currencyCode: String? = null
+    ) {
+        scannedPhotoPath = photoPath
+        scannedTotalText = totalText
+        voicePrefillTitle = title
+        voicePresetCategory = category
+        voicePresetSubCategoryId = subCategoryId
+        voicePresetCurrencyCode = currencyCode
+        showAiInputHub = false
+        editingTransaction = null
+        editorFromAiFlow = fromAiFlow
+        editorInitialType = type
+        editorSession++
+    }
+
     val galleryPickerLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
@@ -361,15 +390,14 @@ fun GoFlowsMainScreen(
                 isProcessingGallery = false
                 showAiInputHub = false
                 if (result != null) {
-                    scannedPhotoPath = result.first.absolutePath
-                    scannedTotalText = result.second
-                    voicePrefillTitle = null
-                    voicePresetCategory = null
-                    voicePresetSubCategoryId = null
-                    voicePresetCurrencyCode = null
-                    editingTransaction = null
-                    editorFromAiFlow = true
-                    editorInitialType = TransactionType.EXPENSE
+                    openNewDraft(
+                        TransactionType.EXPENSE,
+                        photoPath = result.first.absolutePath,
+                        totalText = result.second
+                    )
+                } else {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(txt(R.string.secilen_fotograf_okunamadi))
                 }
             }
         }
@@ -382,19 +410,17 @@ fun GoFlowsMainScreen(
     fun handleSpokenText(spokenText: String) {
         if (spokenText.isBlank()) return
         val parsed = VoiceExpenseParser.parse(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
-        scannedTotalText = parsed.amountText
-        voicePrefillTitle = parsed.title
-            ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
-            ?: parsed.categoryId?.let { TransactionCategory.fromId(it)?.label }
-            ?: txt(R.string.harcama)
-        voicePresetCategory = TransactionCategory.fromId(parsed.categoryId)
-        voicePresetSubCategoryId = parsed.subCategoryId
-        voicePresetCurrencyCode = parsed.currencyCode
-        showAiInputHub = false
-        scannedPhotoPath = null
-        editingTransaction = null
-        editorFromAiFlow = true
-        editorInitialType = TransactionType.EXPENSE
+        openNewDraft(
+            TransactionType.EXPENSE,
+            totalText = parsed.amountText,
+            title = parsed.title
+                ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
+                ?: parsed.categoryId?.let { TransactionCategory.fromId(it)?.label }
+                ?: txt(R.string.harcama),
+            category = TransactionCategory.fromId(parsed.categoryId),
+            subCategoryId = parsed.subCategoryId,
+            currencyCode = parsed.currencyCode
+        )
     }
 
     // Yedek yol: cihazda uygulama içi ses tanıma yoksa sistemin (Google) penceresi kullanılır.
@@ -703,9 +729,7 @@ fun GoFlowsMainScreen(
                         showAiInputHub = true
                     },
                     onAiLongPress = {
-                        editorFromAiFlow = false
-                        editingTransaction = null
-                        editorInitialType = TransactionType.INCOME
+                        openNewDraft(TransactionType.INCOME, fromAiFlow = false)
                     }
                 )
             }
@@ -847,63 +871,77 @@ fun GoFlowsMainScreen(
                         .background(Color(0xFF131921))
                         .zIndex(999f)
                 ) {
-                    TransactionEditorSheet(
-                        categoryViewModel = transactionViewModel,
-                        initialType = activeType,
-                        existingItem = if (isFreshCategoryPreset) null else editingTransaction,
-                        presetCategory = voicePresetCategory ?: (if (isFreshCategoryPreset) editingTransaction?.category else null),
-                        presetSubCategoryId = voicePresetSubCategoryId ?: (if (isFreshCategoryPreset) editingTransaction?.subCategoryId else null),
-                        categoryUsage = transactions.groupingBy { it.category }.eachCount(),
-                        currencyCode = mainCurrency.code,
-                        accounts = activeAccounts,
-                        categoryUsageById = transactions.groupingBy { it.categoryId }.eachCount(),
-                        expenseCategoryGroups = expenseCategoryGroups,
-                        incomeCategoryGroups = incomeCategoryGroups,
-                        frequentExpenseSubCategories = frequentExpenseSubCategories,
-                        frequentIncomeSubCategories = frequentIncomeSubCategories,
-                        scannedPhotoPath = scannedPhotoPath,
-                        scannedTotalText = scannedTotalText,
-                        initialTitle = voicePrefillTitle,
-                        presetCurrencyCode = voicePresetCurrencyCode,
-                        // AI fiş akışında tür zaten giderdir; üstteki Gelir/Gider seçici gösterilmez.
-                        showTypeSelector = !editorFromAiFlow,
-                        pendingExitRequest = pendingTabAfterEditor != null || pendingProfileAfterEditor,
-                        onCancelPendingExit = {
-                            pendingTabAfterEditor = null
-                            pendingProfileAfterEditor = false
-                        },
-                        onAmountImeDone = {},
-                        onCustomCategoryDeleted = { deletedId ->
-                            // Silinen özel kategorideki kayıtlar bellekte de "Diğer"e taşınır;
-                            // aksi halde sonraki eşitleme var olmayan kategoriyi yazmaya çalışırdı.
-                            transactions.indices.forEach { index ->
-                                val existing = transactions[index]
-                                if (existing.categoryId == deletedId) {
-                                    val fallback = fallbackCategory(existing.type)
-                                    transactions[index] = existing.copy(
-                                        category = fallback,
-                                        categoryId = fallback.id,
-                                        subCategoryId = null
-                                    )
+                    // Yeni giriş geldiğinde düzenleyicinin bütün iç durumu sıfırlanır.
+                    key(editorSession) {
+                        TransactionEditorSheet(
+                            categoryViewModel = transactionViewModel,
+                            initialType = activeType,
+                            existingItem = if (isFreshCategoryPreset) null else editingTransaction,
+                            presetCategory = voicePresetCategory ?: (if (isFreshCategoryPreset) editingTransaction?.category else null),
+                            presetSubCategoryId = voicePresetSubCategoryId ?: (if (isFreshCategoryPreset) editingTransaction?.subCategoryId else null),
+                            categoryUsage = transactions.groupingBy { it.category }.eachCount(),
+                            currencyCode = mainCurrency.code,
+                            accounts = activeAccounts,
+                            categoryUsageById = transactions.groupingBy { it.categoryId }.eachCount(),
+                            expenseCategoryGroups = expenseCategoryGroups,
+                            incomeCategoryGroups = incomeCategoryGroups,
+                            frequentExpenseSubCategories = frequentExpenseSubCategories,
+                            frequentIncomeSubCategories = frequentIncomeSubCategories,
+                            scannedPhotoPath = scannedPhotoPath,
+                            scannedTotalText = scannedTotalText,
+                            initialTitle = voicePrefillTitle,
+                            presetCurrencyCode = voicePresetCurrencyCode,
+                            // AI fiş akışında tür zaten giderdir; üstteki Gelir/Gider seçici gösterilmez.
+                            showTypeSelector = !editorFromAiFlow,
+                            pendingExitRequest = pendingTabAfterEditor != null || pendingProfileAfterEditor,
+                            onCancelPendingExit = {
+                                pendingTabAfterEditor = null
+                                pendingProfileAfterEditor = false
+                            },
+                            onAmountImeDone = {},
+                            onCustomCategoryDeleted = { deletedId ->
+                                // Silinen özel kategorideki kayıtlar bellekte de "Diğer"e taşınır;
+                                // aksi halde sonraki eşitleme var olmayan kategoriyi yazmaya çalışırdı.
+                                transactions.indices.forEach { index ->
+                                    val existing = transactions[index]
+                                    if (existing.categoryId == deletedId) {
+                                        val fallback = fallbackCategory(existing.type)
+                                        transactions[index] = existing.copy(
+                                            category = fallback,
+                                            categoryId = fallback.id,
+                                            subCategoryId = null
+                                        )
+                                    }
                                 }
-                            }
-                        },
-                        onSave = { saved ->
-                            saveTransaction(saved)
-                            editorInitialType = null
-                            editingTransaction = null
-                            scannedPhotoPath = null
-                            scannedTotalText = null
-                            voicePrefillTitle = null
-                            voicePresetCategory = null
-                            voicePresetSubCategoryId = null
-                            voicePresetCurrencyCode = null
-                            editorFromAiFlow = false
-                        },
-                        onDelete = if (!isFreshCategoryPreset && editingTransaction != null) {
-                            {
-                                val target = editingTransaction!!
-                                deleteTransactionWithUndo(target)
+                            },
+                            onSave = { saved ->
+                                saveTransaction(saved)
+                                editorInitialType = null
+                                editingTransaction = null
+                                scannedPhotoPath = null
+                                scannedTotalText = null
+                                voicePrefillTitle = null
+                                voicePresetCategory = null
+                                voicePresetSubCategoryId = null
+                                voicePresetCurrencyCode = null
+                                editorFromAiFlow = false
+                            },
+                            onDelete = if (!isFreshCategoryPreset && editingTransaction != null) {
+                                {
+                                    val target = editingTransaction!!
+                                    deleteTransactionWithUndo(target)
+                                    editorInitialType = null
+                                    editingTransaction = null
+                                    scannedPhotoPath = null
+                                    scannedTotalText = null
+                                    voicePrefillTitle = null
+                                    voicePresetCategory = null
+                                    voicePresetSubCategoryId = null
+                                    voicePresetCurrencyCode = null
+                                    editorFromAiFlow = false
+                                }
+                            } else null,
+                            onDismiss = {
                                 editorInitialType = null
                                 editingTransaction = null
                                 scannedPhotoPath = null
@@ -914,19 +952,8 @@ fun GoFlowsMainScreen(
                                 voicePresetCurrencyCode = null
                                 editorFromAiFlow = false
                             }
-                        } else null,
-                        onDismiss = {
-                            editorInitialType = null
-                            editingTransaction = null
-                            scannedPhotoPath = null
-                            scannedTotalText = null
-                            voicePrefillTitle = null
-                            voicePresetCategory = null
-                            voicePresetSubCategoryId = null
-                            voicePresetCurrencyCode = null
-                            editorFromAiFlow = false
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -1026,24 +1053,8 @@ fun GoFlowsMainScreen(
                         // fallback
                     }
                 },
-                onManualEntry = {
-                    showAiInputHub = false
-                    scannedPhotoPath = null
-                    scannedTotalText = null
-                    voicePrefillTitle = null
-                    editingTransaction = null
-                    editorFromAiFlow = true
-                    editorInitialType = TransactionType.EXPENSE
-                },
-                onIncomeEntry = {
-                    showAiInputHub = false
-                    scannedPhotoPath = null
-                    scannedTotalText = null
-                    voicePrefillTitle = null
-                    editingTransaction = null
-                    editorFromAiFlow = true
-                    editorInitialType = TransactionType.INCOME
-                }
+                onManualEntry = { openNewDraft(TransactionType.EXPENSE) },
+                onIncomeEntry = { openNewDraft(TransactionType.INCOME) }
             )
         }
 
@@ -1073,19 +1084,11 @@ fun GoFlowsMainScreen(
                     onClose = { showReceiptScanner = false },
                     onCaptured = { photoFile, totalText ->
                         showReceiptScanner = false
-                        scannedPhotoPath = photoFile.absolutePath
-                        scannedTotalText = totalText
-                        editingTransaction = null
-                        editorFromAiFlow = true
-                        editorInitialType = TransactionType.EXPENSE
+                        openNewDraft(TransactionType.EXPENSE, photoPath = photoFile.absolutePath, totalText = totalText)
                     },
                     onManualEntry = {
                         showReceiptScanner = false
-                        scannedPhotoPath = null
-                        scannedTotalText = null
-                        editingTransaction = null
-                        editorFromAiFlow = true
-                        editorInitialType = TransactionType.EXPENSE
+                        openNewDraft(TransactionType.EXPENSE)
                     }
                 )
             }
