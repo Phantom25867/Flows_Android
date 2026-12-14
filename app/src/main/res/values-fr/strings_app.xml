@@ -629,6 +629,8 @@
     <string name="drive_baglan_aciklama">Conservez vos sauvegardes dans votre Drive</string>
     <string name="drive_yedekle">Sauvegarder sur Drive</string>
     <string name="drive_son_yedek">%1$s • Dernière sauvegarde : %2$s</string>
+    <string name="drive_otomatik_yedek">Sauvegarde automatique</string>
+    <string name="drive_otomatik_izin_gerekli">La dernière sauvegarde automatique a échoué : Google doit à nouveau obtenir votre autorisation. Appuyez sur « Sauvegarder sur Drive » pour la renouveler.</string>
     <string name="drive_yedek_yok">%1$s • Aucune sauvegarde Drive</string>
     <string name="drive_geri_yukle">Restaurer depuis Drive</string>
     <string name="drive_geri_yukle_aciklama">Choisissez une de vos sauvegardes Drive</string>
@@ -720,5 +722,10 @@
         <item quantity="one">%1$s actif</item>
         <item quantity="many">%1$s actifs</item>
         <item quantity="other">%1$s actifs</item>
+    </plurals>
+    <plurals name="drive_otomatik_aciklama">
+        <item quantity="one">Une fois par jour, pendant la charge et en Wi-Fi. La dernière sauvegarde automatique (%1$d) est conservée.</item>
+        <item quantity="other">Une fois par jour, pendant la charge et en Wi-Fi. Les %1$d dernières sauvegardes automatiques sont conservées.</item>
+        <item quantity="many">Une fois par jour, pendant la charge et en Wi-Fi. Les %1$d dernières sauvegardes automatiques sont conservées.</item>
     </plurals>
 </resources>

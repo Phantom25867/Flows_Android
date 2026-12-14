@@ -629,6 +629,8 @@
     <string name="drive_baglan_aciklama">Bewahre deine Sicherungen in deinem Drive auf</string>
     <string name="drive_yedekle">In Drive sichern</string>
     <string name="drive_son_yedek">%1$s • Letzte Sicherung: %2$s</string>
+    <string name="drive_otomatik_yedek">Automatisch sichern</string>
+    <string name="drive_otomatik_izin_gerekli">Die letzte automatische Sicherung ist fehlgeschlagen: Google benötigt erneut deine Erlaubnis. Tippe auf „In Drive sichern“, um sie zu erneuern.</string>
     <string name="drive_yedek_yok">%1$s • Noch keine Drive-Sicherung</string>
     <string name="drive_geri_yukle">Aus Drive wiederherstellen</string>
     <string name="drive_geri_yukle_aciklama">Wähle eine deiner Drive-Sicherungen</string>
@@ -705,5 +707,9 @@
     <plurals name="inv_count">
         <item quantity="one">%1$s Position</item>
         <item quantity="other">%1$s Positionen</item>
+    </plurals>
+    <plurals name="drive_otomatik_aciklama">
+        <item quantity="one">Einmal täglich beim Laden und im WLAN. Die letzte %1$d automatische Sicherung bleibt erhalten.</item>
+        <item quantity="other">Einmal täglich beim Laden und im WLAN. Die letzten %1$d automatischen Sicherungen bleiben erhalten.</item>
     </plurals>
 </resources>

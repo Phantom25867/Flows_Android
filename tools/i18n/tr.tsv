@@ -656,6 +656,10 @@ drive_baglan	Google Drive'a bağlan
 drive_baglan_aciklama	Yedeklerini kendi Drive hesabında sakla
 drive_yedekle	Drive'a yedekle
 drive_son_yedek	%1$s • Son yedek: %2$s
+drive_otomatik_yedek	Otomatik yedekle
+drive_otomatik_aciklama#one	Günde bir kez, şarjdayken ve Wi-Fi'deyken. Son %1$d otomatik yedek saklanır.
+drive_otomatik_aciklama#other	Günde bir kez, şarjdayken ve Wi-Fi'deyken. Son %1$d otomatik yedek saklanır.
+drive_otomatik_izin_gerekli	Son otomatik yedek alınamadı: Google izni gerekiyor. Yenilemek için "Drive'a yedekle"ye dokun.
 drive_yedek_yok	%1$s • Henüz Drive yedeği yok
 drive_geri_yukle	Drive'dan geri yükle
 drive_geri_yukle_aciklama	Drive'daki yedeklerinden birini seç

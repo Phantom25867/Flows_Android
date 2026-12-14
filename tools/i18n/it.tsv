@@ -671,6 +671,11 @@ drive_baglan	Collega Google Drive
 drive_baglan_aciklama	Conserva i backup nel tuo Drive
 drive_yedekle	Backup su Drive
 drive_son_yedek	%1$s • Ultimo backup: %2$s
+drive_otomatik_yedek	Backup automatico
+drive_otomatik_aciklama#one	Una volta al giorno, in carica e con Wi-Fi. Viene conservato l'ultimo %1$d backup automatico.
+drive_otomatik_aciklama#other	Una volta al giorno, in carica e con Wi-Fi. Vengono conservati gli ultimi %1$d backup automatici.
+drive_otomatik_aciklama#many	Una volta al giorno, in carica e con Wi-Fi. Vengono conservati gli ultimi %1$d backup automatici.
+drive_otomatik_izin_gerekli	L'ultimo backup automatico non è riuscito: Google ha di nuovo bisogno della tua autorizzazione. Tocca "Backup su Drive" per rinnovarla.
 drive_yedek_yok	%1$s • Nessun backup su Drive
 drive_geri_yukle	Ripristina da Drive
 drive_geri_yukle_aciklama	Scegli uno dei backup su Drive

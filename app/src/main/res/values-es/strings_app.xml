@@ -629,6 +629,8 @@
     <string name="drive_baglan_aciklama">Guarda tus copias en tu propio Drive</string>
     <string name="drive_yedekle">Copia en Drive</string>
     <string name="drive_son_yedek">%1$s • Última copia: %2$s</string>
+    <string name="drive_otomatik_yedek">Copia automática</string>
+    <string name="drive_otomatik_izin_gerekli">La última copia automática falló: Google necesita de nuevo tu permiso. Toca «Copia en Drive» para renovarlo.</string>
     <string name="drive_yedek_yok">%1$s • Aún no hay copias en Drive</string>
     <string name="drive_geri_yukle">Restaurar desde Drive</string>
     <string name="drive_geri_yukle_aciklama">Elige una de tus copias en Drive</string>
@@ -720,5 +722,10 @@
         <item quantity="one">%1$s activo</item>
         <item quantity="many">%1$s activos</item>
         <item quantity="other">%1$s activos</item>
+    </plurals>
+    <plurals name="drive_otomatik_aciklama">
+        <item quantity="one">Una vez al día, mientras se carga y con Wi-Fi. Se conserva la última %1$d copia automática.</item>
+        <item quantity="other">Una vez al día, mientras se carga y con Wi-Fi. Se conservan las últimas %1$d copias automáticas.</item>
+        <item quantity="many">Una vez al día, mientras se carga y con Wi-Fi. Se conservan las últimas %1$d copias automáticas.</item>
     </plurals>
 </resources>

@@ -65,4 +65,13 @@ class DriveApiTest {
         assertEquals("it\\'s", DriveApi.escapeQuery("it's"))
         assertTrue(DriveApi.backupsQuery("id'1").startsWith("'id\\'1' in parents"))
     }
+
+    @Test
+    fun `only automatic backups beyond the newest seven are pruned`() {
+        val autos = (1..10).map { DriveBackupFile("a$it", "GoFlows-auto-2026-12-${10 + it}_03-00.json", it * 1000L, 10) }
+        val manual = DriveBackupFile("m1", "GoFlows-2026-12-01_10-00.json", 1L, 10)
+        val pruned = DriveApi.autoBackupsToPrune((autos + manual).shuffled(), keep = 7)
+        assertEquals(listOf("a3", "a2", "a1"), pruned.map { it.id })
+        assertTrue(DriveApi.autoBackupsToPrune(autos.take(7) + manual, keep = 7).isEmpty())
+    }
 }

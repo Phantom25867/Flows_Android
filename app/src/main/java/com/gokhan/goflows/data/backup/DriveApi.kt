@@ -37,6 +37,8 @@ class DriveApiException(val code: Int, message: String) : IOException(message)
 object DriveApi {
     const val SCOPE = "https://www.googleapis.com/auth/drive.file"
     const val FOLDER_NAME = "GoFlows"
+    /** Otomatik yedeklerin dosya adı öneki; yalnızca bunlar budanır, elle alınan yedekler silinmez. */
+    const val AUTO_PREFIX = "GoFlows-auto-"
     private const val FOLDER_MIME = "application/vnd.google-apps.folder"
     private const val API = "https://www.googleapis.com/drive/v3"
     private const val UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
@@ -73,6 +75,15 @@ object DriveApi {
                 sizeBytes = o["size"]?.jsonPrimitive?.let { it.longOrNull ?: it.contentOrNull?.toLongOrNull() } ?: 0L
             )
         }.sortedByDescending { it.modifiedAtMillis }
+
+    /**
+     * Saklanacak sayının dışında kalan otomatik yedekler (en yeniler tutulur). Elle alınan
+     * yedekler ve klasöre kullanıcının koyduğu başka dosyalar hiçbir zaman listeye girmez.
+     */
+    fun autoBackupsToPrune(files: List<DriveBackupFile>, keep: Int): List<DriveBackupFile> =
+        files.filter { it.name.startsWith(AUTO_PREFIX) }
+            .sortedByDescending { it.modifiedAtMillis }
+            .drop(keep.coerceAtLeast(0))
 
     fun parseId(body: String): String? =
         runCatching { json.parseToJsonElement(body).jsonObject.string("id") }.getOrNull()
@@ -162,6 +173,11 @@ object DriveApi {
 
     fun download(token: String, fileId: String): String =
         request(token, "GET", "$API/files/${enc(fileId)}?alt=media")
+
+    /** Dosyayı kalıcı olarak siler (drive.file: yalnızca uygulamanın oluşturduğu dosyalar). */
+    fun delete(token: String, fileId: String) {
+        request(token, "DELETE", "$API/files/${enc(fileId)}")
+    }
 
     private fun enc(value: String): String = URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 

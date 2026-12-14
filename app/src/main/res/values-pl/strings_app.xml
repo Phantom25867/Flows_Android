@@ -629,6 +629,8 @@
     <string name="drive_baglan_aciklama">Przechowuj kopie na własnym Dysku</string>
     <string name="drive_yedekle">Kopia na Dysk</string>
     <string name="drive_son_yedek">%1$s • Ostatnia kopia: %2$s</string>
+    <string name="drive_otomatik_yedek">Automatyczna kopia</string>
+    <string name="drive_otomatik_izin_gerekli">Ostatnia automatyczna kopia nie powiodła się: Google ponownie potrzebuje Twojej zgody. Stuknij „Kopia na Dysk”, aby ją odnowić.</string>
     <string name="drive_yedek_yok">%1$s • Brak kopii na Dysku</string>
     <string name="drive_geri_yukle">Przywróć z Dysku</string>
     <string name="drive_geri_yukle_aciklama">Wybierz jedną z kopii na Dysku</string>
@@ -735,5 +737,11 @@
         <item quantity="few">%1$s aktywa</item>
         <item quantity="many">%1$s aktywów</item>
         <item quantity="other">%1$s aktywa</item>
+    </plurals>
+    <plurals name="drive_otomatik_aciklama">
+        <item quantity="one">Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywana jest %1$d ostatnia kopia automatyczna.</item>
+        <item quantity="few">Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywane są %1$d ostatnie kopie automatyczne.</item>
+        <item quantity="many">Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywanych jest %1$d ostatnich kopii automatycznych.</item>
+        <item quantity="other">Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywane jest %1$d ostatniej kopii automatycznej.</item>
     </plurals>
 </resources>

@@ -629,6 +629,8 @@
     <string name="drive_baglan_aciklama">Guarde seus backups no seu Drive</string>
     <string name="drive_yedekle">Fazer backup no Drive</string>
     <string name="drive_son_yedek">%1$s • Último backup: %2$s</string>
+    <string name="drive_otomatik_yedek">Backup automático</string>
+    <string name="drive_otomatik_izin_gerekli">O último backup automático falhou: o Google precisa da sua permissão de novo. Toque em \"Fazer backup no Drive\" para renová-la.</string>
     <string name="drive_yedek_yok">%1$s • Nenhum backup no Drive ainda</string>
     <string name="drive_geri_yukle">Restaurar do Drive</string>
     <string name="drive_geri_yukle_aciklama">Escolha um dos seus backups no Drive</string>
@@ -720,5 +722,10 @@
         <item quantity="one">%1$s ativo</item>
         <item quantity="many">%1$s ativos</item>
         <item quantity="other">%1$s ativos</item>
+    </plurals>
+    <plurals name="drive_otomatik_aciklama">
+        <item quantity="one">Uma vez por dia, carregando e no Wi-Fi. O último %1$d backup automático é mantido.</item>
+        <item quantity="other">Uma vez por dia, carregando e no Wi-Fi. Os últimos %1$d backups automáticos são mantidos.</item>
+        <item quantity="many">Uma vez por dia, carregando e no Wi-Fi. Os últimos %1$d backups automáticos são mantidos.</item>
     </plurals>
 </resources>

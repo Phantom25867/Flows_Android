@@ -671,6 +671,11 @@ drive_baglan	Conectar Google Drive
 drive_baglan_aciklama	Guarda tus copias en tu propio Drive
 drive_yedekle	Copia en Drive
 drive_son_yedek	%1$s • Última copia: %2$s
+drive_otomatik_yedek	Copia automática
+drive_otomatik_aciklama#one	Una vez al día, mientras se carga y con Wi-Fi. Se conserva la última %1$d copia automática.
+drive_otomatik_aciklama#other	Una vez al día, mientras se carga y con Wi-Fi. Se conservan las últimas %1$d copias automáticas.
+drive_otomatik_aciklama#many	Una vez al día, mientras se carga y con Wi-Fi. Se conservan las últimas %1$d copias automáticas.
+drive_otomatik_izin_gerekli	La última copia automática falló: Google necesita de nuevo tu permiso. Toca «Copia en Drive» para renovarlo.
 drive_yedek_yok	%1$s • Aún no hay copias en Drive
 drive_geri_yukle	Restaurar desde Drive
 drive_geri_yukle_aciklama	Elige una de tus copias en Drive

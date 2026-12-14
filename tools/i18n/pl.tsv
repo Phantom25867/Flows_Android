@@ -686,6 +686,12 @@ drive_baglan	Połącz z Dyskiem Google
 drive_baglan_aciklama	Przechowuj kopie na własnym Dysku
 drive_yedekle	Kopia na Dysk
 drive_son_yedek	%1$s • Ostatnia kopia: %2$s
+drive_otomatik_yedek	Automatyczna kopia
+drive_otomatik_aciklama#one	Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywana jest %1$d ostatnia kopia automatyczna.
+drive_otomatik_aciklama#few	Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywane są %1$d ostatnie kopie automatyczne.
+drive_otomatik_aciklama#many	Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywanych jest %1$d ostatnich kopii automatycznych.
+drive_otomatik_aciklama#other	Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywane jest %1$d ostatniej kopii automatycznej.
+drive_otomatik_izin_gerekli	Ostatnia automatyczna kopia nie powiodła się: Google ponownie potrzebuje Twojej zgody. Stuknij „Kopia na Dysk”, aby ją odnowić.
 drive_yedek_yok	%1$s • Brak kopii na Dysku
 drive_geri_yukle	Przywróć z Dysku
 drive_geri_yukle_aciklama	Wybierz jedną z kopii na Dysku

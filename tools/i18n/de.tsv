@@ -656,6 +656,10 @@ drive_baglan	Google Drive verbinden
 drive_baglan_aciklama	Bewahre deine Sicherungen in deinem Drive auf
 drive_yedekle	In Drive sichern
 drive_son_yedek	%1$s • Letzte Sicherung: %2$s
+drive_otomatik_yedek	Automatisch sichern
+drive_otomatik_aciklama#one	Einmal täglich beim Laden und im WLAN. Die letzte %1$d automatische Sicherung bleibt erhalten.
+drive_otomatik_aciklama#other	Einmal täglich beim Laden und im WLAN. Die letzten %1$d automatischen Sicherungen bleiben erhalten.
+drive_otomatik_izin_gerekli	Die letzte automatische Sicherung ist fehlgeschlagen: Google benötigt erneut deine Erlaubnis. Tippe auf „In Drive sichern“, um sie zu erneuern.
 drive_yedek_yok	%1$s • Noch keine Drive-Sicherung
 drive_geri_yukle	Aus Drive wiederherstellen
 drive_geri_yukle_aciklama	Wähle eine deiner Drive-Sicherungen

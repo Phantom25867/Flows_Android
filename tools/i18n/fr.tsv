@@ -671,6 +671,11 @@ drive_baglan	Connecter Google Drive
 drive_baglan_aciklama	Conservez vos sauvegardes dans votre Drive
 drive_yedekle	Sauvegarder sur Drive
 drive_son_yedek	%1$s • Dernière sauvegarde : %2$s
+drive_otomatik_yedek	Sauvegarde automatique
+drive_otomatik_aciklama#one	Une fois par jour, pendant la charge et en Wi-Fi. La dernière sauvegarde automatique (%1$d) est conservée.
+drive_otomatik_aciklama#other	Une fois par jour, pendant la charge et en Wi-Fi. Les %1$d dernières sauvegardes automatiques sont conservées.
+drive_otomatik_aciklama#many	Une fois par jour, pendant la charge et en Wi-Fi. Les %1$d dernières sauvegardes automatiques sont conservées.
+drive_otomatik_izin_gerekli	La dernière sauvegarde automatique a échoué : Google doit à nouveau obtenir votre autorisation. Appuyez sur « Sauvegarder sur Drive » pour la renouveler.
 drive_yedek_yok	%1$s • Aucune sauvegarde Drive
 drive_geri_yukle	Restaurer depuis Drive
 drive_geri_yukle_aciklama	Choisissez une de vos sauvegardes Drive

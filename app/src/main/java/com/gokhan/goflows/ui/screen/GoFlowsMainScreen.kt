@@ -46,6 +46,8 @@ import com.gokhan.goflows.data.currency.ExchangeRateRepository
 import com.gokhan.goflows.data.currency.ExchangeRates
 import com.gokhan.goflows.notifications.GoFlowsNotifications
 import com.gokhan.goflows.notifications.ReminderWorker
+import com.gokhan.goflows.data.backup.DriveBackup
+import com.gokhan.goflows.data.backup.DriveBackupWorker
 import com.gokhan.goflows.data.model.TransactionType
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gokhan.goflows.data.viewmodel.TransactionViewModel
@@ -246,6 +248,8 @@ fun GoFlowsMainScreen(
     LaunchedEffect(Unit) {
         GoFlowsNotifications.ensureChannels(context)
         ReminderWorker.schedule(context)
+        // Otomatik Drive yedeği oturumdaki kullanıcının ayarını izler (hesap değişince yeniden kurulur).
+        DriveBackupWorker.sync(context, DriveBackup.isAutoEnabled(prefs) && DriveBackup.connectedEmail(prefs) != null)
     }
     // Bildirimler açıksa ve izin yoksa (Android 13+) izni bir kez iste; reddedilirse
     // Ayarlar → Bildirimler içinden tekrar açılabilir.
@@ -1111,22 +1115,18 @@ fun GoFlowsMainScreen(
                 onRefreshRates = { coroutineScope.launch { ExchangeRateRepository.refresh(context, force = true) } },
                 transactions = transactions,
                 onCreateBackup = {
-                    JSONObject().apply {
-                        put("transactions_json", encodeTransactions(transactions))
-                        put("category_limits_json", encodeCategoryLimits(categoryLimits))
-                        put("savings_contributions_json", encodeSavingsContributions(savingsContributions))
-                        put("savings_target", savingsTarget)
-                        put("savings_current", savingsCurrent)
-                        // Limitler ve birikim ana para biriminde tutulduğu için birimi de yedeklenir.
-                        put("main_currency", mainCurrency.code)
-                        put("accounts_json", encodeAccounts(accountEntities))
-                        put("investments_json", encodeInvestments(assetEntities, tradeEntities))
-                        // Özel kategoriler de yedeklenir; yoksa yedekteki işlemler kategorisini kaybeder.
-                        put("custom_categories_json", encodeCustomCategories(
-                            (expenseCategoryGroups + incomeCategoryGroups)
-                                .filter { it.category.isCustom || it.subCategories.any { sub -> sub.isCustom } }
-                        ))
-                    }.toString()
+                    buildBackupJson(
+                        transactions = transactions,
+                        categoryLimits = categoryLimits,
+                        savingsContributions = savingsContributions,
+                        savingsTarget = savingsTarget,
+                        savingsCurrent = savingsCurrent,
+                        mainCurrencyCode = mainCurrency.code,
+                        accounts = accountEntities,
+                        assets = assetEntities,
+                        trades = tradeEntities,
+                        categoryGroups = expenseCategoryGroups + incomeCategoryGroups
+                    )
                 },
                 onRestoreBackup = { json ->
                     try {

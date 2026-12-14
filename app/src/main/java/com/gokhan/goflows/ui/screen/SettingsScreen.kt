@@ -27,12 +27,14 @@ import androidx.activity.result.contract.ActivityResultContracts
 import android.content.ClipData
 import android.content.SharedPreferences
 import androidx.compose.material.icons.filled.AddToDrive
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.runtime.mutableLongStateOf
 import com.gokhan.goflows.data.backup.DriveApiException
 import com.gokhan.goflows.data.backup.DriveBackup
 import com.gokhan.goflows.data.backup.DriveBackupFile
+import com.gokhan.goflows.data.backup.DriveBackupWorker
 
 import androidx.compose.foundation.BorderStroke
 
@@ -558,6 +560,8 @@ fun SettingsScreen(
     var driveRestoreTarget by remember { mutableStateOf<DriveBackupFile?>(null) }
     var showDriveDisconnect by remember { mutableStateOf(false) }
     var pendingDriveAction by remember { mutableStateOf<DriveAction?>(null) }
+    var driveAuto by remember { mutableStateOf(userPrefs?.let { DriveBackup.isAutoEnabled(it) } ?: false) }
+    var driveAutoNeedsConsent by remember { mutableStateOf(userPrefs?.let { DriveBackup.autoNeedsConsent(it) } ?: false) }
 
     fun driveError(e: Throwable) {
         android.util.Log.w("DriveBackup", "Drive işlemi başarısız", e)
@@ -573,12 +577,14 @@ fun SettingsScreen(
                 when (action) {
                     DriveAction.CONNECT -> {
                         driveEmail = DriveBackup.connect(prefs, token)
+                        driveAutoNeedsConsent = false
                         Toast.makeText(context, txt(R.string.drive_baglandi), Toast.LENGTH_SHORT).show()
                     }
                     DriveAction.BACKUP -> {
                         if (driveEmail == null) driveEmail = DriveBackup.connect(prefs, token)
                         DriveBackup.backup(prefs, token, onCreateBackup())
                         driveLastBackup = DriveBackup.lastBackupAt(prefs)
+                        driveAutoNeedsConsent = false
                         Toast.makeText(context, txt(R.string.drive_yedeklendi), Toast.LENGTH_SHORT).show()
                     }
                     DriveAction.LIST -> {
@@ -618,7 +624,8 @@ fun SettingsScreen(
         driveBusy = true
         scope.launch {
             try {
-                when (val auth = DriveBackup.authorize(activity)) {
+                // Bağlıyken istek o hesaba sabitlenir (birden çok Google hesabında seçici çıkmaz).
+                when (val auth = DriveBackup.authorize(activity, driveEmail)) {
                     is DriveBackup.Auth.Granted -> runDrive(action, auth.token)
                     is DriveBackup.Auth.NeedsConsent -> {
                         pendingDriveAction = action
@@ -1286,6 +1293,23 @@ fun SettingsScreen(
                                         onClick = { startDrive(DriveAction.BACKUP) }
                                     )
                                     SettingsSubDivider()
+                                    SettingsSubSwitchRow(
+                                        icon = Icons.Default.CloudSync,
+                                        title = txt(R.string.drive_otomatik_yedek),
+                                        subtitle = if (driveAuto && driveAutoNeedsConsent) {
+                                            txt(R.string.drive_otomatik_izin_gerekli)
+                                        } else {
+                                            txtPlural(R.plurals.drive_otomatik_aciklama, DriveBackup.AUTO_KEEP)
+                                        },
+                                        checked = driveAuto,
+                                        onCheckedChange = { enabled ->
+                                            DriveBackup.setAutoEnabled(userPrefs, enabled)
+                                            DriveBackupWorker.sync(context, enabled)
+                                            driveAuto = enabled
+                                            driveAutoNeedsConsent = false
+                                        }
+                                    )
+                                    SettingsSubDivider()
                                     SettingsSubRow(
                                         icon = Icons.Default.CloudDownload,
                                         title = txt(R.string.drive_geri_yukle),
@@ -1501,7 +1525,10 @@ fun SettingsScreen(
                     showDriveDisconnect = false
                     val prefs = userPrefs ?: return@TextButton
                     scope.launch {
+                        DriveBackupWorker.sync(context, false)
                         DriveBackup.disconnect(context, prefs)
+                        driveAuto = false
+                        driveAutoNeedsConsent = false
                         driveEmail = null
                         driveLastBackup = 0L
                         driveToken = null
