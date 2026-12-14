@@ -64,6 +64,7 @@
     <string name="tum_islemleri_limitleri_ve">Tüm işlemleri, limitleri ve birikimleri temizle</string>
     <string name="hesaptan_cikis_yap">Hesaptan Çıkış Yap</string>
     <string name="oturumu_kapat_ve_giris">Oturumu kapat ve giriş ekranına dön</string>
+    <string name="cikis_yapmak_istiyor_musunuz">Hesabından çıkış yapmak istediğine emin misin?</string>
     <string name="profil_resmi">Profil Resmi</string>
     <string name="galeriden_sec">Galeriden Seç</string>
     <string name="cihazindaki_fotograflardan_birin">Cihazındaki fotoğraflardan birini seç</string>

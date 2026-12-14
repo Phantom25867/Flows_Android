@@ -38,8 +38,7 @@ class MainActivity : ComponentActivity() {
         Strings.bind(this)
         enableEdgeToEdge()
         setContent {
-            // Uygulama tasarımı koyu tema üzerine kurulu; dinamik renkler GoFlowsColors ile çakışmasın.
-            GoFlowsTheme(darkTheme = true, dynamicColor = false) {
+            GoFlowsTheme {
                 GoFlowsApp()
             }
         }

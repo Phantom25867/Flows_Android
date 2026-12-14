@@ -65,6 +65,7 @@ tum_verileri_sifirla	Reset All Data
 tum_islemleri_limitleri_ve	Clear all transactions, limits and savings
 hesaptan_cikis_yap	Sign Out
 oturumu_kapat_ve_giris	Sign out and return to the sign-in screen
+cikis_yapmak_istiyor_musunuz	Are you sure you want to sign out?
 profil_resmi	Profile Photo
 galeriden_sec	Choose from Gallery
 cihazindaki_fotograflardan_birin	Pick one of the photos on your device

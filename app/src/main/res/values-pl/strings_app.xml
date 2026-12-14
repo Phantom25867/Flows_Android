@@ -64,6 +64,7 @@
     <string name="tum_islemleri_limitleri_ve">Usuń wszystkie transakcje, limity i oszczędności</string>
     <string name="hesaptan_cikis_yap">Wyloguj się z konta</string>
     <string name="oturumu_kapat_ve_giris">Wyloguj się i wróć do ekranu logowania</string>
+    <string name="cikis_yapmak_istiyor_musunuz">Czy na pewno chcesz się wylogować?</string>
     <string name="profil_resmi">Zdjęcie profilowe</string>
     <string name="galeriden_sec">Wybierz z galerii</string>
     <string name="cihazindaki_fotograflardan_birin">Wybierz zdjęcie z urządzenia</string>

@@ -64,6 +64,7 @@
     <string name="tum_islemleri_limitleri_ve">すべての取引・上限・貯蓄を削除します</string>
     <string name="hesaptan_cikis_yap">ログアウト</string>
     <string name="oturumu_kapat_ve_giris">ログアウトしてログイン画面に戻ります</string>
+    <string name="cikis_yapmak_istiyor_musunuz">本当にログアウトしますか？</string>
     <string name="profil_resmi">プロフィール写真</string>
     <string name="galeriden_sec">ギャラリーから選択</string>
     <string name="cihazindaki_fotograflardan_birin">端末内の写真を選択します</string>

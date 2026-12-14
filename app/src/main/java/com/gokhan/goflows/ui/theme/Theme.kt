@@ -1,57 +1,41 @@
 package com.gokhan.goflows.ui.theme
 
-import android.app.Activity
-import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import com.gokhan.goflows.ui.screen.GoFlowsColors
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
+// Uygulama bilinçli olarak yalnızca koyu temayla tasarlandı: ekranlar GoFlowsColors'ı kullanır.
+// MaterialTheme da aynı renklerden beslenir; böylece varsayılan M3 bileşenleri
+// (buton, diyalog, anahtar vb.) sistem temasından veya mor varsayılanlardan etkilenmez.
+private val GoFlowsColorScheme = darkColorScheme(
+    primary = GoFlowsColors.green,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    secondary = GoFlowsColors.blue,
+    onSecondary = Color.Black,
+    tertiary = GoFlowsColors.orange,
+    onTertiary = Color.Black,
+    error = GoFlowsColors.red,
+    onError = Color.White,
+    background = GoFlowsColors.background,
+    onBackground = Color.White,
+    surface = GoFlowsColors.surface,
+    onSurface = Color.White,
+    surfaceVariant = GoFlowsColors.card,
+    onSurfaceVariant = GoFlowsColors.textSecondary,
+    surfaceContainer = GoFlowsColors.card,
+    surfaceContainerHigh = GoFlowsColors.cardActive,
+    outline = GoFlowsColors.textSecondary,
+    outlineVariant = GoFlowsColors.divider
 )
 
 @Composable
 fun GoFlowsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = GoFlowsColorScheme,
         typography = Typography,
         content = content
     )

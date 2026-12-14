@@ -64,6 +64,7 @@
     <string name="tum_islemleri_limitleri_ve">Apague todas as transações, limites e economias</string>
     <string name="hesaptan_cikis_yap">Sair da conta</string>
     <string name="oturumu_kapat_ve_giris">Sair e voltar para a tela de login</string>
+    <string name="cikis_yapmak_istiyor_musunuz">Tem certeza de que deseja sair?</string>
     <string name="profil_resmi">Foto do perfil</string>
     <string name="galeriden_sec">Escolher da galeria</string>
     <string name="cihazindaki_fotograflardan_birin">Escolha uma foto do seu dispositivo</string>

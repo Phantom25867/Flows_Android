@@ -157,6 +157,7 @@ import androidx.compose.material3.HorizontalDivider
 
 import androidx.compose.material3.Icon
 
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.IconButton
 
 import androidx.compose.material3.IconButtonDefaults
@@ -374,6 +375,7 @@ fun SettingsScreen(
     var showCountryDialog by remember { mutableStateOf(false) }
     var isNotificationsExpanded by remember { mutableStateOf(false) }
     var resetStep by remember { mutableIntStateOf(0) }
+    var showLogoutConfirm by remember { mutableStateOf(false) }
 
 
 
@@ -765,11 +767,11 @@ fun SettingsScreen(
 
 
 
-                        IconButton(
+                        FilledTonalIconButton(
 
                             onClick = { showProfileEdit = true },
 
-                            colors = IconButtonDefaults.iconButtonColors(
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
 
                                 containerColor = GoFlowsColors.surface
 
@@ -792,9 +794,9 @@ fun SettingsScreen(
                         }
 
                         Spacer(Modifier.width(6.dp))
-                        IconButton(
-                            onClick = onLogout,
-                            colors = IconButtonDefaults.iconButtonColors(
+                        FilledTonalIconButton(
+                            onClick = { showLogoutConfirm = true },
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = GoFlowsColors.surface
                             )
                         ) {
@@ -1071,7 +1073,7 @@ fun SettingsScreen(
                                 title = txt(R.string.hesaptan_cikis_yap),
                                 subtitle = txt(R.string.oturumu_kapat_ve_giris),
                                 titleColor = GoFlowsColors.red,
-                                onClick = onLogout
+                                onClick = { showLogoutConfirm = true }
                             )
                         }
                     }
@@ -1276,11 +1278,12 @@ fun SettingsScreen(
 
             },
 
-            confirmButton = {
+            confirmButton = {},
+            dismissButton = {
 
                 TextButton(onClick = { showPhotoSourceDialog = false }) {
 
-                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                    Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
 
                 }
 
@@ -1358,9 +1361,10 @@ fun SettingsScreen(
                     }
                 }
             },
-            confirmButton = {
+            confirmButton = {},
+            dismissButton = {
                 TextButton(onClick = { showCurrencyDialog = false }) {
-                    Text(txt(R.string.iptal), color = GoFlowsColors.textSecondary)
+                    Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
                 }
             }
         )
@@ -1396,9 +1400,10 @@ fun SettingsScreen(
                     }
                 }
             },
-            confirmButton = {
+            confirmButton = {},
+            dismissButton = {
                 TextButton(onClick = { showLanguageDialog = false }) {
-                    Text(txt(R.string.iptal), color = GoFlowsColors.textSecondary)
+                    Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
                 }
             }
         )
@@ -1435,9 +1440,10 @@ fun SettingsScreen(
                     }
                 }
             },
-            confirmButton = {
+            confirmButton = {},
+            dismissButton = {
                 TextButton(onClick = { showCountryDialog = false }) {
-                    Text(txt(R.string.iptal), color = GoFlowsColors.textSecondary)
+                    Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
                 }
             }
         )
@@ -1537,7 +1543,7 @@ fun SettingsScreen(
 
                 TextButton(onClick = { resetStep = 2 }) {
 
-                    Text(txt(R.string.devam_et), color = GoFlowsColors.orange, fontWeight = FontWeight.Bold)
+                    Text(txt(R.string.devam_et), color = GoFlowsColors.red, fontWeight = FontWeight.Bold)
 
                 }
 
@@ -1558,6 +1564,40 @@ fun SettingsScreen(
     }
 
 
+
+    if (showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirm = false },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.hesaptan_cikis_yap), color = GoFlowsColors.red, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    txt(R.string.cikis_yapmak_istiyor_musunuz),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutConfirm = false
+                        onLogout()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GoFlowsColors.red,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text(txt(R.string.cikis_yap), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirm = false }) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
 
     if (resetStep == 2) {
 
@@ -1597,11 +1637,14 @@ fun SettingsScreen(
 
                     },
 
-                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.red)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = GoFlowsColors.red,
+                        contentColor = Color.White
+                    )
 
                 ) {
 
-                    Text(txt(R.string.evet_sifirla), color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(txt(R.string.evet_sifirla), fontWeight = FontWeight.Bold)
 
                 }
 

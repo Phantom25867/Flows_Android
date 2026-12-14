@@ -64,6 +64,7 @@
     <string name="tum_islemleri_limitleri_ve">모든 거래, 한도, 저축을 삭제합니다</string>
     <string name="hesaptan_cikis_yap">계정에서 로그아웃</string>
     <string name="oturumu_kapat_ve_giris">로그아웃하고 로그인 화면으로 돌아갑니다</string>
+    <string name="cikis_yapmak_istiyor_musunuz">정말 로그아웃하시겠어요?</string>
     <string name="profil_resmi">프로필 사진</string>
     <string name="galeriden_sec">갤러리에서 선택</string>
     <string name="cihazindaki_fotograflardan_birin">기기에 있는 사진을 선택하세요</string>

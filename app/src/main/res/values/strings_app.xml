@@ -64,6 +64,7 @@
     <string name="tum_islemleri_limitleri_ve">Clear all transactions, limits and savings</string>
     <string name="hesaptan_cikis_yap">Sign Out</string>
     <string name="oturumu_kapat_ve_giris">Sign out and return to the sign-in screen</string>
+    <string name="cikis_yapmak_istiyor_musunuz">Are you sure you want to sign out?</string>
     <string name="profil_resmi">Profile Photo</string>
     <string name="galeriden_sec">Choose from Gallery</string>
     <string name="cihazindaki_fotograflardan_birin">Pick one of the photos on your device</string>

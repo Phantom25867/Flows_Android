@@ -67,6 +67,7 @@ tum_verileri_sifirla	Restablecer todos los datos
 tum_islemleri_limitleri_ve	Borra todos los movimientos, límites y ahorros
 hesaptan_cikis_yap	Cerrar sesión
 oturumu_kapat_ve_giris	Cierra sesión y vuelve a la pantalla de inicio
+cikis_yapmak_istiyor_musunuz	¿Seguro que quieres cerrar sesión?
 profil_resmi	Foto de perfil
 galeriden_sec	Elegir de la galería
 cihazindaki_fotograflardan_birin	Elige una foto de tu dispositivo

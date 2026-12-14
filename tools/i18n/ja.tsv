@@ -63,6 +63,7 @@ tum_verileri_sifirla	すべてのデータをリセット
 tum_islemleri_limitleri_ve	すべての取引・上限・貯蓄を削除します
 hesaptan_cikis_yap	ログアウト
 oturumu_kapat_ve_giris	ログアウトしてログイン画面に戻ります
+cikis_yapmak_istiyor_musunuz	本当にログアウトしますか？
 profil_resmi	プロフィール写真
 galeriden_sec	ギャラリーから選択
 cihazindaki_fotograflardan_birin	端末内の写真を選択します

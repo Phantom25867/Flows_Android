@@ -63,6 +63,7 @@ tum_verileri_sifirla	모든 데이터 초기화
 tum_islemleri_limitleri_ve	모든 거래, 한도, 저축을 삭제합니다
 hesaptan_cikis_yap	계정에서 로그아웃
 oturumu_kapat_ve_giris	로그아웃하고 로그인 화면으로 돌아갑니다
+cikis_yapmak_istiyor_musunuz	정말 로그아웃하시겠어요?
 profil_resmi	프로필 사진
 galeriden_sec	갤러리에서 선택
 cihazindaki_fotograflardan_birin	기기에 있는 사진을 선택하세요

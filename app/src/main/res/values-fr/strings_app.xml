@@ -64,6 +64,7 @@
     <string name="tum_islemleri_limitleri_ve">Effacer toutes les opérations, limites et économies</string>
     <string name="hesaptan_cikis_yap">Se déconnecter</string>
     <string name="oturumu_kapat_ve_giris">Se déconnecter et revenir à l\'écran de connexion</string>
+    <string name="cikis_yapmak_istiyor_musunuz">Voulez-vous vraiment vous déconnecter ?</string>
     <string name="profil_resmi">Photo de profil</string>
     <string name="galeriden_sec">Choisir dans la galerie</string>
     <string name="cihazindaki_fotograflardan_birin">Choisissez une photo de votre appareil</string>
