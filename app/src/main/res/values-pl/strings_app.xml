@@ -631,6 +631,7 @@
     <string name="drive_son_yedek">%1$s • Ostatnia kopia: %2$s</string>
     <string name="drive_otomatik_yedek">Automatyczna kopia</string>
     <string name="drive_otomatik_izin_gerekli">Ostatnia automatyczna kopia nie powiodła się: Google ponownie potrzebuje Twojej zgody. Stuknij „Kopia na Dysk”, aby ją odnowić.</string>
+    <string name="drive_otomatik_etiket">Automatyczna</string>
     <string name="drive_yedek_yok">%1$s • Brak kopii na Dysku</string>
     <string name="drive_geri_yukle">Przywróć z Dysku</string>
     <string name="drive_geri_yukle_aciklama">Wybierz jedną z kopii na Dysku</string>

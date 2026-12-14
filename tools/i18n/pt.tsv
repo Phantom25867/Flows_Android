@@ -676,6 +676,7 @@ drive_otomatik_aciklama#one	Uma vez por dia, carregando e no Wi-Fi. O último %1
 drive_otomatik_aciklama#other	Uma vez por dia, carregando e no Wi-Fi. Os últimos %1$d backups automáticos são mantidos.
 drive_otomatik_aciklama#many	Uma vez por dia, carregando e no Wi-Fi. Os últimos %1$d backups automáticos são mantidos.
 drive_otomatik_izin_gerekli	O último backup automático falhou: o Google precisa da sua permissão de novo. Toque em "Fazer backup no Drive" para renová-la.
+drive_otomatik_etiket	Automático
 drive_yedek_yok	%1$s • Nenhum backup no Drive ainda
 drive_geri_yukle	Restaurar do Drive
 drive_geri_yukle_aciklama	Escolha um dos seus backups no Drive

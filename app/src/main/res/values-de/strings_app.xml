@@ -631,6 +631,7 @@
     <string name="drive_son_yedek">%1$s • Letzte Sicherung: %2$s</string>
     <string name="drive_otomatik_yedek">Automatisch sichern</string>
     <string name="drive_otomatik_izin_gerekli">Die letzte automatische Sicherung ist fehlgeschlagen: Google benötigt erneut deine Erlaubnis. Tippe auf „In Drive sichern“, um sie zu erneuern.</string>
+    <string name="drive_otomatik_etiket">Automatisch</string>
     <string name="drive_yedek_yok">%1$s • Noch keine Drive-Sicherung</string>
     <string name="drive_geri_yukle">Aus Drive wiederherstellen</string>
     <string name="drive_geri_yukle_aciklama">Wähle eine deiner Drive-Sicherungen</string>

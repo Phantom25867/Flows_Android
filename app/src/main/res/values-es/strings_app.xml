@@ -631,6 +631,7 @@
     <string name="drive_son_yedek">%1$s • Última copia: %2$s</string>
     <string name="drive_otomatik_yedek">Copia automática</string>
     <string name="drive_otomatik_izin_gerekli">La última copia automática falló: Google necesita de nuevo tu permiso. Toca «Copia en Drive» para renovarlo.</string>
+    <string name="drive_otomatik_etiket">Automática</string>
     <string name="drive_yedek_yok">%1$s • Aún no hay copias en Drive</string>
     <string name="drive_geri_yukle">Restaurar desde Drive</string>
     <string name="drive_geri_yukle_aciklama">Elige una de tus copias en Drive</string>

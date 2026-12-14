@@ -631,6 +631,7 @@
     <string name="drive_son_yedek">%1$s • Dernière sauvegarde : %2$s</string>
     <string name="drive_otomatik_yedek">Sauvegarde automatique</string>
     <string name="drive_otomatik_izin_gerekli">La dernière sauvegarde automatique a échoué : Google doit à nouveau obtenir votre autorisation. Appuyez sur « Sauvegarder sur Drive » pour la renouveler.</string>
+    <string name="drive_otomatik_etiket">Automatique</string>
     <string name="drive_yedek_yok">%1$s • Aucune sauvegarde Drive</string>
     <string name="drive_geri_yukle">Restaurer depuis Drive</string>
     <string name="drive_geri_yukle_aciklama">Choisissez une de vos sauvegardes Drive</string>

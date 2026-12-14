@@ -631,6 +631,7 @@
     <string name="drive_son_yedek">%1$s • 最終バックアップ: %2$s</string>
     <string name="drive_otomatik_yedek">自動バックアップ</string>
     <string name="drive_otomatik_izin_gerekli">前回の自動バックアップに失敗しました。Googleの許可が再度必要です。「ドライブにバックアップ」をタップして更新してください。</string>
+    <string name="drive_otomatik_etiket">自動</string>
     <string name="drive_yedek_yok">%1$s • ドライブのバックアップはまだありません</string>
     <string name="drive_geri_yukle">ドライブから復元</string>
     <string name="drive_geri_yukle_aciklama">ドライブのバックアップを選択</string>

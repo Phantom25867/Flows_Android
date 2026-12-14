@@ -631,6 +631,7 @@
     <string name="drive_son_yedek">%1$s • Ultimo backup: %2$s</string>
     <string name="drive_otomatik_yedek">Backup automatico</string>
     <string name="drive_otomatik_izin_gerekli">L\'ultimo backup automatico non è riuscito: Google ha di nuovo bisogno della tua autorizzazione. Tocca \"Backup su Drive\" per rinnovarla.</string>
+    <string name="drive_otomatik_etiket">Automatico</string>
     <string name="drive_yedek_yok">%1$s • Nessun backup su Drive</string>
     <string name="drive_geri_yukle">Ripristina da Drive</string>
     <string name="drive_geri_yukle_aciklama">Scegli uno dei backup su Drive</string>

@@ -644,6 +644,7 @@ drive_son_yedek	%1$s • 마지막 백업: %2$s
 drive_otomatik_yedek	자동 백업
 drive_otomatik_aciklama#other	하루에 한 번, 충전 중이고 Wi-Fi에 연결되어 있을 때 실행됩니다. 최근 자동 백업 %1$d개를 보관합니다.
 drive_otomatik_izin_gerekli	마지막 자동 백업에 실패했습니다. Google 권한이 다시 필요합니다. '드라이브에 백업'을 탭해 갱신하세요.
+drive_otomatik_etiket	자동
 drive_yedek_yok	%1$s • 아직 드라이브 백업 없음
 drive_geri_yukle	드라이브에서 복원
 drive_geri_yukle_aciklama	드라이브 백업 중 하나를 선택

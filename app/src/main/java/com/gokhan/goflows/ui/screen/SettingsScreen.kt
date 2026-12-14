@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.runtime.mutableLongStateOf
+import com.gokhan.goflows.data.backup.DriveApi
 import com.gokhan.goflows.data.backup.DriveApiException
 import com.gokhan.goflows.data.backup.DriveBackup
 import com.gokhan.goflows.data.backup.DriveBackupFile
@@ -1447,7 +1448,8 @@ fun SettingsScreen(
                                         fontWeight = FontWeight.SemiBold
                                     )
                                     Text(
-                                        android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes),
+                                        android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes) +
+                                            if (file.name.startsWith(DriveApi.AUTO_PREFIX)) " • " + txt(R.string.drive_otomatik_etiket) else "",
                                         color = GoFlowsColors.textSecondary,
                                         fontSize = 12.sp
                                     )
@@ -2563,7 +2565,7 @@ private fun SettingsSubSwitchRow(
         Icon(icon, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(18.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = GoFlowsColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 11.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
         Switch(
             checked = checked,

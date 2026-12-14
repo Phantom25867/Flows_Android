@@ -692,6 +692,7 @@ drive_otomatik_aciklama#few	Raz dziennie podczas ładowania i przez Wi-Fi. Przec
 drive_otomatik_aciklama#many	Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywanych jest %1$d ostatnich kopii automatycznych.
 drive_otomatik_aciklama#other	Raz dziennie podczas ładowania i przez Wi-Fi. Przechowywane jest %1$d ostatniej kopii automatycznej.
 drive_otomatik_izin_gerekli	Ostatnia automatyczna kopia nie powiodła się: Google ponownie potrzebuje Twojej zgody. Stuknij „Kopia na Dysk”, aby ją odnowić.
+drive_otomatik_etiket	Automatyczna
 drive_yedek_yok	%1$s • Brak kopii na Dysku
 drive_geri_yukle	Przywróć z Dysku
 drive_geri_yukle_aciklama	Wybierz jedną z kopii na Dysku

@@ -676,6 +676,7 @@ drive_otomatik_aciklama#one	Une fois par jour, pendant la charge et en Wi-Fi. La
 drive_otomatik_aciklama#other	Une fois par jour, pendant la charge et en Wi-Fi. Les %1$d dernières sauvegardes automatiques sont conservées.
 drive_otomatik_aciklama#many	Une fois par jour, pendant la charge et en Wi-Fi. Les %1$d dernières sauvegardes automatiques sont conservées.
 drive_otomatik_izin_gerekli	La dernière sauvegarde automatique a échoué : Google doit à nouveau obtenir votre autorisation. Appuyez sur « Sauvegarder sur Drive » pour la renouveler.
+drive_otomatik_etiket	Automatique
 drive_yedek_yok	%1$s • Aucune sauvegarde Drive
 drive_geri_yukle	Restaurer depuis Drive
 drive_geri_yukle_aciklama	Choisissez une de vos sauvegardes Drive

@@ -676,6 +676,7 @@ drive_otomatik_aciklama#one	Una vez al día, mientras se carga y con Wi-Fi. Se c
 drive_otomatik_aciklama#other	Una vez al día, mientras se carga y con Wi-Fi. Se conservan las últimas %1$d copias automáticas.
 drive_otomatik_aciklama#many	Una vez al día, mientras se carga y con Wi-Fi. Se conservan las últimas %1$d copias automáticas.
 drive_otomatik_izin_gerekli	La última copia automática falló: Google necesita de nuevo tu permiso. Toca «Copia en Drive» para renovarlo.
+drive_otomatik_etiket	Automática
 drive_yedek_yok	%1$s • Aún no hay copias en Drive
 drive_geri_yukle	Restaurar desde Drive
 drive_geri_yukle_aciklama	Elige una de tus copias en Drive
