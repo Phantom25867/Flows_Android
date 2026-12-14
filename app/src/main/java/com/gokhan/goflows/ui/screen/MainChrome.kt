@@ -1,5 +1,7 @@
 package com.gokhan.goflows.ui.screen
 
+import androidx.compose.ui.res.stringResource
+
 import com.gokhan.goflows.R
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -106,7 +108,7 @@ fun GoFlowsTopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppLogoIcon(iconSize = 36.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("GoFlows", color = GoFlowsColors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.app_name), color = GoFlowsColors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {

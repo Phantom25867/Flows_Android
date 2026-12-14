@@ -603,7 +603,7 @@
     <string name="uygulama_kilidi_aciklama">Asks for fingerprint, face or screen lock on open</string>
     <string name="uygulama_kilidi_kullanilamaz">Set up a screen lock (PIN, pattern or fingerprint) on your device first</string>
     <string name="kimligini_dogrula">Verify it’s you</string>
-    <string name="kilit_baslik">GoFlows is locked</string>
+    <string name="kilit_baslik">Flows is locked</string>
     <string name="kilit_aciklama">Verify your identity to continue</string>
     <string name="kilidi_ac">Unlock</string>
     <string name="hakkinda">About</string>
@@ -622,8 +622,8 @@
     <string name="oturum_ve_veriler">Session &amp; Data</string>
     <string name="yedegi_eposta_ile_gonder">Email it to yourself</string>
     <string name="yedek_eposta_aciklama">Sends the backup file as an email attachment</string>
-    <string name="yedek_eposta_konu">GoFlows backup</string>
-    <string name="yedek_eposta_metin">Your GoFlows backup is attached. To restore it, open Settings &gt; Account &gt; Restore from backup in the app.</string>
+    <string name="yedek_eposta_konu">Flows backup</string>
+    <string name="yedek_eposta_metin">Your Flows backup is attached. To restore it, open Settings &gt; Account &gt; Restore from backup in the app.</string>
     <string name="eposta_uygulamasi_yok">No email app found on this device</string>
     <string name="drive_baglan">Connect Google Drive</string>
     <string name="drive_baglan_aciklama">Keep your backups in your own Drive</string>

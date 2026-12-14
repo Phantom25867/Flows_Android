@@ -1,4 +1,4 @@
-GoFlows, paranın nereye gittiğini ve gönül rahatlığıyla ne kadar harcayabileceğini kolayca görmeni sağlar.
+Flows, paranın nereye gittiğini ve gönül rahatlığıyla ne kadar harcayabileceğini kolayca görmeni sağlar.
 
 ★ SANİYELER İÇİNDE HARCAMA EKLE
 • Fişi tara: toplam, KDV ve mağaza adı otomatik okunur

@@ -603,7 +603,7 @@
     <string name="uygulama_kilidi_aciklama">Fordert beim Öffnen Fingerabdruck, Gesicht oder Displaysperre</string>
     <string name="uygulama_kilidi_kullanilamaz">Richte zuerst eine Displaysperre (PIN, Muster oder Fingerabdruck) ein</string>
     <string name="kimligini_dogrula">Identität bestätigen</string>
-    <string name="kilit_baslik">GoFlows ist gesperrt</string>
+    <string name="kilit_baslik">Flows ist gesperrt</string>
     <string name="kilit_aciklama">Bestätige deine Identität, um fortzufahren</string>
     <string name="kilidi_ac">Entsperren</string>
     <string name="hakkinda">Über</string>
@@ -622,8 +622,8 @@
     <string name="oturum_ve_veriler">Sitzung &amp; Daten</string>
     <string name="yedegi_eposta_ile_gonder">An dich selbst mailen</string>
     <string name="yedek_eposta_aciklama">Sendet die Sicherungsdatei als E-Mail-Anhang</string>
-    <string name="yedek_eposta_konu">GoFlows-Sicherung</string>
-    <string name="yedek_eposta_metin">Deine GoFlows-Sicherung ist angehängt. Zum Wiederherstellen öffne in der App Einstellungen &gt; Konto &gt; Aus Sicherung wiederherstellen.</string>
+    <string name="yedek_eposta_konu">Flows-Sicherung</string>
+    <string name="yedek_eposta_metin">Deine Flows-Sicherung ist angehängt. Zum Wiederherstellen öffne in der App Einstellungen &gt; Konto &gt; Aus Sicherung wiederherstellen.</string>
     <string name="eposta_uygulamasi_yok">Keine E-Mail-App auf diesem Gerät gefunden</string>
     <string name="drive_baglan">Google Drive verbinden</string>
     <string name="drive_baglan_aciklama">Bewahre deine Sicherungen in deinem Drive auf</string>

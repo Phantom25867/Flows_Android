@@ -615,7 +615,7 @@ uygulama_kilidi	앱 잠금
 uygulama_kilidi_aciklama	실행 시 지문, 얼굴 또는 화면 잠금을 요구합니다
 uygulama_kilidi_kullanilamaz	먼저 기기에 화면 잠금(PIN, 패턴 또는 지문)을 설정하세요
 kimligini_dogrula	본인 확인
-kilit_baslik	GoFlows가 잠겨 있습니다
+kilit_baslik	Flows가 잠겨 있습니다
 kilit_aciklama	계속하려면 본인 확인을 해 주세요
 kilidi_ac	잠금 해제
 hakkinda	정보
@@ -634,8 +634,8 @@ tema_aciklama	라이트·다크 모드 및 색상 테마
 oturum_ve_veriler	세션 및 데이터
 yedegi_eposta_ile_gonder	내 이메일로 보내기
 yedek_eposta_aciklama	백업 파일을 이메일 첨부로 보냅니다
-yedek_eposta_konu	GoFlows 백업
-yedek_eposta_metin	GoFlows 백업이 첨부되어 있습니다. 복원하려면 앱에서 설정 > 계정 > 백업에서 복원을 여세요.
+yedek_eposta_konu	Flows 백업
+yedek_eposta_metin	Flows 백업이 첨부되어 있습니다. 복원하려면 앱에서 설정 > 계정 > 백업에서 복원을 여세요.
 eposta_uygulamasi_yok	이 기기에 이메일 앱이 없습니다
 drive_baglan	Google 드라이브 연결
 drive_baglan_aciklama	내 드라이브에 백업 보관

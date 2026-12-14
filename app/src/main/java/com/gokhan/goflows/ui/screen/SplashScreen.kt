@@ -1,5 +1,7 @@
 package com.gokhan.goflows.ui.screen
 
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -43,7 +45,7 @@ fun SplashScreen(onTimeout: () -> Unit) {
     ) {
         Image(
             painter = painterResource(R.drawable.app_splash),
-            contentDescription = "Flows",
+            contentDescription = stringResource(R.string.app_name),
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )

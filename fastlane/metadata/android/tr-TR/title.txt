@@ -1,1 +1,1 @@
-GoFlows: Bütçe ve Harcama
+Flows: Bütçe ve Harcama

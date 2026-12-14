@@ -1,4 +1,4 @@
-GoFlows makes it easy to see where your money goes and what you can safely spend.
+Flows makes it easy to see where your money goes and what you can safely spend.
 
 ★ ADD EXPENSES IN SECONDS
 • Scan a receipt: the total, tax and store name are read automatically

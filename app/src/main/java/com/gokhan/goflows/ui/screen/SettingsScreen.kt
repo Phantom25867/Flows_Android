@@ -1205,7 +1205,7 @@ fun SettingsScreen(
                                     val json = onCreateBackup()
                                     val ok = shareTextFile(
                                         context = context,
-                                        fileName = "goflows_yedek.json",
+                                        fileName = "flows_yedek.json",
                                         mime = "application/json",
                                         content = json
                                     )
@@ -1259,7 +1259,7 @@ fun SettingsScreen(
                                     val csv = buildTransactionsCsv(transactions)
                                     val ok = shareTextFile(
                                         context = context,
-                                        fileName = "goflows_islemler.csv",
+                                        fileName = "flows_islemler.csv",
                                         mime = "text/csv",
                                         content = csv
                                     )
@@ -1449,7 +1449,7 @@ fun SettingsScreen(
                                     )
                                     Text(
                                         android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes) +
-                                            if (file.name.startsWith(DriveApi.AUTO_PREFIX)) " • " + txt(R.string.drive_otomatik_etiket) else "",
+                                            if (DriveApi.isAutoBackup(file.name)) " • " + txt(R.string.drive_otomatik_etiket) else "",
                                         color = GoFlowsColors.textSecondary,
                                         fontSize = 12.sp
                                     )

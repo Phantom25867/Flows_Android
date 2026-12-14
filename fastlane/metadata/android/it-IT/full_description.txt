@@ -1,4 +1,4 @@
-GoFlows ti mostra in modo semplice dove vanno i tuoi soldi e quanto puoi spendere in tranquillità.
+Flows ti mostra in modo semplice dove vanno i tuoi soldi e quanto puoi spendere in tranquillità.
 
 ★ AGGIUNGI UNA SPESA IN POCHI SECONDI
 • Scansiona lo scontrino: totale, IVA e negozio vengono letti automaticamente

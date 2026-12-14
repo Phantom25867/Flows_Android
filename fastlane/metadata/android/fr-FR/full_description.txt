@@ -1,4 +1,4 @@
-GoFlows vous montre simplement où va votre argent et combien vous pouvez dépenser sans risque.
+Flows vous montre simplement où va votre argent et combien vous pouvez dépenser sans risque.
 
 ★ AJOUTEZ UNE DÉPENSE EN QUELQUES SECONDES
 • Scannez un ticket : total, TVA et nom du magasin sont lus automatiquement

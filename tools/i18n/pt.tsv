@@ -645,7 +645,7 @@ uygulama_kilidi	Bloqueio do app
 uygulama_kilidi_aciklama	Pede digital, rosto ou bloqueio de tela ao abrir
 uygulama_kilidi_kullanilamaz	Primeiro configure um bloqueio de tela (PIN, padrão ou digital)
 kimligini_dogrula	Confirme sua identidade
-kilit_baslik	GoFlows está bloqueado
+kilit_baslik	Flows está bloqueado
 kilit_aciklama	Confirme sua identidade para continuar
 kilidi_ac	Desbloquear
 hakkinda	Sobre
@@ -664,8 +664,8 @@ tema_aciklama	Modo claro, escuro e tema de cores
 oturum_ve_veriler	Sessão e dados
 yedegi_eposta_ile_gonder	Enviar para meu e-mail
 yedek_eposta_aciklama	Envia o arquivo de backup como anexo
-yedek_eposta_konu	Backup do GoFlows
-yedek_eposta_metin	Seu backup do GoFlows está anexado. Para restaurar, abra Configurações > Conta > Restaurar backup no app.
+yedek_eposta_konu	Backup do Flows
+yedek_eposta_metin	Seu backup do Flows está anexado. Para restaurar, abra Configurações > Conta > Restaurar backup no app.
 eposta_uygulamasi_yok	Nenhum app de e-mail encontrado neste aparelho
 drive_baglan	Conectar ao Google Drive
 drive_baglan_aciklama	Guarde seus backups no seu Drive

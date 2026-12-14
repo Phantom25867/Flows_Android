@@ -603,7 +603,7 @@
     <string name="uygulama_kilidi_aciklama">起動時に指紋・顔・画面ロックを要求します</string>
     <string name="uygulama_kilidi_kullanilamaz">先に端末で画面ロック（PIN、パターン、指紋）を設定してください</string>
     <string name="kimligini_dogrula">本人確認</string>
-    <string name="kilit_baslik">GoFlowsはロックされています</string>
+    <string name="kilit_baslik">Flowsはロックされています</string>
     <string name="kilit_aciklama">続行するには本人確認を行ってください</string>
     <string name="kilidi_ac">ロック解除</string>
     <string name="hakkinda">このアプリについて</string>
@@ -622,8 +622,8 @@
     <string name="oturum_ve_veriler">セッションとデータ</string>
     <string name="yedegi_eposta_ile_gonder">自分にメールで送る</string>
     <string name="yedek_eposta_aciklama">バックアップファイルをメールに添付して送信</string>
-    <string name="yedek_eposta_konu">GoFlowsのバックアップ</string>
-    <string name="yedek_eposta_metin">GoFlowsのバックアップを添付しました。復元するにはアプリの「設定 &gt; アカウント &gt; バックアップから復元」を開いてください。</string>
+    <string name="yedek_eposta_konu">Flowsのバックアップ</string>
+    <string name="yedek_eposta_metin">Flowsのバックアップを添付しました。復元するにはアプリの「設定 &gt; アカウント &gt; バックアップから復元」を開いてください。</string>
     <string name="eposta_uygulamasi_yok">この端末にメールアプリがありません</string>
     <string name="drive_baglan">Google ドライブに接続</string>
     <string name="drive_baglan_aciklama">バックアップを自分のドライブに保存</string>

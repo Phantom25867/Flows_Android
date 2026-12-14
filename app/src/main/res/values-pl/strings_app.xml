@@ -603,7 +603,7 @@
     <string name="uygulama_kilidi_aciklama">Wymaga odcisku palca, twarzy lub blokady ekranu</string>
     <string name="uygulama_kilidi_kullanilamaz">Najpierw ustaw blokadę ekranu (PIN, wzór lub odcisk palca)</string>
     <string name="kimligini_dogrula">Potwierdź tożsamość</string>
-    <string name="kilit_baslik">GoFlows jest zablokowany</string>
+    <string name="kilit_baslik">Flows jest zablokowany</string>
     <string name="kilit_aciklama">Potwierdź tożsamość, aby kontynuować</string>
     <string name="kilidi_ac">Odblokuj</string>
     <string name="hakkinda">O aplikacji</string>
@@ -622,8 +622,8 @@
     <string name="oturum_ve_veriler">Sesja i dane</string>
     <string name="yedegi_eposta_ile_gonder">Wyślij do siebie e-mailem</string>
     <string name="yedek_eposta_aciklama">Wysyła plik kopii jako załącznik</string>
-    <string name="yedek_eposta_konu">Kopia zapasowa GoFlows</string>
-    <string name="yedek_eposta_metin">Kopia GoFlows jest w załączniku. Aby ją przywrócić, otwórz w aplikacji Ustawienia &gt; Konto &gt; Przywróć kopię.</string>
+    <string name="yedek_eposta_konu">Kopia zapasowa Flows</string>
+    <string name="yedek_eposta_metin">Kopia Flows jest w załączniku. Aby ją przywrócić, otwórz w aplikacji Ustawienia &gt; Konto &gt; Przywróć kopię.</string>
     <string name="eposta_uygulamasi_yok">Nie znaleziono aplikacji pocztowej</string>
     <string name="drive_baglan">Połącz z Dyskiem Google</string>
     <string name="drive_baglan_aciklama">Przechowuj kopie na własnym Dysku</string>

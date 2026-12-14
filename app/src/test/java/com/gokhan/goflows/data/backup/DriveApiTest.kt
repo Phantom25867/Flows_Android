@@ -47,8 +47,8 @@ class DriveApiTest {
             DriveApi.fileMetadata("a \"b\".json", "p1", "application/json")
         )
         assertEquals(
-            """{"name":"GoFlows","mimeType":"application/vnd.google-apps.folder"}""",
-            DriveApi.fileMetadata("GoFlows", null, "application/vnd.google-apps.folder")
+            """{"name":"Flows","mimeType":"application/vnd.google-apps.folder"}""",
+            DriveApi.fileMetadata("Flows", null, "application/vnd.google-apps.folder")
         )
     }
 
@@ -73,5 +73,25 @@ class DriveApiTest {
         val pruned = DriveApi.autoBackupsToPrune((autos + manual).shuffled(), keep = 7)
         assertEquals(listOf("a3", "a2", "a1"), pruned.map { it.id })
         assertTrue(DriveApi.autoBackupsToPrune(autos.take(7) + manual, keep = 7).isEmpty())
+    }
+
+    @Test
+    fun `backups made under the old app name still count as automatic`() {
+        assertTrue(DriveApi.isAutoBackup("Flows-auto-2026-12-14_03-00.json"))
+        assertTrue(DriveApi.isAutoBackup("GoFlows-auto-2026-12-14_03-00.json"))
+        assertTrue(!DriveApi.isAutoBackup("GoFlows-2026-12-14_03-00.json"))
+        assertTrue(!DriveApi.isAutoBackup("Flows-2026-12-14_03-00.json"))
+        val files = listOf(
+            DriveBackupFile("new", "Flows-auto-2026-12-15_03-00.json", 3, 1),
+            DriveBackupFile("old", "GoFlows-auto-2026-12-14_03-00.json", 2, 1),
+            DriveBackupFile("manual", "GoFlows-2026-12-13_03-00.json", 1, 1)
+        )
+        assertEquals(listOf("old"), DriveApi.autoBackupsToPrune(files, keep = 1).map { it.id })
+    }
+
+    @Test
+    fun `folder query can look for the old folder name`() {
+        assertTrue(DriveApi.folderQuery().startsWith("name = 'Flows'"))
+        assertTrue(DriveApi.folderQuery(DriveApi.LEGACY_FOLDER_NAME).startsWith("name = 'GoFlows'"))
     }
 }
