@@ -13,17 +13,21 @@ import java.util.Locale
  */
 object VoiceExpenseParser {
 
+    /** [amountText] her zaman noktalı ondalıkla normalleşir ("1500", "12.50"); [currencyCode] söylenmediyse null. */
     data class Result(
         val amountText: String?,
         val title: String?,
         val categoryId: String?,
-        val subCategoryId: String?
+        val subCategoryId: String?,
+        val currencyCode: String? = null
     )
 
     private class Rule(
         val subCategoryId: String,
         val keywords: Map<String, List<String>>,
-        val brands: List<String> = emptyList()
+        val brands: List<String> = emptyList(),
+        // Gündelik kelimeyle çakışan markalar: yalnızca hiçbir anahtar kelime eşleşmezse bakılır.
+        val weakBrands: List<String> = emptyList()
     ) {
         val categoryId: String get() = subCategoryId.split('_').take(2).joinToString("_")
     }
@@ -71,7 +75,17 @@ object VoiceExpenseParser {
                 "it" to listOf("ristorante", "cena", "pranzo", "pizzeria"), "pl" to listOf("restauracja", "obiad", "kolacja"),
                 "ja" to listOf("レストラン", "外食", "ランチ", "ディナー"), "ko" to listOf("식당", "외식", "점심", "저녁")
             ),
-            brands = listOf("mcdonald", "burger king", "kfc", "domino", "pizza hut", "subway", "popeyes", "five guys")
+            brands = listOf("mcdonald", "burger king", "kfc", "domino", "pizza hut", "popeyes", "five guys"),
+            weakBrands = listOf("subway")
+        ),
+        Rule(
+            "exp_dining_nightlife",
+            mapOf(
+                "tr" to listOf("bar", "pub", "gece kulübü", "meyhane"), "en" to listOf("bar", "pub", "nightclub", "club", "drinks"),
+                "de" to listOf("kneipe", "nachtclub", "bar"), "fr" to listOf("boîte de nuit", "bar"), "es" to listOf("discoteca", "bar", "copas"),
+                "pt" to listOf("balada", "boate", "bar"), "it" to listOf("discoteca", "locale", "bar"), "pl" to listOf("klub", "pub", "bar"),
+                "ja" to listOf("居酒屋", "バー", "クラブ"), "ko" to listOf("술집", "바", "클럽")
+            )
         ),
         Rule(
             "exp_housing_rent_mortgage",
@@ -98,6 +112,14 @@ object VoiceExpenseParser {
             )
         ),
         Rule(
+            "exp_housing_gas_heating",
+            mapOf(
+                "tr" to listOf("doğalgaz", "dogalgaz", "ısınma"), "en" to listOf("gas bill", "heating"), "de" to listOf("gas", "heizung"),
+                "fr" to listOf("gaz", "chauffage"), "es" to listOf("gas", "calefacción"), "pt" to listOf("gás", "aquecimento"),
+                "it" to listOf("gas", "riscaldamento"), "pl" to listOf("gaz", "ogrzewanie"), "ja" to listOf("ガス"), "ko" to listOf("가스", "난방")
+            )
+        ),
+        Rule(
             "exp_transport_fuel_ev_charging",
             mapOf(
                 "tr" to listOf("benzin", "mazot", "akaryakıt", "yakıt", "şarj", "motorin"), "en" to listOf("gas", "gasoline", "petrol", "fuel", "charging"),
@@ -106,15 +128,8 @@ object VoiceExpenseParser {
                 "it" to listOf("benzina", "carburante", "gasolio"), "pl" to listOf("paliwo", "benzyna", "tankowanie"),
                 "ja" to listOf("ガソリン", "給油"), "ko" to listOf("주유", "기름값")
             ),
-            brands = listOf("shell", "opet", "petrol ofisi", "bp", "esso", "totalenergies", "aral", "repsol", "galp", "orlen", "chevron")
-        ),
-        Rule(
-            "exp_housing_gas_heating",
-            mapOf(
-                "tr" to listOf("doğalgaz", "dogalgaz", "ısınma"), "en" to listOf("gas bill", "heating"), "de" to listOf("gas", "heizung"),
-                "fr" to listOf("gaz", "chauffage"), "es" to listOf("gas", "calefacción"), "pt" to listOf("gás", "aquecimento"),
-                "it" to listOf("gas", "riscaldamento"), "pl" to listOf("gaz", "ogrzewanie"), "ja" to listOf("ガス"), "ko" to listOf("가스", "난방")
-            )
+            brands = listOf("opet", "petrol ofisi", "bp", "esso", "totalenergies", "aral", "repsol", "galp", "orlen", "chevron"),
+            weakBrands = listOf("shell")
         ),
         Rule(
             "exp_housing_water_waste",
@@ -138,7 +153,7 @@ object VoiceExpenseParser {
                 "fr" to listOf("forfait", "téléphone"), "es" to listOf("móvil", "teléfono"), "pt" to listOf("celular", "telemóvel"),
                 "it" to listOf("telefono", "cellulare"), "pl" to listOf("telefon", "abonament"), "ja" to listOf("携帯", "スマホ代"), "ko" to listOf("통신비", "휴대폰")
             ),
-            brands = listOf("turkcell", "vodafone", "türk telekom", "verizon", "at&t", "t-mobile", "orange", "movistar")
+            brands = listOf("turkcell", "vodafone", "türk telekom", "verizon", "at&t", "t-mobile", "movistar")
         ),
         Rule(
             "exp_housing_renovation_furniture",
@@ -148,6 +163,25 @@ object VoiceExpenseParser {
                 "it" to listOf("mobili", "ristrutturazione"), "pl" to listOf("meble", "remont"), "ja" to listOf("家具"), "ko" to listOf("가구")
             ),
             brands = listOf("ikea", "koçtaş", "bauhaus", "leroy merlin", "home depot")
+        ),
+        Rule(
+            "exp_transport_insurance_registration",
+            mapOf(
+                "tr" to listOf("kasko", "trafik sigortası", "araç muayene", "araba sigortası"), "en" to listOf("car insurance", "vehicle registration", "auto insurance"),
+                "de" to listOf("kfz-versicherung", "autoversicherung", "kfz-steuer"), "fr" to listOf("assurance auto", "carte grise"),
+                "es" to listOf("seguro del coche", "seguro de coche", "itv"), "pt" to listOf("seguro do carro", "seguro auto", "ipva"),
+                "it" to listOf("assicurazione auto", "bollo auto"), "pl" to listOf("ubezpieczenie oc", "ubezpieczenie samochodu"),
+                "ja" to listOf("自動車保険", "車検"), "ko" to listOf("자동차보험", "자동차 보험")
+            )
+        ),
+        Rule(
+            "exp_transport_loan_leasing",
+            mapOf(
+                "tr" to listOf("araba kredisi", "araç kredisi", "leasing"), "en" to listOf("car loan", "car lease", "auto loan", "leasing"),
+                "de" to listOf("autokredit", "leasing"), "fr" to listOf("crédit auto", "leasing"), "es" to listOf("préstamo del coche", "préstamo de coche", "leasing"),
+                "pt" to listOf("financiamento do carro", "financiamento do veículo", "leasing"), "it" to listOf("prestito auto", "leasing"),
+                "pl" to listOf("kredyt samochodowy", "leasing"), "ja" to listOf("自動車ローン"), "ko" to listOf("자동차 대출", "자동차대출")
+            )
         ),
         Rule(
             "exp_transport_public_transit",
@@ -164,7 +198,8 @@ object VoiceExpenseParser {
                 "tr" to listOf("taksi"), "en" to listOf("taxi", "cab"), "de" to listOf("taxi"), "fr" to listOf("taxi"), "es" to listOf("taxi"),
                 "pt" to listOf("táxi", "taxi"), "it" to listOf("taxi"), "pl" to listOf("taksówka"), "ja" to listOf("タクシー"), "ko" to listOf("택시")
             ),
-            brands = listOf("uber", "bolt", "lyft", "cabify", "bitaksi", "martı", "freenow")
+            brands = listOf("uber", "lyft", "cabify", "bitaksi", "martı", "freenow"),
+            weakBrands = listOf("bolt")
         ),
         Rule(
             "exp_transport_parking_tolls",
@@ -186,12 +221,13 @@ object VoiceExpenseParser {
         Rule(
             "exp_shopping_apparel_footwear",
             mapOf(
-                "tr" to listOf("giyim", "kıyafet", "ayakkabı", "elbise", "mont"), "en" to listOf("clothes", "clothing", "shoes", "jacket"),
+                "tr" to listOf("giyim", "kıyafet", "ayakkabı", "elbise", "mont"), "en" to listOf("clothes", "clothing", "shoes", "jacket", "boots", "sneakers", "trainers"),
                 "de" to listOf("kleidung", "schuhe"), "fr" to listOf("vêtements", "chaussures"), "es" to listOf("ropa", "zapatos"),
                 "pt" to listOf("roupa", "roupas", "sapatos"), "it" to listOf("vestiti", "scarpe", "abbigliamento"), "pl" to listOf("ubrania", "buty"),
                 "ja" to listOf("服", "靴"), "ko" to listOf("옷", "신발")
             ),
-            brands = listOf("zara", "h&m", "lc waikiki", "defacto", "koton", "mavi", "boyner", "uniqlo", "primark", "nike", "adidas", "mango")
+            brands = listOf("zara", "h&m", "lc waikiki", "defacto", "koton", "boyner", "uniqlo", "primark", "nike", "adidas"),
+            weakBrands = listOf("mavi")
         ),
         Rule(
             "exp_shopping_electronics_software",
@@ -210,7 +246,8 @@ object VoiceExpenseParser {
                 "fr" to listOf("cosmétiques", "maquillage", "parfum"), "es" to listOf("cosméticos", "maquillaje", "perfume"), "pt" to listOf("cosméticos", "maquiagem", "perfume"),
                 "it" to listOf("cosmetici", "trucco", "profumo"), "pl" to listOf("kosmetyki", "perfumy"), "ja" to listOf("化粧品"), "ko" to listOf("화장품")
             ),
-            brands = listOf("rossmann", "watsons", "gratis", "sephora", "douglas", "boots", "dm drogerie", "올리브영")
+            brands = listOf("rossmann", "watsons", "sephora", "douglas", "dm drogerie", "올리브영"),
+            weakBrands = listOf("gratis")
         ),
         Rule(
             "exp_shopping_hair_salon",
@@ -223,7 +260,7 @@ object VoiceExpenseParser {
         Rule(
             "exp_subscriptions_streaming_media",
             emptyMap(),
-            brands = listOf("netflix", "spotify", "youtube", "disney", "prime video", "hbo", "max", "apple music", "apple tv", "deezer", "exxen", "blutv", "gain")
+            brands = listOf("netflix", "spotify", "youtube", "disney", "prime video", "hbo", "apple music", "apple tv", "deezer", "exxen", "blutv")
         ),
         Rule(
             "exp_subscriptions_cloud_productivity",
@@ -296,7 +333,8 @@ object VoiceExpenseParser {
                 "es" to listOf("juego", "hobby"), "pt" to listOf("jogo"), "it" to listOf("gioco", "hobby"), "pl" to listOf("gra", "hobby"),
                 "ja" to listOf("ゲーム", "趣味"), "ko" to listOf("게임", "취미")
             ),
-            brands = listOf("steam", "playstation", "xbox", "nintendo")
+            brands = listOf("playstation", "xbox", "nintendo"),
+            weakBrands = listOf("steam")
         ),
         Rule(
             "exp_lifestyle_books_publications",
@@ -323,9 +361,27 @@ object VoiceExpenseParser {
             )
         ),
         Rule(
+            "exp_finance_bank_fees_interest",
+            mapOf(
+                "tr" to listOf("banka masrafı", "komisyon", "faiz", "hesap işletim"), "en" to listOf("bank fee", "atm fee", "interest", "overdraft"),
+                "de" to listOf("bankgebühr", "kontogebühr", "zinsen"), "fr" to listOf("frais bancaires", "agios", "intérêts"),
+                "es" to listOf("comisión bancaria", "comisión", "intereses"), "pt" to listOf("tarifa bancária", "juros", "anuidade"),
+                "it" to listOf("commissioni", "interessi", "canone conto"), "pl" to listOf("opłata bankowa", "prowizja", "odsetki"),
+                "ja" to listOf("手数料", "利息"), "ko" to listOf("수수료", "이자")
+            )
+        ),
+        Rule(
+            "exp_finance_investments_savings",
+            mapOf(
+                "tr" to listOf("yatırım", "birikim", "tasarruf"), "en" to listOf("investment", "savings"), "de" to listOf("investition", "sparen", "sparplan"),
+                "fr" to listOf("investissement", "épargne"), "es" to listOf("inversión", "ahorro"), "pt" to listOf("investimento", "poupança"),
+                "it" to listOf("investimento", "risparmio"), "pl" to listOf("inwestycja", "oszczędności"), "ja" to listOf("投資", "貯金"), "ko" to listOf("투자", "저축")
+            )
+        ),
+        Rule(
             "exp_finance_insurance",
             mapOf(
-                "tr" to listOf("sigorta", "kasko"), "en" to listOf("insurance"), "de" to listOf("versicherung"), "fr" to listOf("assurance"),
+                "tr" to listOf("sigorta"), "en" to listOf("insurance"), "de" to listOf("versicherung"), "fr" to listOf("assurance"),
                 "es" to listOf("seguro"), "pt" to listOf("seguro"), "it" to listOf("assicurazione"), "pl" to listOf("ubezpieczenie"),
                 "ja" to listOf("保険"), "ko" to listOf("보험")
             )
@@ -387,26 +443,217 @@ object VoiceExpenseParser {
         "ko" to setOf("원", "에서", "에", "을", "를", "의", "은", "는", "오늘", "어제")
     )
 
-    private val NUMBER = Regex("""\d+(?:[.,]\d+)*""")
+    /** Anahtar kelime tabloları bu dillerde var; arayüz dili dışında konuşulduğunda hepsi taranır. */
+    private val ALL_LANGUAGES = listOf("en", "tr", "de", "fr", "es", "pt", "it", "pl", "ja", "ko")
 
-    fun parse(spokenText: String, languageCode: String): Result {
+    /** Ondalık ayracı nokta olan diller; diğerlerinde virgüldür ("1.500" = binlik, "1,5" = ondalık). */
+    private val DOT_DECIMAL_LANGUAGES = setOf("en", "ja", "ko", "zh")
+
+
+    // Sayı: "1 500,50" (bölünmez boşluklu binlik) veya "1.500,50"; harfe bitişik rakamlar (A101) sayı değildir.
+    // Düz boşluklu binlik ("1 500") bilerek desteklenmez: "microsoft 365 150 lira" gibi cümlelerde iki ayrı sayıdır.
+    private val NUMBER_TOKEN = Regex(
+        """(?<![\p{IsLatin}\d])(?:\d{1,3}(?:[\u00A0\u202F]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d+)*)"""
+    )
+    private val ANY_DIGITS = Regex("""\d+(?:[.,]\d+)*""")
+    private val SMALL_NUMBER = Regex("""(?<![\p{IsLatin}\d])\d{1,2}(?![\d.,])""")
+
+    private class CurrencyTerm(val text: String, val codes: List<String>, val exact: Boolean = false) {
+        private val isLatinWord = text.all { it.isLetter() && Character.UnicodeScript.of(it.code) == Character.UnicodeScript.LATIN }
+        val regex: Regex = when {
+            isLatinWord && exact -> Regex(LATIN_BEFORE_PATTERN + Regex.escape(text) + """(?!\p{L})""")
+            isLatinWord -> Regex(LATIN_BEFORE_PATTERN + Regex.escape(text) + """\p{L}{0,3}(?!\p{L})""")
+            else -> Regex(Regex.escape(text))
+        }
+    }
+
+    private const val LATIN_BEFORE_PATTERN = """(?<!\p{IsLatin})"""
+
+    private fun t(text: String, vararg codes: String, exact: Boolean = false) = CurrencyTerm(text, codes.toList(), exact)
+
+    // Genel adlar (dolar, kron, yuan) birden çok para birimini kapsar: ana para birimi o ailedeyse o seçilir.
+    private val CURRENCY_TERMS: List<CurrencyTerm> = listOf(
+        t("₺", "TRY"), t("tl", "TRY", exact = true), t("lira", "TRY"), t("try", "TRY", exact = true),
+        t("us$", "USD"), t("r$", "BRL"), t("nz$", "NZD"), t("mx$", "MXN"), t("hk$", "HKD"), t("c$", "CAD"), t("a$", "AUD"), t("s$", "SGD"),
+        t("$", "USD", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD"),
+        t("dolar", "USD", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD"), t("dollar", "USD", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD"),
+        t("dólar", "USD", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD"), t("buck", "USD"), t("usd", "USD", exact = true),
+        t("ドル", "USD", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD"), t("달러", "USD", "CAD", "AUD", "NZD", "HKD", "SGD", "TWD"),
+        t("€", "EUR"), t("euro", "EUR"), t("avro", "EUR"), t("eur", "EUR", exact = true), t("ユーロ", "EUR"), t("유로", "EUR"),
+        t("£", "GBP"), t("pound", "GBP"), t("sterlin", "GBP"), t("sterling", "GBP"), t("quid", "GBP", exact = true), t("gbp", "GBP", exact = true),
+        t("funt", "GBP"), t("pfund", "GBP"), t("libra", "GBP"), t("esterlina", "GBP"), t("ポンド", "GBP"), t("파운드", "GBP"),
+        t("¥", "JPY", "CNY"), t("yen", "JPY"), t("jen", "JPY"), t("iene", "JPY"), t("jpy", "JPY", exact = true), t("円", "JPY"), t("엔", "JPY"),
+        t("₩", "KRW"), t("won", "KRW"), t("krw", "KRW", exact = true), t("원", "KRW"),
+        t("chf", "CHF", exact = true), t("frank", "CHF"), t("franc", "CHF", exact = true), t("francs", "CHF", exact = true), t("franco", "CHF", exact = true),
+        t("francos", "CHF", exact = true), t("franken", "CHF", exact = true),
+        t("zł", "PLN", exact = true), t("zloty", "PLN"), t("złoty", "PLN"), t("złot", "PLN"), t("zlot", "PLN"), t("pln", "PLN", exact = true),
+        t("reais", "BRL", exact = true), t("real", "BRL", exact = true), t("brl", "BRL", exact = true),
+        t("peso", "MXN"), t("mxn", "MXN", exact = true),
+        t("cad", "CAD", exact = true), t("aud", "AUD", exact = true), t("nzd", "NZD", exact = true), t("sgd", "SGD", exact = true), t("hkd", "HKD", exact = true),
+        t("kč", "CZK", exact = true), t("koruna", "CZK"), t("czk", "CZK", exact = true), t("forint", "HUF"), t("huf", "HUF", exact = true),
+        t("kron", "SEK", "NOK", "DKK"), t("sek", "SEK", exact = true), t("nok", "NOK", exact = true), t("dkk", "DKK", exact = true),
+        t("₹", "INR"), t("rupee", "INR"), t("rupi", "INR"), t("inr", "INR", exact = true),
+        t("yuan", "CNY"), t("rmb", "CNY", exact = true), t("cny", "CNY", exact = true), t("元", "CNY"),
+        t("rand", "ZAR"), t("zar", "ZAR", exact = true), t("₼", "AZN"), t("manat", "AZN"), t("azn", "AZN", exact = true),
+        t("lei", "RON", exact = true), t("ron", "RON", exact = true)
+    )
+
+    private val MINOR_UNIT = Regex(
+        """(?<!\p{IsLatin})(?:kuruş|cents?|centimes?|céntimos?|centavos?|centesimi|groszy|grosz|pence|penny|pennies|pfennig)(?!\p{L})|센트|セント"""
+    )
+
+    private class Mention(val start: Int, val end: Int, val codes: List<String>)
+
+    private fun currencyMentions(flat: String): List<Mention> {
+        val all = CURRENCY_TERMS.flatMap { term -> term.regex.findAll(flat).map { Mention(it.range.first, it.range.last + 1, term.codes) }.toList() }
+        // Çakışmalarda en uzun eşleşme kalır ("r$" varken "$" atılır).
+        val kept = mutableListOf<Mention>()
+        for (m in all.sortedWith(compareBy<Mention> { it.start }.thenByDescending { it.end - it.start })) {
+            if (kept.none { m.start < it.end && it.start < m.end }) kept += m
+        }
+        return kept
+    }
+
+    private fun resolveCurrency(codes: List<String>, mainCurrencyCode: String?): String =
+        mainCurrencyCode?.uppercase(Locale.ROOT)?.takeIf { it in codes } ?: codes.first()
+
+    /**
+     * Söylenen sayıyı noktalı ondalığa çevirir. Tek ayraç ve 3 haneli kuyruk ("1.500", "1,500") ise
+     * ayraç dilin ondalık ayracıysa ondalık, değilse binliktir.
+     */
+    internal fun normalizeNumber(raw: String, language: String): String? {
+        val t = raw.replace(Regex("[\u00A0\u202F]"), "")
+        if (t.isEmpty() || !t.first().isDigit()) return null
+        val decimalSep = if (language in DOT_DECIMAL_LANGUAGES) '.' else ','
+        val hasDot = '.' in t
+        val hasComma = ',' in t
+        val (intPart, frac) = when {
+            hasDot && hasComma -> {
+                val sep = if (t.lastIndexOf('.') > t.lastIndexOf(',')) '.' else ','
+                val idx = t.lastIndexOf(sep)
+                t.substring(0, idx).filter { it.isDigit() } to t.substring(idx + 1)
+            }
+            hasDot || hasComma -> {
+                val sep = if (hasDot) '.' else ','
+                if (t.count { it == sep } > 1) {
+                    t.filter { it.isDigit() } to ""
+                } else {
+                    val idx = t.indexOf(sep)
+                    val head = t.substring(0, idx)
+                    val tail = t.substring(idx + 1)
+                    val grouping = tail.length == 3 && head.length in 1..3 && head != "0" && sep != decimalSep
+                    if (grouping) (head + tail) to "" else head to tail
+                }
+            }
+            else -> t to ""
+        }
+        if (intPart.isEmpty() || !intPart.all { it.isDigit() } || !frac.all { it.isDigit() }) return null
+        val normalizedInt = intPart.trimStart('0').ifEmpty { "0" }
+        return if (frac.isEmpty()) normalizedInt else "$normalizedInt.$frac"
+    }
+
+    private class Amount(val text: String, val currency: Mention?, val consumed: List<IntRange>)
+
+    /** Para birimi kelimesine bitişik sayıyı (yoksa sonuncuyu) seçer; "12 lira 50 kuruş" → 12.50. */
+    private fun extractAmount(flat: String, language: String, mentions: List<Mention>): Amount? {
+        val numbers = NUMBER_TOKEN.findAll(flat).toList()
+        if (numbers.isEmpty()) return null
+        fun gapIsBlank(from: Int, to: Int) = from <= to && flat.substring(from, to).all { it.isWhitespace() || it == '\'' || it == '’' }
+
+        for (number in numbers) {
+            val start = number.range.first
+            val end = number.range.last + 1
+            val mention = mentions.firstOrNull { it.start >= end && gapIsBlank(end, it.start) }
+                ?: mentions.firstOrNull { it.end <= start && gapIsBlank(it.end, start) }
+                ?: continue
+            val value = normalizeNumber(number.value, language) ?: continue
+            val consumed = mutableListOf(start until end, mention.start until mention.end)
+            var text = value
+            // Büyük birimden sonra gelen küçük birim: "12 lira 50 kuruş", "12 euros 50", "£12 and 50 pence" değil.
+            if (mention.start >= end && '.' !in value) {
+                val rest = flat.substring(mention.end)
+                val minorNumber = SMALL_NUMBER.find(rest)
+                if (minorNumber != null && rest.substring(0, minorNumber.range.first).all { it.isWhitespace() }) {
+                    val afterNumber = rest.substring(minorNumber.range.last + 1)
+                    val minorWord = MINOR_UNIT.find(afterNumber)?.takeIf { afterNumber.substring(0, it.range.first).isBlank() }
+                    val isLast = afterNumber.all { !it.isLetterOrDigit() }
+                    if (minorWord != null || (isLast && minorNumber.value.length == 2)) {
+                        text = "$value." + minorNumber.value.padStart(2, '0')
+                        val base = mention.end
+                        consumed += (base + minorNumber.range.first) until (base + minorNumber.range.last + 1)
+                        if (minorWord != null) {
+                            val wordStart = base + minorNumber.range.last + 1 + minorWord.range.first
+                            consumed += wordStart until (wordStart + minorWord.value.length)
+                        }
+                    }
+                }
+            }
+            return Amount(text, mention, consumed)
+        }
+
+        // Para birimi söylenmemiş: son sayı ("2 bilet 300" → 300). Sadece küçük birim varsa ("50 cents") yüzdeliğe çevrilir.
+        val number = numbers.last()
+        val end = number.range.last + 1
+        val value = normalizeNumber(number.value, language) ?: return null
+        val minor = MINOR_UNIT.find(flat, end)?.takeIf { gapIsBlank(end, it.range.first) }
+        if (minor != null && '.' !in value) {
+            val cents = value.toBigDecimalOrNull()?.movePointLeft(2)?.setScale(2)?.toPlainString()
+            if (cents != null) return Amount(cents, null, listOf(number.range.first until end, minor.range))
+        }
+        return Amount(value, null, listOf(number.range.first until end))
+    }
+
+    private class RuleHit(val rule: Rule, val brand: String?)
+
+    private fun findRule(lower: String, language: String): RuleHit? {
+        // 1) Net markalar (her dilde geçerli, anahtar kelimelerden önce).
+        for (rule in RULES) rule.brands.firstOrNull { matches(lower, it, language) }?.let { return RuleHit(rule, it) }
+        // 2) Arayüz dilinin anahtar kelimeleri.
+        for (rule in RULES) {
+            if (rule.keywords[language].orEmpty().any { matches(lower, it, language) }) return RuleHit(rule, null)
+        }
+        // 3) Başka dilde konuşulduysa diğer dillerin kelimeleri. Yabancı dillerde kısa (≤3 harf) kelimeler
+        //    yanlış eşleşmeye açıktır ("hat", "su", "lot"); yalnızca İngilizce kısa kelimeler ve CJK kabul edilir.
+        for (rule in RULES) {
+            for ((keywordLanguage, words) in rule.keywords) {
+                if (keywordLanguage == language) continue
+                if (words.any { w ->
+                        val usable = w.length > 3 || keywordLanguage == "en" || w.any { it.code > 0x2E80 }
+                        usable && matches(lower, w, keywordLanguage)
+                    }
+                ) return RuleHit(rule, null)
+            }
+        }
+        // 4) Günlük kelimeyle çakışan zayıf markalar en sona kalır.
+        for (rule in RULES) rule.weakBrands.firstOrNull { matches(lower, it, language) }?.let { return RuleHit(rule, it) }
+        return null
+    }
+
+    /**
+     * [mainCurrencyCode]: kullanıcının ana para birimi. "dolar" gibi genel bir ad birden çok para birimine
+     * uyuyorsa (USD/CAD/AUD…) ana para birimi o aileden ise o seçilir.
+     */
+    fun parse(spokenText: String, languageCode: String, mainCurrencyCode: String? = null): Result {
         val language = languageCode.substringBefore('-').lowercase(Locale.ROOT)
         val locale = Locale.forLanguageTag(languageCode)
         val lower = spokenText.lowercase(locale)
-        val amount = NUMBER.find(spokenText)?.value
+        // Aynı uzunlukta küçük harf: konumlar orijinal metinle birebir örtüşür (İ → i uzunluğu değiştirmez).
+        val flat = String(CharArray(spokenText.length) { spokenText[it].lowercaseChar() })
 
-        val brandHit = RULES.firstNotNullOfOrNull { rule -> rule.brands.firstOrNull { matches(lower, it, language) }?.let { rule to it } }
-        val rule = brandHit?.first ?: RULES.firstOrNull { r ->
-            r.keywords[language].orEmpty().any { matches(lower, it, language) }
-        }
+        val mentions = currencyMentions(flat)
+        val amount = extractAmount(flat, language, mentions)
+        val currency = amount?.currency?.let { resolveCurrency(it.codes, mainCurrencyCode) }
 
-        val title = brandHit?.second?.let { brand -> titleCase(brand, locale) } ?: extractTitle(spokenText, language, locale)
+        val hit = findRule(lower, language)
+        val title = hit?.brand?.let { titleCase(it, locale) }
+            ?: extractTitle(spokenText, language, locale, amount?.consumed.orEmpty())
 
         return Result(
-            amountText = amount,
+            amountText = amount?.text,
             title = title,
-            categoryId = rule?.categoryId,
-            subCategoryId = rule?.subCategoryId
+            categoryId = hit?.rule?.categoryId,
+            subCategoryId = hit?.rule?.subCategoryId,
+            currencyCode = currency
         )
     }
 
@@ -427,20 +674,24 @@ object VoiceExpenseParser {
         return false
     }
 
-    private val CJK_SCRIPTS = setOf(
-        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
-        Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL
-    )
+    private val ALL_STOP_WORDS: Set<String> = STOP_WORDS.values.flatten().toSet()
 
-    private fun extractTitle(spokenText: String, language: String, locale: Locale): String? {
-        val stop = STOP_WORDS[language].orEmpty()
-        if (isCjk(language)) {
-            var cleaned = spokenText.replace(NUMBER, " ")
+    private fun extractTitle(spokenText: String, language: String, locale: Locale, consumed: List<IntRange>): String? {
+        // Seçilen tutar ve para birimi kelimeleri başlıktan çıkarılır (diğer kelimelere dokunulmaz).
+        val cleanedChars = spokenText.toCharArray()
+        consumed.forEach { range -> for (i in range) if (i in cleanedChars.indices) cleanedChars[i] = ' ' }
+        val text = String(cleanedChars)
+        val hasCjk = spokenText.any { Character.UnicodeScript.of(it.code) in CJK_SCRIPTS }
+        if (isCjk(language) || hasCjk) {
+            val stop = STOP_WORDS[language].orEmpty() + STOP_WORDS["ja"].orEmpty() + STOP_WORDS["ko"].orEmpty()
+            var cleaned = text.replace(ANY_DIGITS, " ")
             stop.forEach { cleaned = cleaned.replace(it, " ") }
             return cleaned.trim().split(Regex("\\s+")).firstOrNull { it.isNotBlank() }
         }
-        val words = spokenText
-            .replace(NUMBER, " ")
+        // Başka dilde konuşulmuş olabilir: dolgu kelimeleri tüm dillerden çıkarılır.
+        val stop = ALL_STOP_WORDS
+        val words = text
+            .replace(ANY_DIGITS, " ")
             .replace(Regex("""['’]\p{L}+"""), "")
             .split(Regex("""[\s.,?!:;()\-_/"€$£¥₺₩₹]+"""))
             .map { it.trim() }
@@ -451,4 +702,9 @@ object VoiceExpenseParser {
 
     private fun titleCase(text: String, locale: Locale): String =
         text.split(' ').joinToString(" ") { word -> word.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() } }
+
+    private val CJK_SCRIPTS = setOf(
+        Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA,
+        Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL
+    )
 }
