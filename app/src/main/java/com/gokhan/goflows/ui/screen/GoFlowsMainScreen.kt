@@ -1091,6 +1091,7 @@ fun GoFlowsMainScreen(
         if (showSettings) {
             SettingsScreen(
                 onBack = { showSettings = false },
+                userPrefs = prefs,
                 profileName = profileName,
                 onUpdateProfileName = { profileName = it },
                 profileEmail = profileEmail,

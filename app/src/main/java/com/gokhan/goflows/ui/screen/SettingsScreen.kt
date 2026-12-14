@@ -22,7 +22,17 @@ import androidx.activity.compose.BackHandler
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import android.content.ClipData
+import android.content.SharedPreferences
+import androidx.compose.material.icons.filled.AddToDrive
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.runtime.mutableLongStateOf
+import com.gokhan.goflows.data.backup.DriveApiException
+import com.gokhan.goflows.data.backup.DriveBackup
+import com.gokhan.goflows.data.backup.DriveBackupFile
 
 import androidx.compose.foundation.BorderStroke
 
@@ -87,6 +97,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 
@@ -317,7 +329,9 @@ fun SettingsScreen(
     onRestoreBackup: (String) -> Boolean,
     onClearAllData: () -> Unit,
     onNavigateToTab: (Int) -> Unit,
-    onLogout: () -> Unit = {}
+    onLogout: () -> Unit = {},
+    /** Firebase kullanıcısının kendi tercihleri (Drive bağlantısı burada tutulur). */
+    userPrefs: SharedPreferences? = null
 ) {
 
     BackHandler(onBack = onBack)
@@ -532,6 +546,93 @@ fun SettingsScreen(
     }
 
 
+
+    // -------------------------------------------------------------------------
+    // GOOGLE DRIVE
+    // -------------------------------------------------------------------------
+    var driveEmail by remember { mutableStateOf(userPrefs?.let { DriveBackup.connectedEmail(it) }) }
+    var driveLastBackup by remember { mutableLongStateOf(userPrefs?.let { DriveBackup.lastBackupAt(it) } ?: 0L) }
+    var driveBusy by remember { mutableStateOf(false) }
+    var driveToken by remember { mutableStateOf<String?>(null) }
+    var driveBackups by remember { mutableStateOf<List<DriveBackupFile>?>(null) }
+    var driveRestoreTarget by remember { mutableStateOf<DriveBackupFile?>(null) }
+    var showDriveDisconnect by remember { mutableStateOf(false) }
+    var pendingDriveAction by remember { mutableStateOf<DriveAction?>(null) }
+
+    fun driveError(e: Throwable) {
+        android.util.Log.w("DriveBackup", "Drive işlemi başarısız", e)
+        val message = if (e is DriveApiException || e is java.io.IOException) R.string.drive_ag_hatasi else R.string.drive_baglanti_hatasi
+        Toast.makeText(context, txt(message), Toast.LENGTH_LONG).show()
+    }
+
+    fun runDrive(action: DriveAction, token: String) {
+        val prefs = userPrefs ?: return
+        driveBusy = true
+        scope.launch {
+            try {
+                when (action) {
+                    DriveAction.CONNECT -> {
+                        driveEmail = DriveBackup.connect(prefs, token)
+                        Toast.makeText(context, txt(R.string.drive_baglandi), Toast.LENGTH_SHORT).show()
+                    }
+                    DriveAction.BACKUP -> {
+                        if (driveEmail == null) driveEmail = DriveBackup.connect(prefs, token)
+                        DriveBackup.backup(prefs, token, onCreateBackup())
+                        driveLastBackup = DriveBackup.lastBackupAt(prefs)
+                        Toast.makeText(context, txt(R.string.drive_yedeklendi), Toast.LENGTH_SHORT).show()
+                    }
+                    DriveAction.LIST -> {
+                        driveToken = token
+                        driveBackups = DriveBackup.listBackups(token)
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                driveError(e)
+            } finally {
+                driveBusy = false
+            }
+        }
+    }
+
+    val driveConsentLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val action = pendingDriveAction
+        pendingDriveAction = null
+        driveBusy = false
+        val token = if (result.resultCode == android.app.Activity.RESULT_OK) {
+            DriveBackup.tokenFromConsent(context, result.data)
+        } else {
+            null
+        }
+        // Kullanıcı hesap seçiminden vazgeçtiyse sessizce dönülür.
+        if (action != null && token != null) runDrive(action, token)
+    }
+
+    /** Önce yetki alır (gerekirse Google hesap/izin ekranını açar), sonra işlemi yapar. */
+    fun startDrive(action: DriveAction) {
+        val activity = context as? android.app.Activity ?: return
+        if (driveBusy || userPrefs == null) return
+        driveBusy = true
+        scope.launch {
+            try {
+                when (val auth = DriveBackup.authorize(activity)) {
+                    is DriveBackup.Auth.Granted -> runDrive(action, auth.token)
+                    is DriveBackup.Auth.NeedsConsent -> {
+                        pendingDriveAction = action
+                        driveConsentLauncher.launch(IntentSenderRequest.Builder(auth.intent).build())
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                driveBusy = false
+                driveError(e)
+            }
+        }
+    }
 
     val restoreLauncher = rememberLauncherForActivityResult(
 
@@ -1069,11 +1170,11 @@ fun SettingsScreen(
             }
 
             // -----------------------------------------------------------------
-            // VERİ VE YEDEKLEME
+            // HESAP: yedekleme, Google Drive, oturum
             // -----------------------------------------------------------------
             item {
                 SettingsSectionHeader(
-                    title = txt(R.string.veri_ve_yedekleme),
+                    title = txt(R.string.hesap),
                     expanded = isDataExpanded,
                     onClick = { isDataExpanded = !isDataExpanded }
                 )
@@ -1111,6 +1212,29 @@ fun SettingsScreen(
                             )
                             SettingsSubDivider()
                             SettingsSubRow(
+                                icon = Icons.Default.Email,
+                                title = txt(R.string.yedegi_eposta_ile_gonder),
+                                subtitle = profileEmail.ifBlank { txt(R.string.yedek_eposta_aciklama) },
+                                onClick = {
+                                    val result = emailTextFile(
+                                        context = context,
+                                        to = profileEmail,
+                                        subject = txt(R.string.yedek_eposta_konu),
+                                        body = txt(R.string.yedek_eposta_metin),
+                                        fileName = DriveBackup.backupFileName(),
+                                        content = onCreateBackup()
+                                    )
+                                    when (result) {
+                                        EmailResult.SENT -> scope.launch {
+                                            settingsPrefs.setLastBackupAt(System.currentTimeMillis())
+                                        }
+                                        EmailResult.NO_APP -> Toast.makeText(context, txt(R.string.eposta_uygulamasi_yok), Toast.LENGTH_LONG).show()
+                                        EmailResult.FAILED -> Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubRow(
                                 icon = Icons.Default.CloudDownload,
                                 title = txt(R.string.yedekten_geri_yukle),
                                 subtitle = txt(R.string.daha_once_disa_aktarilan),
@@ -1136,6 +1260,47 @@ fun SettingsScreen(
                                     }
                                 }
                             )
+                            // Google Drive: bağlı değilse tek satır, bağlıysa yedekle / geri yükle / bağlantıyı kes.
+                            if (userPrefs != null) {
+                                val busyLabel = if (driveBusy) txt(R.string.drive_isleniyor) else null
+                                SettingsSubDivider()
+                                val email = driveEmail
+                                if (email == null) {
+                                    SettingsSubRow(
+                                        icon = Icons.Default.AddToDrive,
+                                        title = txt(R.string.drive_baglan),
+                                        subtitle = txt(R.string.drive_baglan_aciklama),
+                                        value = busyLabel,
+                                        onClick = { startDrive(DriveAction.CONNECT) }
+                                    )
+                                } else {
+                                    SettingsSubRow(
+                                        icon = Icons.Default.CloudUpload,
+                                        title = txt(R.string.drive_yedekle),
+                                        subtitle = if (driveLastBackup > 0L) {
+                                            txt(R.string.drive_son_yedek, email, formatLocalized("yMMMdjmm", driveLastBackup))
+                                        } else {
+                                            txt(R.string.drive_yedek_yok, email)
+                                        },
+                                        value = busyLabel,
+                                        onClick = { startDrive(DriveAction.BACKUP) }
+                                    )
+                                    SettingsSubDivider()
+                                    SettingsSubRow(
+                                        icon = Icons.Default.CloudDownload,
+                                        title = txt(R.string.drive_geri_yukle),
+                                        subtitle = txt(R.string.drive_geri_yukle_aciklama),
+                                        onClick = { startDrive(DriveAction.LIST) }
+                                    )
+                                    SettingsSubDivider()
+                                    SettingsSubRow(
+                                        icon = Icons.Default.LinkOff,
+                                        title = txt(R.string.drive_baglantiyi_kes),
+                                        subtitle = email,
+                                        onClick = { if (!driveBusy) showDriveDisconnect = true }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -1143,7 +1308,7 @@ fun SettingsScreen(
                     SettingsCard {
                         SettingsExpandableRow(
                             icon = Icons.Default.ManageAccounts,
-                            title = txt(R.string.hesap),
+                            title = txt(R.string.oturum_ve_veriler),
                             subtitle = txt(R.string.verileri_sifirla_veya_oturumu),
                             expanded = isAccountExpanded,
                             onToggle = { isAccountExpanded = !isAccountExpanded }
@@ -1223,6 +1388,137 @@ fun SettingsScreen(
 
     // -------------------------------------------------------------------------
 
+    // GOOGLE DRIVE DİYALOGLARI
+    // -------------------------------------------------------------------------
+    driveBackups?.let { backups ->
+        AlertDialog(
+            onDismissRequest = { driveBackups = null },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.drive_yedekler), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                if (backups.isEmpty()) {
+                    Text(txt(R.string.drive_yedek_bulunamadi), color = GoFlowsColors.textSecondary, fontSize = 14.sp)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(backups, key = { it.id }) { file ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(GoFlowsColors.surface)
+                                    .clickable { driveRestoreTarget = file }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Default.Backup, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(20.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        formatLocalized("yMMMdjmm", file.modifiedAtMillis),
+                                        color = GoFlowsColors.textPrimary,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        android.text.format.Formatter.formatShortFileSize(context, file.sizeBytes),
+                                        color = GoFlowsColors.textSecondary,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                                Icon(Icons.Default.ChevronRight, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { driveBackups = null }) {
+                    Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
+
+    driveRestoreTarget?.let { target ->
+        AlertDialog(
+            onDismissRequest = { driveRestoreTarget = null },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.yedek_geri_yuklensin_mi), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Text(
+                    txt(R.string.yedek_geri_yukle_uyari, formatLocalized("yMMMdjmm", target.modifiedAtMillis)),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val token = driveToken
+                    driveRestoreTarget = null
+                    driveBackups = null
+                    if (token == null) return@TextButton
+                    driveBusy = true
+                    scope.launch {
+                        try {
+                            val json = DriveBackup.download(token, target.id)
+                            val ok = json.isNotBlank() && onRestoreBackup(json)
+                            Toast.makeText(
+                                context,
+                                txt(if (ok) R.string.yedek_geri_yuklendi else R.string.gecersiz_yedek_dosyasi),
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            driveError(e)
+                        } finally {
+                            driveBusy = false
+                        }
+                    }
+                }) {
+                    Text(txt(R.string.geri_yukle), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { driveRestoreTarget = null }) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
+
+    if (showDriveDisconnect) {
+        AlertDialog(
+            onDismissRequest = { showDriveDisconnect = false },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.drive_baglanti_kesilsin_mi), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = { Text(txt(R.string.drive_baglanti_kes_uyari), color = GoFlowsColors.textSecondary, fontSize = 14.sp) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDriveDisconnect = false
+                    val prefs = userPrefs ?: return@TextButton
+                    scope.launch {
+                        DriveBackup.disconnect(context, prefs)
+                        driveEmail = null
+                        driveLastBackup = 0L
+                        driveToken = null
+                    }
+                }) {
+                    Text(txt(R.string.baglantiyi_kes), color = GoFlowsColors.red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDriveDisconnect = false }) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
+
+    // -------------------------------------------------------------------------
     // GALERİ VE KAMERA SEÇİM DİYALOĞU (PROFİL SİMGESİNE TIKLANINCA AÇILIR)
 
     // -------------------------------------------------------------------------
@@ -3078,4 +3374,50 @@ private fun openPlayStore(context: Context) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.onFailure { openUrl(context, "https://play.google.com/store/apps/details?id=$id") }
+}
+
+// =============================================================================
+// YEDEK: E-POSTA VE DRIVE YARDIMCILARI
+// =============================================================================
+
+private enum class DriveAction { CONNECT, BACKUP, LIST }
+
+private enum class EmailResult { SENT, NO_APP, FAILED }
+
+/**
+ * Yedeği e-posta ekiyle gönderir. Seçici (selector) yalnızca e-posta uygulamalarını listeler;
+ * alıcı kullanıcının kendi adresidir. Ek, FileProvider URI'si ve okuma izniyle verilir.
+ */
+private fun emailTextFile(
+    context: Context,
+    to: String,
+    subject: String,
+    body: String,
+    fileName: String,
+    content: String
+): EmailResult = try {
+    val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+    val file = File(exportDir, fileName)
+    file.writeText(content, Charsets.UTF_8)
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "application/json"
+        if (to.isNotBlank()) putExtra(Intent.EXTRA_EMAIL, arrayOf(to))
+        putExtra(Intent.EXTRA_SUBJECT, subject)
+        putExtra(Intent.EXTRA_TEXT, body)
+        putExtra(Intent.EXTRA_STREAM, uri)
+        clipData = ClipData.newRawUri(fileName, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        selector = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
+    }
+    val mailApps = context.packageManager.queryIntentActivities(Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")), 0)
+    if (mailApps.isEmpty()) {
+        EmailResult.NO_APP
+    } else {
+        context.startActivity(Intent.createChooser(send, subject))
+        EmailResult.SENT
+    }
+} catch (e: Exception) {
+    e.printStackTrace()
+    EmailResult.FAILED
 }
