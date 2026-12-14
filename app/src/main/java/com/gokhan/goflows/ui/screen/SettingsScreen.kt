@@ -2069,7 +2069,7 @@ private fun SettingsSubSwitchRow(
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = GoFlowsColors.green,
-                checkedThumbColor = Color.Black,
+                checkedThumbColor = Color.White, // Ana ekrandaki anahtarlarla aynı görünüm
                 uncheckedTrackColor = GoFlowsColors.cardActive,
                 uncheckedThumbColor = GoFlowsColors.textSecondary
             )

@@ -74,9 +74,9 @@
     <string name="iptal">İptal</string>
     <string name="uygulama_dili_secin">Uygulama Dili Seçin</string>
     <string name="ulke_secin">Ülke Seçin</string>
-    <string name="n_3_gun">3 Gün</string>
+    <string name="n_3_gun">3 gün</string>
     <string name="en_yakin_3_gunu">En yakın 3 günü göster</string>
-    <string name="n_7_gun">7 Gün</string>
+    <string name="n_7_gun">7 gün</string>
     <string name="en_yakin_7_gunu">En yakın 7 günü göster</string>
     <string name="tum_ay">Tüm Ay</string>
     <string name="tum_yaklasan_odemeleri_goster">Tüm yaklaşan ödemeleri göster</string>
@@ -566,8 +566,8 @@
         <item quantity="other">%1$s kayıt Excel uyumlu CSV olarak paylaşılır</item>
     </plurals>
     <plurals name="gun_2">
-        <item quantity="one">%1$s Gün</item>
-        <item quantity="other">%1$s Gün</item>
+        <item quantity="one">%1$s gün</item>
+        <item quantity="other">%1$s gün</item>
     </plurals>
     <plurals name="islem_silindi">
         <item quantity="one">%1$s işlem silindi</item>

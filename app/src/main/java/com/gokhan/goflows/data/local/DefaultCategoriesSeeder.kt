@@ -75,7 +75,8 @@ object DefaultCategoriesSeeder {
             "government_support" to "account_balance", "pension_insurance" to "health_and_safety",
             "scholarships_education" to "school"
         )),
-        CategorySeed("exp_general", TransactionType.EXPENSE, "add", "#10B981", listOf(
+        // "Diğer" kategorisi "+" simgesi taşıyınca ekleme düğmesiyle karışıyordu; gelirdeki gibi "…" kullanılır.
+        CategorySeed("exp_general", TransactionType.EXPENSE, "more_horiz", "#84918D", listOf(
             "uncategorized" to "more_horiz"
         )),
         CategorySeed("inc_other", TransactionType.INCOME, "more_horiz", "#84918D", listOf(

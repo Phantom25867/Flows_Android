@@ -241,7 +241,7 @@ enum class TransactionCategory(
     LIFESTYLE("exp_lifestyle", R.string.exp_lifestyle, Icons.Default.Celebration, Color(0xFFA17CB7), TransactionType.EXPENSE),
     FINANCE("exp_finance", R.string.exp_finance, Icons.Default.AccountBalance, Color(0xFF71869B), TransactionType.EXPENSE),
     FAMILY("exp_family", R.string.exp_family, Icons.Default.FamilyRestroom, Color(0xFFC27B8B), TransactionType.EXPENSE),
-    GENERAL("exp_general", R.string.exp_general, Icons.Default.Add, Color(0xFF10B981), TransactionType.EXPENSE),
+    GENERAL("exp_general", R.string.exp_general, Icons.Default.MoreHoriz, Color(0xFF84918D), TransactionType.EXPENSE),
     SALARY("inc_salary", R.string.inc_salary, Icons.Default.AccountBalanceWallet, Color(0xFF4F9C78), TransactionType.INCOME),
     BUSINESS("inc_business", R.string.inc_business, Icons.Default.Work, Color(0xFF5A9A9A), TransactionType.INCOME),
     INVESTMENTS("inc_investments", R.string.inc_investments, Icons.Default.TrendingUp, Color(0xFF719B68), TransactionType.INCOME),
@@ -3306,7 +3306,8 @@ fun RaporlarContent(
                 )
                 ReportKpiTile(
                     title = txt(R.string.islem_adedi),
-                    value = "${monthTransactions.size}",
+                    // Transferler gelir/gider olmadığı için rapordaki işlem adedine katılmaz.
+                    value = "${monthTransactions.count { it.type == TransactionType.INCOME || it.type == TransactionType.EXPENSE }}",
                     accent = GoFlowsColors.orange,
                     modifier = Modifier.weight(1f)
                 )

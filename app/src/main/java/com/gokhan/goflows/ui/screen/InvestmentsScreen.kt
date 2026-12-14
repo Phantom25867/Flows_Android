@@ -51,6 +51,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -844,6 +845,9 @@ private fun AddInvestmentDialog(
                 }
 
                 if (tab != AddTab.METALS) {
+                    // Hisse/kripto sekmesine geçince arama alanı odaklanır; doğrudan yazılabilir.
+                    val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+                    LaunchedEffect(tab) { runCatching { searchFocus.requestFocus() } }
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it.take(40) },
@@ -854,7 +858,9 @@ private fun AddInvestmentDialog(
                         },
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         colors = dialogFieldColors(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(searchFocus)
                     )
                 }
 
