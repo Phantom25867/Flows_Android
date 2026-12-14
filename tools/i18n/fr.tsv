@@ -260,6 +260,7 @@ ai_fatura_ile_eklendi	Ajouté via ticket IA
 sabit_islem	Opération récurrente
 not_mevcut	Note jointe
 filtreye_uygun_islem_bulunamadi	Aucune opération ne correspond au filtre
+tx_search_all_months	Recherche sur tous les mois
 bu_donemde_henuz_islem	Aucune opération sur cette période
 arama_kelimesini_veya_secili	Effacez la recherche ou les filtres pour voir tous les enregistrements.
 genel_bakis_ekranindaki_gelir	Ajoutez des opérations avec les boutons Revenu (+) ou Dépense (-) de l'écran Aperçu.

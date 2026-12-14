@@ -1264,7 +1264,9 @@ private fun formatDayGroupHeader(dayStartMillis: Long): Pair<String, String> {
 
     val cal = Calendar.getInstance().apply { timeInMillis = dayStartMillis }
     val weekday = weekdayName(cal.get(Calendar.DAY_OF_WEEK))
-    val dayMonth = formatLocalized("dMMM", dayStartMillis)
+    // Arama tüm ayları kapsadığı için başka bir yıla ait günlerde yıl da yazılır.
+    val sameYear = cal.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
+    val dayMonth = formatLocalized(if (sameYear) "dMMM" else "dMMMy", dayStartMillis)
 
     val primary = when (dayStartMillis) {
         todayStart -> txt(R.string.bugun)
@@ -1781,10 +1783,11 @@ fun GoFlowsMainScreen(
         val removedItem = transactions.removeAt(index)
         coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
+            // Geri alma eylemi olan bildirim uzun süre ekranda kalır; kısa sürede kaçırılabiliyordu.
             val result = snackbarHostState.showSnackbar(
                 message = txt(R.string.silindi, item.title),
                 actionLabel = txt(R.string.geri_al),
-                duration = SnackbarDuration.Short
+                duration = SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) {
                 transactions.add(index.coerceIn(0, transactions.size), removedItem)
@@ -1801,7 +1804,7 @@ fun GoFlowsMainScreen(
             val result = snackbarHostState.showSnackbar(
                 message = txtPlural(R.plurals.islem_silindi, removed.size),
                 actionLabel = txt(R.string.geri_al),
-                duration = SnackbarDuration.Short
+                duration = SnackbarDuration.Long
             )
             if (result == SnackbarResult.ActionPerformed) {
                 transactions.addAll(0, removed)
@@ -2122,8 +2125,10 @@ fun GoFlowsMainScreen(
             }
 
             if (showCardManagerSheet) {
+                // Panel tam açılır; yarım durumda içerik kesiliyor ve geri tuşu önce yarıya indiriyordu.
                 ModalBottomSheet(
                     onDismissRequest = { showCardManagerSheet = false },
+                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                     containerColor = Color(0xFF1A222B),
                     contentColor = Color.White
                 ) {
@@ -4197,6 +4202,7 @@ fun ButceContent(
         if (targetCat != null) {
             ModalBottomSheet(
                 onDismissRequest = { editingCategory = null },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                 containerColor = Color(0xFF1A222B),
                 contentColor = Color.White
             ) {
@@ -4228,6 +4234,7 @@ fun ButceContent(
                             singleLine = true,
                             label = { Text(txt(R.string.mevcut_birikim, CurrencyPreference.symbol)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
@@ -4243,6 +4250,7 @@ fun ButceContent(
                             singleLine = true,
                             label = { Text(txt(R.string.hedef_tutar, CurrencyPreference.symbol)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Color.White,
                                 unfocusedTextColor = Color.White,
@@ -4650,6 +4658,12 @@ private fun CategoryLimitEditorSheet(
     val initialLimit = currentLimit ?: (currentSpent * 1.25).takeIf { it > 0.0 } ?: scale.presets[1]
     var sliderLimit by remember { mutableFloatStateOf(initialLimit.toFloat().coerceIn(scale.step, scale.max)) }
     var textLimit by remember { mutableStateOf(initialLimit.roundToInt().toString()) }
+    // Kaydırıcı tüm ölçeği (ör. 300.000 ₺) kapsarsa olağan tutarlar en solda sıkışır; aralık
+    // en büyük hazır tutarın iki katıyla (veya mevcut limitin iki katıyla) sınırlanır.
+    // Daha büyük tutarlar metin alanına yazılabilir.
+    val sliderMax = remember(scale) {
+        maxOf(scale.presets.last().toFloat() * 2f, initialLimit.toFloat() * 2f).coerceAtMost(scale.max)
+    }
 
     val parsed = textLimit.toDoubleOrNull()
     val isValidLimit = parsed != null && parsed.isFinite() && parsed > 0.0 && parsed <= scale.max
@@ -4714,13 +4728,13 @@ private fun CategoryLimitEditorSheet(
         )
 
         Slider(
-            value = sliderLimit,
+            value = sliderLimit.coerceIn(scale.step, sliderMax),
             onValueChange = {
                 val stepped = (it / scale.step).roundToInt() * scale.step
                 sliderLimit = stepped
                 textLimit = stepped.roundToInt().toString()
             },
-            valueRange = scale.step..scale.max,
+            valueRange = scale.step..sliderMax,
             colors = SliderDefaults.colors(
                 thumbColor = category.accentColor,
                 activeTrackColor = category.accentColor,
@@ -5057,9 +5071,12 @@ fun IslemlerContent(
     }
     val monthNet = monthIncome - monthExpense
 
-    val filteredTransactions = remember(monthTransactions, searchQuery, activeFilter, selectedCategory) {
+    // Arama kutusu doluyken kayıt hangi ayda olursa olsun bulunur; boşken seçili ay listelenir.
+    val isSearchingAllMonths = searchQuery.isNotBlank()
+    val filteredTransactions = remember(transactions.toList(), monthTransactions, searchQuery, activeFilter, selectedCategory) {
         val q = searchQuery.searchKey()
-        monthTransactions.filter { item ->
+        val source = if (q.isEmpty()) monthTransactions else transactions.sortedByDescending { it.timestampMillis }
+        source.filter { item ->
             val matchesQuery = q.isEmpty() ||
                     item.title.searchKey().contains(q) ||
                     item.category.label.searchKey().contains(q) ||
@@ -5221,6 +5238,17 @@ fun IslemlerContent(
                             }
                         }
                     }
+                }
+            }
+
+            if (isSearchingAllMonths) {
+                item(key = "search_all_months_hint") {
+                    Text(
+                        text = txt(R.string.tx_search_all_months),
+                        color = GoFlowsColors.textSecondary,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
                 }
             }
 
@@ -5568,11 +5596,15 @@ private fun TransactionSearchBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // Klavyedeki "Ara" tuşu klavyeyi kapatır; sonuçlar yazarken zaten süzülür.
+        val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChange,
             modifier = Modifier.weight(1f),
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
             placeholder = {
                 Text(
                     txt(R.string.aciklama_kategori_veya_not),
@@ -6068,7 +6100,8 @@ private data class TransactionEditorSnapshot(
     val categoryId: String,
     val subCategoryId: String?,
     val currencyCode: String,
-    val accountId: String
+    val accountId: String,
+    val timestampMillis: Long
 )
 
 /**
@@ -6127,7 +6160,7 @@ private fun EditorToggleChip(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun TransactionEditorSheet(
     categoryViewModel: TransactionViewModel,
@@ -6288,7 +6321,12 @@ private fun TransactionEditorSheet(
             }
         }
     }
-    var paymentMethod by remember { mutableStateOf<PaymentMethod?>(existingItem?.paymentMethod) }
+    // Seçili görünmeyen bir yöntem sessizce kredi kartı olarak kaydediliyordu; varsayılan artık
+    // ekranda da seçili görünür.
+    var paymentMethod by remember { mutableStateOf<PaymentMethod?>(existingItem?.paymentMethod ?: PaymentMethod.CREDIT_CARD) }
+    // İşlem tarihi: yeni kayıtta şimdi; geçmiş bir harcama için tarih seçilebilir (saat korunur).
+    var timestampMillis by remember { mutableLongStateOf(existingItem?.timestampMillis ?: System.currentTimeMillis()) }
+    var showDatePicker by remember { mutableStateOf(false) }
     var isRecurring by remember { mutableStateOf(existingItem?.isRecurring ?: false) }
     var recurringFrequency by remember { mutableStateOf(existingItem?.recurringFrequency ?: RecurringFrequency.MONTHLY) }
     var recurringDayOfWeek by remember { mutableIntStateOf(existingItem?.recurringDayOfWeek ?: 1) }
@@ -6320,7 +6358,8 @@ private fun TransactionEditorSheet(
         categoryId = selectedCategoryId,
         subCategoryId = selectedSubCategoryId,
         currencyCode = selectedCurrency.code,
-        accountId = accountId
+        accountId = accountId,
+        timestampMillis = timestampMillis
     )
     val initialSnapshot = remember { currentSnapshot() }
     // Fişten gelen tutar ve fotoğraf ilk snapshot'a dahil olsa da kullanıcı
@@ -6338,6 +6377,32 @@ private fun TransactionEditorSheet(
 
     val parsedAmount = parseMoneyInput(amountText) ?: 0.0
     val isValid = parsedAmount.isFinite() && parsedAmount > 0.0
+
+    // Kaydet düğmesi ve "kaydedilmedi" penceresi aynı kaydı üretir.
+    fun buildResult(): TransactionItem = TransactionItem(
+        id = existingItem?.id ?: UUID.randomUUID().toString(),
+        title = title.trim().ifEmpty { category.label },
+        amount = parsedAmount,
+        type = type,
+        category = category,
+        categoryId = selectedCategoryId,
+        subCategoryId = selectedSubCategoryId,
+        currencyCode = selectedCurrency.code,
+        accountId = accountId,
+        receiptUri = scannedPhotoPath ?: existingItem?.receiptUri,
+        paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
+        timestampMillis = timestampMillis,
+        isAiScanned = isAiScanned,
+        isRecurring = isRecurring,
+        recurringFrequency = recurringFrequency,
+        recurringDayOfWeek = recurringDayOfWeek,
+        recurringDayOfMonth = recurringDayOfMonth,
+        note = note.trim(),
+        recurringId = if (isRecurring) {
+            existingItem?.recurringId?.takeIf { it.isNotBlank() }
+                ?: if (existingItem?.isRecurring == true) existingItem.id else UUID.randomUUID().toString()
+        } else existingItem?.recurringId
+    )
 
     val handleBackOrClose = {
         if (isDirty) {
@@ -7246,6 +7311,92 @@ private fun TransactionEditorSheet(
             }
         }
 
+        // İşlem tarihi: dokununca takvim açılır; geçmiş bir harcama sonradan girilebilir.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(txt(R.string.tarih), color = GoFlowsColors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable { showDatePicker = true },
+                shape = RoundedCornerShape(12.dp),
+                color = GoFlowsColors.surface,
+                border = BorderStroke(1.dp, GoFlowsColors.divider)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .padding(horizontal = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Default.CalendarMonth,
+                        contentDescription = null,
+                        tint = GoFlowsColors.green,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    val dayStart = startOfDayMillis(timestampMillis)
+                    val dateText = if (dayStart == startOfDayMillis(System.currentTimeMillis())) {
+                        txt(R.string.bugun) + " · " + formatLocalized("dMMMMy", timestampMillis)
+                    } else {
+                        formatLocalized("dMMMMyEEEE", timestampMillis)
+                    }
+                    Text(dateText, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                    Icon(
+                        Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        tint = GoFlowsColors.textSecondary
+                    )
+                }
+            }
+        }
+
+        if (showDatePicker) {
+            // DatePicker UTC gece yarısı döndürür; seçilen gün yerel saatte, mevcut saat korunarak uygulanır.
+            val localCal = Calendar.getInstance().apply { timeInMillis = timestampMillis }
+            val initialUtc = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply {
+                clear()
+                set(localCal.get(Calendar.YEAR), localCal.get(Calendar.MONTH), localCal.get(Calendar.DAY_OF_MONTH))
+            }.timeInMillis
+            val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtc)
+            // Varsayılan mor tema yerine uygulamanın koyu/yeşil renkleri kullanılır.
+            val pickerColors = DatePickerDefaults.colors(
+                containerColor = GoFlowsColors.card,
+                selectedDayContainerColor = GoFlowsColors.green,
+                selectedDayContentColor = Color.White,
+                todayDateBorderColor = GoFlowsColors.green,
+                todayContentColor = GoFlowsColors.green,
+                selectedYearContainerColor = GoFlowsColors.green,
+                selectedYearContentColor = Color.White
+            )
+            DatePickerDialog(
+                colors = pickerColors,
+                onDismissRequest = { showDatePicker = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        datePickerState.selectedDateMillis?.let { utc ->
+                            val picked = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = utc }
+                            timestampMillis = Calendar.getInstance().apply {
+                                timeInMillis = timestampMillis
+                                set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
+                            }.timeInMillis
+                        }
+                        showDatePicker = false
+                    }) {
+                        Text(txt(R.string.tamam), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDatePicker = false }) {
+                        Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                    }
+                }
+            ) {
+                DatePicker(state = datePickerState, colors = pickerColors)
+            }
+        }
+
         if (showRecurringSettings) {
             val weekDays = (1..7).map { weekdayName(it) }
             KeyboardAwareDialog(
@@ -7566,32 +7717,7 @@ private fun TransactionEditorSheet(
             Button(
                 onClick = {
                     formatCurrentAmount()
-                    val resolvedTitle = title.trim().ifEmpty { category.label }
-                    val result = TransactionItem(
-                        id = existingItem?.id ?: UUID.randomUUID().toString(),
-                        title = resolvedTitle,
-                        amount = parsedAmount,
-                        type = type,
-                        category = category,
-                        categoryId = selectedCategoryId,
-                        subCategoryId = selectedSubCategoryId,
-                        currencyCode = selectedCurrency.code,
-                        accountId = accountId,
-                        receiptUri = scannedPhotoPath ?: existingItem?.receiptUri,
-                        paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
-                        timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
-                        isAiScanned = isAiScanned,
-                        isRecurring = isRecurring,
-                        recurringFrequency = recurringFrequency,
-                        recurringDayOfWeek = recurringDayOfWeek,
-                        recurringDayOfMonth = recurringDayOfMonth,
-                        note = note.trim(),
-                        recurringId = if (isRecurring) {
-                            existingItem?.recurringId?.takeIf { it.isNotBlank() }
-                                ?: if (existingItem?.isRecurring == true) existingItem.id else UUID.randomUUID().toString()
-                        } else existingItem?.recurringId
-                    )
-                    onSave(result)
+                    onSave(buildResult())
                 },
                 enabled = isValid,
                 modifier = Modifier
@@ -7635,32 +7761,7 @@ private fun TransactionEditorSheet(
                     onClick = {
                         showUnsavedDialog = false
                         formatCurrentAmount()
-                        val resolvedTitle = title.trim().ifEmpty { category.label }
-                        val result = TransactionItem(
-                            id = existingItem?.id ?: UUID.randomUUID().toString(),
-                            title = resolvedTitle,
-                            amount = parsedAmount,
-                            type = type,
-                            category = category,
-                            categoryId = selectedCategoryId,
-                            subCategoryId = selectedSubCategoryId,
-                            currencyCode = selectedCurrency.code,
-                            accountId = accountId,
-                            receiptUri = scannedPhotoPath ?: existingItem?.receiptUri,
-                            paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
-                            timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
-                            isAiScanned = isAiScanned,
-                            isRecurring = isRecurring,
-                            recurringFrequency = recurringFrequency,
-                            recurringDayOfWeek = recurringDayOfWeek,
-                            recurringDayOfMonth = recurringDayOfMonth,
-                            note = note.trim(),
-                            recurringId = if (isRecurring) {
-                                existingItem?.recurringId?.takeIf { it.isNotBlank() }
-                                    ?: if (existingItem?.isRecurring == true) existingItem.id else UUID.randomUUID().toString()
-                            } else existingItem?.recurringId
-                        )
-                        onSave(result)
+                        onSave(buildResult())
                     },
                     enabled = isValid,
                     colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green),
@@ -8220,7 +8321,7 @@ private fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigures
             txt(R.string.kartlarim),
             formatCurrency(figures.creditCardSpending),
             txt(R.string.bu_ay_kredi_kartiyla_2),
-            GoFlowsColors.green
+            GoFlowsColors.red
         )
         DashboardCardType.LIMITS -> CompactCardContent(
             txt(R.string.kategori_limitleri),

@@ -248,6 +248,7 @@ ai_fatura_ile_eklendi	AIレシートで追加
 sabit_islem	繰り返しの取引
 not_mevcut	メモあり
 filtreye_uygun_islem_bulunamadi	条件に合う取引はありません
+tx_search_all_months	すべての月を検索しています
 bu_donemde_henuz_islem	この期間の取引はまだありません
 arama_kelimesini_veya_secili	検索語やフィルタをクリアするとすべての記録が表示されます。
 genel_bakis_ekranindaki_gelir	概要画面の収入（+）または支出（-）ボタンで記録を追加できます。

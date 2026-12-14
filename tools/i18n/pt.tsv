@@ -260,6 +260,7 @@ ai_fatura_ile_eklendi	Adicionado com nota fiscal via IA
 sabit_islem	Transação recorrente
 not_mevcut	Com nota
 filtreye_uygun_islem_bulunamadi	Nenhuma transação corresponde ao filtro
+tx_search_all_months	Buscando em todos os meses
 bu_donemde_henuz_islem	Ainda não há transações neste período
 arama_kelimesini_veya_secili	Limpe a busca ou os filtros para ver todos os registros.
 genel_bakis_ekranindaki_gelir	Adicione registros com os botões Receita (+) ou Despesa (-) na Visão geral.

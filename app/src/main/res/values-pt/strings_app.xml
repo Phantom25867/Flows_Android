@@ -245,6 +245,7 @@
     <string name="sabit_islem">Transação recorrente</string>
     <string name="not_mevcut">Com nota</string>
     <string name="filtreye_uygun_islem_bulunamadi">Nenhuma transação corresponde ao filtro</string>
+    <string name="tx_search_all_months">Buscando em todos os meses</string>
     <string name="bu_donemde_henuz_islem">Ainda não há transações neste período</string>
     <string name="arama_kelimesini_veya_secili">Limpe a busca ou os filtros para ver todos os registros.</string>
     <string name="genel_bakis_ekranindaki_gelir">Adicione registros com os botões Receita (+) ou Despesa (-) na Visão geral.</string>

@@ -245,6 +245,7 @@
     <string name="sabit_islem">반복 거래</string>
     <string name="not_mevcut">메모 있음</string>
     <string name="filtreye_uygun_islem_bulunamadi">필터와 일치하는 거래가 없습니다</string>
+    <string name="tx_search_all_months">모든 달에서 검색 중</string>
     <string name="bu_donemde_henuz_islem">이 기간에 아직 거래가 없습니다</string>
     <string name="arama_kelimesini_veya_secili">검색어나 선택한 필터를 지우면 모든 기록을 볼 수 있습니다.</string>
     <string name="genel_bakis_ekranindaki_gelir">개요 화면의 수입(+) 또는 지출(-) 버튼으로 기록을 추가하세요.</string>

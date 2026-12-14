@@ -260,6 +260,7 @@ ai_fatura_ile_eklendi	Aggiunto con scontrino IA
 sabit_islem	Transazione ricorrente
 not_mevcut	Con nota
 filtreye_uygun_islem_bulunamadi	Nessuna transazione corrisponde al filtro
+tx_search_all_months	Ricerca in tutti i mesi
 bu_donemde_henuz_islem	Ancora nessuna transazione in questo periodo
 arama_kelimesini_veya_secili	Cancella la ricerca o i filtri per vedere tutte le voci.
 genel_bakis_ekranindaki_gelir	Aggiungi voci con i pulsanti Entrata (+) o Uscita (-) nella Panoramica.

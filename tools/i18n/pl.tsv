@@ -266,6 +266,7 @@ ai_fatura_ile_eklendi	Dodano z paragonu AI
 sabit_islem	Transakcja cykliczna
 not_mevcut	Z notatką
 filtreye_uygun_islem_bulunamadi	Brak transakcji pasujących do filtra
+tx_search_all_months	Wyszukiwanie we wszystkich miesiącach
 bu_donemde_henuz_islem	Brak transakcji w tym okresie
 arama_kelimesini_veya_secili	Wyczyść wyszukiwanie lub filtry, aby zobaczyć wszystkie wpisy.
 genel_bakis_ekranindaki_gelir	Dodawaj wpisy przyciskami Przychód (+) lub Wydatek (-) na ekranie Przegląd.

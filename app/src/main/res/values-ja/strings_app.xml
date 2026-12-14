@@ -245,6 +245,7 @@
     <string name="sabit_islem">繰り返しの取引</string>
     <string name="not_mevcut">メモあり</string>
     <string name="filtreye_uygun_islem_bulunamadi">条件に合う取引はありません</string>
+    <string name="tx_search_all_months">すべての月を検索しています</string>
     <string name="bu_donemde_henuz_islem">この期間の取引はまだありません</string>
     <string name="arama_kelimesini_veya_secili">検索語やフィルタをクリアするとすべての記録が表示されます。</string>
     <string name="genel_bakis_ekranindaki_gelir">概要画面の収入（+）または支出（-）ボタンで記録を追加できます。</string>

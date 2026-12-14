@@ -245,6 +245,7 @@
     <string name="sabit_islem">Wiederkehrende Buchung</string>
     <string name="not_mevcut">Mit Notiz</string>
     <string name="filtreye_uygun_islem_bulunamadi">Keine passenden Buchungen gefunden</string>
+    <string name="tx_search_all_months">Suche in allen Monaten</string>
     <string name="bu_donemde_henuz_islem">In diesem Zeitraum noch keine Buchungen</string>
     <string name="arama_kelimesini_veya_secili">Lösche den Suchbegriff oder die Filter, um alle Einträge zu sehen.</string>
     <string name="genel_bakis_ekranindaki_gelir">Füge Einträge über die Schaltflächen Einnahme (+) oder Ausgabe (-) in der Übersicht hinzu.</string>

@@ -254,6 +254,7 @@ ai_fatura_ile_eklendi	Per KI-Beleg hinzugefügt
 sabit_islem	Wiederkehrende Buchung
 not_mevcut	Mit Notiz
 filtreye_uygun_islem_bulunamadi	Keine passenden Buchungen gefunden
+tx_search_all_months	Suche in allen Monaten
 bu_donemde_henuz_islem	In diesem Zeitraum noch keine Buchungen
 arama_kelimesini_veya_secili	Lösche den Suchbegriff oder die Filter, um alle Einträge zu sehen.
 genel_bakis_ekranindaki_gelir	Füge Einträge über die Schaltflächen Einnahme (+) oder Ausgabe (-) in der Übersicht hinzu.

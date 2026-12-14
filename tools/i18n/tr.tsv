@@ -254,6 +254,7 @@ ai_fatura_ile_eklendi	AI Fatura ile Eklendi
 sabit_islem	Sabit İşlem
 not_mevcut	Not Mevcut
 filtreye_uygun_islem_bulunamadi	Filtreye uygun işlem bulunamadı
+tx_search_all_months	Arama tüm aylarda yapılıyor
 bu_donemde_henuz_islem	Bu dönemde henüz işlem yok
 arama_kelimesini_veya_secili	Arama kelimesini veya seçili filtreleri temizleyerek tüm kayıtları görebilirsin.
 genel_bakis_ekranindaki_gelir	Genel Bakış ekranındaki Gelir (+) veya Gider (-) butonlarıyla kayıt ekleyebilirsin.

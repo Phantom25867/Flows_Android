@@ -245,6 +245,7 @@
     <string name="sabit_islem">Transakcja cykliczna</string>
     <string name="not_mevcut">Z notatką</string>
     <string name="filtreye_uygun_islem_bulunamadi">Brak transakcji pasujących do filtra</string>
+    <string name="tx_search_all_months">Wyszukiwanie we wszystkich miesiącach</string>
     <string name="bu_donemde_henuz_islem">Brak transakcji w tym okresie</string>
     <string name="arama_kelimesini_veya_secili">Wyczyść wyszukiwanie lub filtry, aby zobaczyć wszystkie wpisy.</string>
     <string name="genel_bakis_ekranindaki_gelir">Dodawaj wpisy przyciskami Przychód (+) lub Wydatek (-) na ekranie Przegląd.</string>

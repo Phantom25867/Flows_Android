@@ -245,6 +245,7 @@
     <string name="sabit_islem">Sabit İşlem</string>
     <string name="not_mevcut">Not Mevcut</string>
     <string name="filtreye_uygun_islem_bulunamadi">Filtreye uygun işlem bulunamadı</string>
+    <string name="tx_search_all_months">Arama tüm aylarda yapılıyor</string>
     <string name="bu_donemde_henuz_islem">Bu dönemde henüz işlem yok</string>
     <string name="arama_kelimesini_veya_secili">Arama kelimesini veya seçili filtreleri temizleyerek tüm kayıtları görebilirsin.</string>
     <string name="genel_bakis_ekranindaki_gelir">Genel Bakış ekranındaki Gelir (+) veya Gider (-) butonlarıyla kayıt ekleyebilirsin.</string>

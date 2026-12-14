@@ -245,6 +245,7 @@
     <string name="sabit_islem">Recurring Transaction</string>
     <string name="not_mevcut">Has Note</string>
     <string name="filtreye_uygun_islem_bulunamadi">No transactions match the filter</string>
+    <string name="tx_search_all_months">Searching across all months</string>
     <string name="bu_donemde_henuz_islem">No transactions in this period yet</string>
     <string name="arama_kelimesini_veya_secili">Clear the search or the selected filters to see all records.</string>
     <string name="genel_bakis_ekranindaki_gelir">Add records with the Income (+) or Expense (-) buttons on the Overview screen.</string>

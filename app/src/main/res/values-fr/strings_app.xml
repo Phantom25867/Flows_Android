@@ -245,6 +245,7 @@
     <string name="sabit_islem">Opération récurrente</string>
     <string name="not_mevcut">Note jointe</string>
     <string name="filtreye_uygun_islem_bulunamadi">Aucune opération ne correspond au filtre</string>
+    <string name="tx_search_all_months">Recherche sur tous les mois</string>
     <string name="bu_donemde_henuz_islem">Aucune opération sur cette période</string>
     <string name="arama_kelimesini_veya_secili">Effacez la recherche ou les filtres pour voir tous les enregistrements.</string>
     <string name="genel_bakis_ekranindaki_gelir">Ajoutez des opérations avec les boutons Revenu (+) ou Dépense (-) de l\'écran Aperçu.</string>

@@ -254,6 +254,7 @@ ai_fatura_ile_eklendi	Added with AI Receipt
 sabit_islem	Recurring Transaction
 not_mevcut	Has Note
 filtreye_uygun_islem_bulunamadi	No transactions match the filter
+tx_search_all_months	Searching across all months
 bu_donemde_henuz_islem	No transactions in this period yet
 arama_kelimesini_veya_secili	Clear the search or the selected filters to see all records.
 genel_bakis_ekranindaki_gelir	Add records with the Income (+) or Expense (-) buttons on the Overview screen.

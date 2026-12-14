@@ -260,6 +260,7 @@ ai_fatura_ile_eklendi	Añadido con ticket IA
 sabit_islem	Movimiento recurrente
 not_mevcut	Con nota
 filtreye_uygun_islem_bulunamadi	Ningún movimiento coincide con el filtro
+tx_search_all_months	Buscando en todos los meses
 bu_donemde_henuz_islem	Aún no hay movimientos en este periodo
 arama_kelimesini_veya_secili	Borra la búsqueda o los filtros para ver todos los registros.
 genel_bakis_ekranindaki_gelir	Añade registros con los botones Ingreso (+) o Gasto (-) de la pantalla Resumen.

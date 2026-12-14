@@ -245,6 +245,7 @@
     <string name="sabit_islem">Movimiento recurrente</string>
     <string name="not_mevcut">Con nota</string>
     <string name="filtreye_uygun_islem_bulunamadi">Ningún movimiento coincide con el filtro</string>
+    <string name="tx_search_all_months">Buscando en todos los meses</string>
     <string name="bu_donemde_henuz_islem">Aún no hay movimientos en este periodo</string>
     <string name="arama_kelimesini_veya_secili">Borra la búsqueda o los filtros para ver todos los registros.</string>
     <string name="genel_bakis_ekranindaki_gelir">Añade registros con los botones Ingreso (+) o Gasto (-) de la pantalla Resumen.</string>
