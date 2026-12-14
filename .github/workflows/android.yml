@@ -1,0 +1,51 @@
+name: Android build & test
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Çevirileri doğrula (tsv → strings_app.xml)
+        run: |
+          mkdir -p /tmp/i18n && javac -d /tmp/i18n tools/i18n/I18nTool.java
+          for pair in en:values tr:values-tr de:values-de fr:values-fr es:values-es pt:values-pt it:values-it pl:values-pl ja:values-ja ko:values-ko; do
+            lang=${pair%%:*}; dir=${pair#*:}
+            java -cp /tmp/i18n I18nTool xml tools/i18n/$lang.tsv app/src/main/res/$dir/strings_app.xml tools/i18n/tr.tsv
+          done
+          git diff --exit-code app/src/main/res
+
+      - name: Derle ve birim testlerini çalıştır
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest
+
+      - name: Lint
+        run: ./gradlew --no-daemon lintDebug
+
+      - name: Raporları sakla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
