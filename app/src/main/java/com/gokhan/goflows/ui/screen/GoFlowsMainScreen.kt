@@ -1234,7 +1234,7 @@ internal fun formatRate(value: Double): String =
         roundingMode = RoundingMode.HALF_UP
     }.format(value)
 
-/** Ayarlarda gösterilen kur durumu: "13 Ara 18:40 · ExchangeRate-API" gibi. */
+/** Ayarlarda gösterilen kur durumu: "13 Ara 18:40" gibi. */
 internal fun exchangeRatesStatusText(rates: ExchangeRates?, isRefreshing: Boolean, failed: Boolean): String {
     if (isRefreshing) return txt(R.string.kurlar_guncelleniyor)
     if (rates == null) {
@@ -1242,7 +1242,7 @@ internal fun exchangeRatesStatusText(rates: ExchangeRates?, isRefreshing: Boolea
     }
     val time = formatLocalized("dMMMjjmm", rates.updatedAtMillis)
     val suffix = if (failed) txt(R.string.son_guncelleme_basarisiz) else ""
-    return txt(R.string.guncellendi_kaynak, time, ExchangeRateRepository.SOURCE_NAME, suffix)
+    return txt(R.string.guncellendi_kaynak, time, suffix)
 }
 
 @Composable

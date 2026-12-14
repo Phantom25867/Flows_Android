@@ -554,7 +554,7 @@ internal fun InvestmentsScreen(
                             fontSize = 11.sp
                         )
                     }
-                    Text(txt(R.string.inv_sources, PriceRepository.SOURCES), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
+                    Text(txt(R.string.inv_sources), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
                 }
             }
         }

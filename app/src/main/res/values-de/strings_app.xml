@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">Kurse nicht verfügbar · Prüfe deine Internetverbindung</string>
     <string name="kurlar_henuz_alinmadi">Noch keine Kurse abgerufen</string>
     <string name="son_guncelleme_basarisiz">" · Letzte Aktualisierung fehlgeschlagen"</string>
-    <string name="guncellendi_kaynak">Aktualisiert: %1$s · Quelle: %2$s%3$s</string>
+    <string name="guncellendi_kaynak">Aktualisiert: %1$s%2$s</string>
     <string name="para_birimi_de_degissin">Auch die Währung ändern?</string>
     <string name="icin_yaygin_para_birimi">Die übliche Währung in %1$s ist %2$s (%3$s).</string>
     <string name="ana_para_birimini_yapmak">Möchtest du %1$s als Hauptwährung festlegen?</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">Geschlossene Positionen</string>
     <string name="inv_updated">Zuletzt aktualisiert: %1$s</string>
     <string name="inv_refresh_failed">Einige Kurse konnten nicht aktualisiert werden; die zuletzt bekannten Kurse werden angezeigt.</string>
-    <string name="inv_sources">Kursquellen: %1$s. Die Kurse dienen nur zur Information und können verzögert sein.</string>
+    <string name="inv_sources">Die Kurse dienen nur zur Information und können verzögert sein.</string>
     <string name="inv_today">Heute %1$s</string>
     <string name="inv_tab_metals">Gold und Silber</string>
     <string name="inv_tab_stocks">Aktien und Fonds</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">Datenquellen</string>
     <string name="veri_kaynaklari_aciklama">Wechselkurse und Anlagekurse</string>
     <string name="kaynak_doviz">Tägliche Wechselkurse</string>
-    <string name="kaynak_altin_tr">Goldpreise (Türkei)</string>
-    <string name="kaynak_metal">Gold- und Silberpreise</string>
     <string name="kaynak_kripto">Kryptokurse</string>
-    <string name="kaynak_hisse">Aktien- und Fondskurse</string>
     <string name="uygulamayi_degerlendir">App bewerten</string>
     <string name="uygulamayi_degerlendir_aciklama">Teile deine Meinung bei Google Play</string>
     <string name="tema">Design</string>

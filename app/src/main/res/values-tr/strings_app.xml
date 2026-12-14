@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">Kurlar alınamadı · İnternet bağlantını kontrol et</string>
     <string name="kurlar_henuz_alinmadi">Kurlar henüz alınmadı</string>
     <string name="son_guncelleme_basarisiz">" · Son güncelleme başarısız"</string>
-    <string name="guncellendi_kaynak">Güncellendi: %1$s · Kaynak: %2$s%3$s</string>
+    <string name="guncellendi_kaynak">Güncellendi: %1$s%2$s</string>
     <string name="para_birimi_de_degissin">Para birimi de değişsin mi?</string>
     <string name="icin_yaygin_para_birimi">"%1$s için yaygın para birimi %2$s (%3$s). "</string>
     <string name="ana_para_birimini_yapmak">"Ana para birimini %1$s yapmak ister misin? "</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">Kapanan pozisyonlar</string>
     <string name="inv_updated">Son güncelleme: %1$s</string>
     <string name="inv_refresh_failed">Bazı fiyatlar güncellenemedi; son bilinen fiyatlar gösteriliyor.</string>
-    <string name="inv_sources">Fiyat kaynakları: %1$s. Fiyatlar bilgi amaçlıdır ve gecikmeli olabilir.</string>
+    <string name="inv_sources">Fiyatlar bilgi amaçlıdır ve gecikmeli olabilir.</string>
     <string name="inv_today">Bugün %1$s</string>
     <string name="inv_tab_metals">Altın ve gümüş</string>
     <string name="inv_tab_stocks">Hisse ve fon</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">Veri kaynakları</string>
     <string name="veri_kaynaklari_aciklama">Döviz kurları ve yatırım fiyatları</string>
     <string name="kaynak_doviz">Günlük döviz kurları</string>
-    <string name="kaynak_altin_tr">Altın fiyatları (Türkiye)</string>
-    <string name="kaynak_metal">Altın ve gümüş fiyatları</string>
     <string name="kaynak_kripto">Kripto para fiyatları</string>
-    <string name="kaynak_hisse">Hisse ve fon fiyatları</string>
     <string name="uygulamayi_degerlendir">Uygulamayı değerlendir</string>
     <string name="uygulamayi_degerlendir_aciklama">Google Play\'de görüşünü paylaş</string>
     <string name="tema">Tema</string>

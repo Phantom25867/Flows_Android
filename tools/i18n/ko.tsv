@@ -143,7 +143,7 @@ kurlar_guncelleniyor	환율 업데이트 중…
 kurlar_alinamadi_internet_baglan	환율을 가져올 수 없음 · 인터넷 연결을 확인하세요
 kurlar_henuz_alinmadi	아직 환율을 가져오지 않았습니다
 son_guncelleme_basarisiz	 · 마지막 업데이트 실패
-guncellendi_kaynak	업데이트: %1$s · 출처: %2$s%3$s
+guncellendi_kaynak	업데이트: %1$s%2$s
 para_birimi_de_degissin	통화도 변경할까요?
 icin_yaygin_para_birimi	%1$s에서 일반적으로 쓰는 통화는 %2$s(%3$s)입니다.
 ana_para_birimini_yapmak	%1$s을(를) 기본 통화로 설정할까요?
@@ -526,7 +526,7 @@ inv_empty	아직 투자가 없습니다. 금, 주식 또는 암호화폐를 추�
 inv_closed_section	청산된 포지션
 inv_updated	마지막 업데이트: %1$s
 inv_refresh_failed	일부 시세를 업데이트하지 못했습니다. 마지막으로 확인된 시세를 표시합니다.
-inv_sources	시세 제공: %1$s. 시세는 참고용이며 지연될 수 있습니다.
+inv_sources	시세는 참고용이며 지연될 수 있습니다.
 inv_today	오늘 %1$s
 inv_tab_metals	금·은
 inv_tab_stocks	주식·펀드
@@ -623,10 +623,7 @@ surum	버전
 veri_kaynaklari	데이터 출처
 veri_kaynaklari_aciklama	환율 및 투자 시세
 kaynak_doviz	일일 환율
-kaynak_altin_tr	금 시세(튀르키예)
-kaynak_metal	금·은 시세
 kaynak_kripto	암호화폐 시세
-kaynak_hisse	주식·펀드 시세
 uygulamayi_degerlendir	앱 평가하기
 uygulamayi_degerlendir_aciklama	Google Play에서 의견 남기기
 tema	테마

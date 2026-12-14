@@ -151,7 +151,7 @@ kurlar_guncelleniyor	Aggiornamento dei cambi…
 kurlar_alinamadi_internet_baglan	Cambi non disponibili · Controlla la connessione Internet
 kurlar_henuz_alinmadi	Cambi non ancora scaricati
 son_guncelleme_basarisiz	 · Ultimo aggiornamento non riuscito
-guncellendi_kaynak	Aggiornato: %1$s · Fonte: %2$s%3$s
+guncellendi_kaynak	Aggiornato: %1$s%2$s
 para_birimi_de_degissin	Cambiare anche la valuta?
 icin_yaygin_para_birimi	La valuta abituale per %1$s è %2$s (%3$s).
 ana_para_birimini_yapmak	Vuoi impostare %1$s come valuta principale?
@@ -554,7 +554,7 @@ inv_empty	Nessun investimento per ora. Aggiungi oro, azioni o cripto; i prezzi s
 inv_closed_section	Posizioni chiuse
 inv_updated	Ultimo aggiornamento: %1$s
 inv_refresh_failed	Alcuni prezzi non sono stati aggiornati; vengono mostrati gli ultimi noti.
-inv_sources	Fonti dei prezzi: %1$s. I prezzi sono indicativi e possono essere in ritardo.
+inv_sources	I prezzi sono indicativi e possono essere in ritardo.
 inv_today	Oggi %1$s
 inv_tab_metals	Oro e argento
 inv_tab_stocks	Azioni e fondi
@@ -653,10 +653,7 @@ surum	Versione
 veri_kaynaklari	Fonti dei dati
 veri_kaynaklari_aciklama	Tassi di cambio e prezzi degli investimenti
 kaynak_doviz	Tassi di cambio giornalieri
-kaynak_altin_tr	Prezzi dell’oro (Turchia)
-kaynak_metal	Prezzi di oro e argento
 kaynak_kripto	Prezzi delle criptovalute
-kaynak_hisse	Prezzi di azioni e fondi
 uygulamayi_degerlendir	Valuta l’app
 uygulamayi_degerlendir_aciklama	Condividi la tua opinione su Google Play
 tema	Tema

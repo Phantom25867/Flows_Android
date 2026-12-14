@@ -147,7 +147,7 @@ kurlar_guncelleniyor	Kurse werden aktualisiert…
 kurlar_alinamadi_internet_baglan	Kurse nicht verfügbar · Prüfe deine Internetverbindung
 kurlar_henuz_alinmadi	Noch keine Kurse abgerufen
 son_guncelleme_basarisiz	 · Letzte Aktualisierung fehlgeschlagen
-guncellendi_kaynak	Aktualisiert: %1$s · Quelle: %2$s%3$s
+guncellendi_kaynak	Aktualisiert: %1$s%2$s
 para_birimi_de_degissin	Auch die Währung ändern?
 icin_yaygin_para_birimi	Die übliche Währung in %1$s ist %2$s (%3$s).
 ana_para_birimini_yapmak	Möchtest du %1$s als Hauptwährung festlegen?
@@ -540,7 +540,7 @@ inv_empty	Noch keine Investments. Füge Gold, Aktien oder Krypto hinzu – die K
 inv_closed_section	Geschlossene Positionen
 inv_updated	Zuletzt aktualisiert: %1$s
 inv_refresh_failed	Einige Kurse konnten nicht aktualisiert werden; die zuletzt bekannten Kurse werden angezeigt.
-inv_sources	Kursquellen: %1$s. Die Kurse dienen nur zur Information und können verzögert sein.
+inv_sources	Die Kurse dienen nur zur Information und können verzögert sein.
 inv_today	Heute %1$s
 inv_tab_metals	Gold und Silber
 inv_tab_stocks	Aktien und Fonds
@@ -638,10 +638,7 @@ surum	Version
 veri_kaynaklari	Datenquellen
 veri_kaynaklari_aciklama	Wechselkurse und Anlagekurse
 kaynak_doviz	Tägliche Wechselkurse
-kaynak_altin_tr	Goldpreise (Türkei)
-kaynak_metal	Gold- und Silberpreise
 kaynak_kripto	Kryptokurse
-kaynak_hisse	Aktien- und Fondskurse
 uygulamayi_degerlendir	App bewerten
 uygulamayi_degerlendir_aciklama	Teile deine Meinung bei Google Play
 tema	Design

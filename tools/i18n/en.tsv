@@ -147,7 +147,7 @@ kurlar_guncelleniyor	Updating rates…
 kurlar_alinamadi_internet_baglan	Couldn't get rates · Check your internet connection
 kurlar_henuz_alinmadi	Rates not fetched yet
 son_guncelleme_basarisiz	 · Last update failed
-guncellendi_kaynak	Updated: %1$s · Source: %2$s%3$s
+guncellendi_kaynak	Updated: %1$s%2$s
 para_birimi_de_degissin	Change the currency too?
 icin_yaygin_para_birimi	The usual currency in %1$s is %2$s (%3$s).
 ana_para_birimini_yapmak	Make %1$s your main currency?
@@ -540,7 +540,7 @@ inv_empty	No investments yet. Add gold, stocks or crypto; prices update automati
 inv_closed_section	Closed positions
 inv_updated	Last updated: %1$s
 inv_refresh_failed	Some prices could not be updated; showing the last known prices.
-inv_sources	Price sources: %1$s. Prices are for information only and may be delayed.
+inv_sources	Prices are for information only and may be delayed.
 inv_today	Today %1$s
 inv_tab_metals	Gold and silver
 inv_tab_stocks	Stocks and funds
@@ -638,10 +638,7 @@ surum	Version
 veri_kaynaklari	Data sources
 veri_kaynaklari_aciklama	Exchange rates and investment prices
 kaynak_doviz	Daily exchange rates
-kaynak_altin_tr	Gold prices (Türkiye)
-kaynak_metal	Gold and silver prices
 kaynak_kripto	Crypto prices
-kaynak_hisse	Stock and fund prices
 uygulamayi_degerlendir	Rate the app
 uygulamayi_degerlendir_aciklama	Share your feedback on Google Play
 tema	Theme

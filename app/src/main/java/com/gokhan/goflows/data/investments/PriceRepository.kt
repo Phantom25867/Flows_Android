@@ -30,7 +30,6 @@ data class PriceRequest(val source: PriceSource, val symbol: String, val currenc
  * istenen para birimiyle birlikte saklanır ("GOLD_API:XAU/TRY").
  */
 object PriceRepository {
-    const val SOURCES = "Altınkaynak · gold-api.com · CoinGecko · Yahoo Finance"
     private const val TAG = "PriceRepository"
     private const val PREFS = "goflows_prices"
     private const val KEY_CACHE = "quotes_json"
