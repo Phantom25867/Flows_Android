@@ -1631,6 +1631,8 @@ fun GoFlowsMainScreen(
     var voicePrefillTitle by remember { mutableStateOf<String?>(null) }
     var voicePresetCategory by remember { mutableStateOf<TransactionCategory?>(null) }
     var voicePresetSubCategoryId by remember { mutableStateOf<String?>(null) }
+    // Sesli girişte söylenen para birimi (ör. "50 pounds" → GBP); söylenmediyse null ve ana para birimi kullanılır.
+    var voicePresetCurrencyCode by remember { mutableStateOf<String?>(null) }
     var isProcessingGallery by remember { mutableStateOf(false) }
 
     var showReceiptScanner by remember { mutableStateOf(false) }
@@ -1652,6 +1654,7 @@ fun GoFlowsMainScreen(
                     voicePrefillTitle = null
                     voicePresetCategory = null
                     voicePresetSubCategoryId = null
+                    voicePresetCurrencyCode = null
                     editingTransaction = null
                     editorFromAiFlow = true
                     editorInitialType = TransactionType.EXPENSE
@@ -1668,7 +1671,7 @@ fun GoFlowsMainScreen(
             val results = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             val spokenText = results?.firstOrNull() ?: ""
             if (spokenText.isNotBlank()) {
-                val parsed = VoiceExpenseParser.parse(spokenText, Strings.locale.toLanguageTag())
+                val parsed = VoiceExpenseParser.parse(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
                 scannedTotalText = parsed.amountText
                 voicePrefillTitle = parsed.title
                     ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
@@ -1676,6 +1679,7 @@ fun GoFlowsMainScreen(
                     ?: txt(R.string.harcama)
                 voicePresetCategory = TransactionCategory.fromId(parsed.categoryId)
                 voicePresetSubCategoryId = parsed.subCategoryId
+                voicePresetCurrencyCode = parsed.currencyCode
                 showAiInputHub = false
                 scannedPhotoPath = null
                 editingTransaction = null
@@ -2135,6 +2139,7 @@ fun GoFlowsMainScreen(
                         scannedPhotoPath = scannedPhotoPath,
                         scannedTotalText = scannedTotalText,
                         initialTitle = voicePrefillTitle,
+                        presetCurrencyCode = voicePresetCurrencyCode,
                         // AI fiş akışında tür zaten giderdir; üstteki Gelir/Gider seçici gösterilmez.
                         showTypeSelector = !editorFromAiFlow,
                         pendingExitRequest = pendingTabAfterEditor != null || pendingProfileAfterEditor,
@@ -2152,6 +2157,7 @@ fun GoFlowsMainScreen(
                             voicePrefillTitle = null
                             voicePresetCategory = null
                             voicePresetSubCategoryId = null
+                            voicePresetCurrencyCode = null
                             editorFromAiFlow = false
                         },
                         onDelete = if (!isFreshCategoryPreset && editingTransaction != null) {
@@ -2165,6 +2171,7 @@ fun GoFlowsMainScreen(
                                 voicePrefillTitle = null
                                 voicePresetCategory = null
                                 voicePresetSubCategoryId = null
+                                voicePresetCurrencyCode = null
                                 editorFromAiFlow = false
                             }
                         } else null,
@@ -2176,6 +2183,7 @@ fun GoFlowsMainScreen(
                             voicePrefillTitle = null
                             voicePresetCategory = null
                             voicePresetSubCategoryId = null
+                            voicePresetCurrencyCode = null
                             editorFromAiFlow = false
                         }
                     )
@@ -6025,6 +6033,7 @@ private fun TransactionEditorSheet(
     scannedTotalText: String? = null,
     initialTitle: String? = null,
     presetSubCategoryId: String? = null,
+    presetCurrencyCode: String? = null,
     showTypeSelector: Boolean = true,
     pendingExitRequest: Boolean = false,
     onCancelPendingExit: () -> Unit = {},
@@ -6051,6 +6060,7 @@ private fun TransactionEditorSheet(
     var selectedCurrency by remember {
         mutableStateOf(
             AppCurrency.fromCode(existingItem?.currencyCode)
+                ?: AppCurrency.fromCode(presetCurrencyCode)
                 ?: AppCurrency.fromCode(currencyCode)
                 ?: CurrencyPreference.main
         )
@@ -6086,7 +6096,7 @@ private fun TransactionEditorSheet(
         mutableStateOf(existingItem?.subCategoryId ?: presetSubCategoryId)
     }
 
-    LaunchedEffect(scannedPhotoPath, scannedTotalText, initialTitle, presetCategory, presetSubCategoryId) {
+    LaunchedEffect(scannedPhotoPath, scannedTotalText, initialTitle, presetCategory, presetSubCategoryId, presetCurrencyCode) {
         val parsedScannedTotal = scannedTotalText?.let(::parseMoneyInput)
         if (parsedScannedTotal != null && parsedScannedTotal > 0.0) {
             amountText = formatAmount(parsedScannedTotal, stripZeros = false, groupDigits = false)
@@ -6104,6 +6114,9 @@ private fun TransactionEditorSheet(
         }
         if (presetSubCategoryId != null) {
             selectedSubCategoryId = presetSubCategoryId
+        }
+        if (existingItem == null) {
+            AppCurrency.fromCode(presetCurrencyCode)?.let { selectedCurrency = it }
         }
     }
     var subCategoryDialogCategoryId by remember { mutableStateOf<String?>(null) }
