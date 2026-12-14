@@ -511,6 +511,8 @@ fun SettingsScreen(
 
 
 
+    // Geri yükleme mevcut verinin tamamının üzerine yazar; dosya seçilmeden önce onay alınır.
+    var showRestoreConfirm by remember { mutableStateOf(false) }
     val restoreLauncher = rememberLauncherForActivityResult(
 
         ActivityResultContracts.OpenDocument()
@@ -551,6 +553,33 @@ fun SettingsScreen(
 
         }
 
+    }
+
+    if (showRestoreConfirm) {
+        AlertDialog(
+            onDismissRequest = { showRestoreConfirm = false },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.yedekten_geri_yukle), color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(txt(R.string.restore_confirm_text), color = GoFlowsColors.textSecondary, fontSize = 14.sp)
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showRestoreConfirm = false
+                        restoreLauncher.launch(arrayOf("application/json", "*/*"))
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.red)
+                ) {
+                    Text(txt(R.string.devam_et), color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestoreConfirm = false }) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
     }
 
 
@@ -1025,7 +1054,7 @@ fun SettingsScreen(
                                 title = txt(R.string.yedekten_geri_yukle),
                                 subtitle = txt(R.string.daha_once_disa_aktarilan),
                                 onClick = {
-                                    restoreLauncher.launch(arrayOf("application/json", "*/*"))
+                                    showRestoreConfirm = true
                                 }
                             )
                             SettingsSubDivider()
@@ -2522,10 +2551,12 @@ private fun buildTransactionsCsv(transactions: List<TransactionItem>): String {
     val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr"))
 
     return buildString {
+        // UTF-8 BOM: Excel bu işaret olmadan Türkçe karakterleri bozuk açar.
+        append('\uFEFF')
 
         appendLine(
 
-            listOf(txt(R.string.tarih), txt(R.string.baslik), txt(R.string.kategori), txt(R.string.tur), txt(R.string.tutar), txt(R.string.odeme_yontemi), txt(R.string.tekrarlayan))
+            listOf(txt(R.string.tarih), txt(R.string.baslik), txt(R.string.kategori), txt(R.string.tur), txt(R.string.tutar), txt(R.string.acc_currency), txt(R.string.odeme_yontemi), txt(R.string.tekrarlayan))
 
                 .joinToString(";") { escape(it) }
 
@@ -2549,11 +2580,21 @@ private fun buildTransactionsCsv(transactions: List<TransactionItem>): String {
                         TransactionType.TRANSFER -> txt(R.string.transfer)
                     },
 
-                    item.amount.toString().replace('.', ','),
+                    // Düz yazım: Double.toString büyük tutarları "1.0E7" gibi bilimsel gösterimle yazar.
+                    java.math.BigDecimal.valueOf(item.amount).stripTrailingZeros().toPlainString().replace('.', ','),
+
+                    // Her kayıt kendi para birimindedir; birim olmadan farklı birimler yanlış toplanır.
+                    item.currencyCode,
 
                     item.paymentMethod.label,
 
-                    if (item.isRecurring) item.recurringFrequency.name else "-"
+                    if (item.isRecurring) {
+                        when (item.recurringFrequency) {
+                            RecurringFrequency.DAILY -> txt(R.string.gunluk)
+                            RecurringFrequency.WEEKLY -> txt(R.string.haftalik)
+                            RecurringFrequency.MONTHLY -> txt(R.string.aylik)
+                        }
+                    } else "-"
 
                 ).joinToString(";") { escape(it) }
 

@@ -1836,7 +1836,9 @@ fun GoFlowsMainScreen(
     fun hasMoneyData(): Boolean =
         transactions.isNotEmpty() || categoryLimits.isNotEmpty() ||
             savingsTarget > 0.0 || savingsCurrent > 0.0 || savingsContributions.isNotEmpty() ||
-            accountEntities.any { it.openingBalance != 0.0 }
+            accountEntities.any { it.openingBalance != 0.0 } ||
+            // Hesaba bağlı yatırım işlemleri hesap biriminde tutar taşır; varsa birim çevrilmeden değişemez.
+            tradeEntities.any { it.accountId != null && it.cashAmount != null }
 
     fun requestMainCurrencyChange(target: AppCurrency) {
         if (target == mainCurrency) return
@@ -2399,6 +2401,8 @@ fun GoFlowsMainScreen(
                 onRestoreBackup = { json ->
                     try {
                         val obj = JSONObject(json)
+                        // GoFlows yedeği olmayan bir JSON dosyası "başarılı" sayılıp hiçbir şey yüklemeden geçmesin.
+                        if (!obj.has("transactions_json")) return@SettingsScreen false
                         val txRaw = obj.optString("transactions_json", "")
                         val limitsRaw = obj.optString("category_limits_json", "")
                         val contribRaw = obj.optString("savings_contributions_json", "")
@@ -6202,15 +6206,6 @@ private fun TransactionEditorSheet(
         )
     }
     var title by remember { mutableStateOf(existingItem?.title ?: initialTitle.orEmpty()) }
-    // İşlemin para birimi: mevcut kayıtta kendi birimi, yeni kayıtta ana para birimi.
-    var selectedCurrency by remember {
-        mutableStateOf(
-            AppCurrency.fromCode(existingItem?.currencyCode)
-                ?: AppCurrency.fromCode(currencyCode)
-                ?: CurrencyPreference.main
-        )
-    }
-    var showCurrencyMenu by remember { mutableStateOf(false) }
     // Kaydın hesabı: mevcut kayıtta kendi hesabı, yeni kayıtta ana hesap (arşivliyse ilk açık hesap).
     var accountId by remember {
         mutableStateOf(
@@ -6220,6 +6215,17 @@ private fun TransactionEditorSheet(
                 ?: AccountBalances.DEFAULT_ACCOUNT_ID
         )
     }
+    // İşlemin para birimi: mevcut kayıtta kendi birimi, yeni kayıtta hesabın birimi. Ana birim
+    // değişip hesap eski biriminde kaldığında tutar yanlış birimle (ör. 250 TL yerine 250 €) kaydedilmesin.
+    var selectedCurrency by remember {
+        mutableStateOf(
+            AppCurrency.fromCode(existingItem?.currencyCode)
+                ?: accounts.firstOrNull { it.id == accountId }?.currency
+                ?: AppCurrency.fromCode(currencyCode)
+                ?: CurrencyPreference.main
+        )
+    }
+    var showCurrencyMenu by remember { mutableStateOf(false) }
 
     var note by remember { mutableStateOf(existingItem?.note ?: "") }
     var category by remember {

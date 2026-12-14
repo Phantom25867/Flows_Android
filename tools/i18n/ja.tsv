@@ -569,3 +569,4 @@ metal_gold_14k	14金（グラム）
 metal_silver_gram	銀（グラム）
 metal_gold_ounce	金（トロイオンス）
 metal_silver_ounce	銀（トロイオンス）
+restore_confirm_text	現在の取引、口座、上限、貯蓄、投資はバックアップのデータに置き換えられます。この操作は元に戻せません。

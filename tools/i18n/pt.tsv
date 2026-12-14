@@ -599,3 +599,4 @@ metal_gold_14k	Ouro 14 quilates (grama)
 metal_silver_gram	Prata (grama)
 metal_gold_ounce	Ouro (onça troy)
 metal_silver_ounce	Prata (onça troy)
+restore_confirm_text	Suas transações, contas, limites, economias e investimentos atuais serão substituídos pelos dados do backup. Esta ação não pode ser desfeita.

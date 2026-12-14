@@ -557,6 +557,7 @@
     <string name="metal_silver_gram">銀（グラム）</string>
     <string name="metal_gold_ounce">金（トロイオンス）</string>
     <string name="metal_silver_ounce">銀（トロイオンス）</string>
+    <string name="restore_confirm_text">現在の取引、口座、上限、貯蓄、投資はバックアップのデータに置き換えられます。この操作は元に戻せません。</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

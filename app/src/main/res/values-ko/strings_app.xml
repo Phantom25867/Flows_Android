@@ -557,6 +557,7 @@
     <string name="metal_silver_gram">은 (그램)</string>
     <string name="metal_gold_ounce">금 (트로이온스)</string>
     <string name="metal_silver_ounce">은 (트로이온스)</string>
+    <string name="restore_confirm_text">현재 거래, 계좌, 한도, 저축 및 투자가 백업 데이터로 대체됩니다. 이 작업은 되돌릴 수 없습니다.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>
