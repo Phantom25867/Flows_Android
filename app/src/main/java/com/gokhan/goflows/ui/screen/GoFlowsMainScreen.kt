@@ -364,7 +364,6 @@ fun GoFlowsMainScreen(
 
     // ---- Hesap silme (Ayarlar → Hesap → Hesabı sil) ----
     val accountAuth = remember { AuthUserManager() }
-    var pendingGoogleDelete by remember { mutableStateOf<((String?) -> Unit)?>(null) }
 
     /** Yeniden doğrulamadan sonra: buluttaki veri, Firebase kullanıcısı ve bu cihazdaki veri silinir. */
     fun finishAccountDeletion(onResult: (String?) -> Unit) {
@@ -392,22 +391,6 @@ fun GoFlowsMainScreen(
         }
     }
 
-    val googleReauthLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { activityResult ->
-        val onResult = pendingGoogleDelete ?: return@rememberLauncherForActivityResult
-        pendingGoogleDelete = null
-        GoogleSignInHelper.idTokenFrom(activityResult.data)
-            .onSuccess { token ->
-                coroutineScope.launch {
-                    accountAuth.reauthenticateWithGoogle(token)
-                        .onSuccess { finishAccountDeletion(onResult) }
-                        .onFailure { onResult(AuthUserManager.errorMessage(it)) }
-                }
-            }
-            .onFailure { onResult(if (it is GoogleSignInHelper.Cancelled) null else txt(R.string.google_giris_basarisiz)) }
-    }
-
     val accountUsesPassword = remember(userId) { "password" in accountAuth.currentProviders() }
     val deleteAccount: (String, (String?) -> Unit) -> Unit = { password, onResult ->
         if (accountUsesPassword) {
@@ -421,8 +404,15 @@ fun GoFlowsMainScreen(
             if (webClientId == null) {
                 onResult(txt(R.string.google_giris_yapilandirilmadi))
             } else {
-                pendingGoogleDelete = onResult
-                googleReauthLauncher.launch(GoogleSignInHelper.signInIntent(context, webClientId))
+                coroutineScope.launch {
+                    GoogleSignInHelper.requestIdToken(context, webClientId)
+                        .onSuccess { token ->
+                            accountAuth.reauthenticateWithGoogle(token)
+                                .onSuccess { finishAccountDeletion(onResult) }
+                                .onFailure { onResult(AuthUserManager.errorMessage(it)) }
+                        }
+                        .onFailure { onResult(if (it is GoogleSignInHelper.Cancelled) null else txt(R.string.google_giris_basarisiz)) }
+                }
             }
         }
     }

@@ -1,14 +1,16 @@
 package com.gokhan.goflows.data.auth
 
 import android.content.Context
-import android.content.Intent
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes
-import com.google.android.gms.common.api.ApiException
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 
 /**
- * Google ile giriş (Firebase Authentication). Hesap seçici Play Hizmetleri'nden açılır, dönen
+ * Google ile giriş (Firebase Authentication). Hesap seçici Credential Manager'ın "Sign in with
+ * Google" akışıyla açılır (eski `GoogleSignIn` API'si play-services-auth 22'de kaldırıldı); dönen
  * kimlik belirteci [AuthUserManager.signInWithGoogle] ile Firebase'e verilir.
  *
  * Belirteç Firebase projesinin web OAuth istemcisi için alınır. Kimliği google-services eklentisi
@@ -27,24 +29,24 @@ object GoogleSignInHelper {
         return if (id == 0) null else context.getString(id).ifBlank { null }
     }
 
-    @Suppress("DEPRECATION")
-    fun signInIntent(context: Context, webClientId: String): Intent {
-        val options = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(webClientId)
-            .requestEmail()
-            .build()
-        val client = GoogleSignIn.getClient(context, options)
-        // Her seferinde hesap seçici açılsın (önceki seçim hatırlanmasın).
-        client.signOut()
-        return client.signInIntent
-    }
-
-    /** Hesap seçiciden dönen sonuçtan kimlik belirtecini çıkarır. */
-    @Suppress("DEPRECATION")
-    fun idTokenFrom(data: Intent?): Result<String> = try {
-        val account = GoogleSignIn.getSignedInAccountFromIntent(data).getResult(ApiException::class.java)
-        account.idToken?.let { Result.success(it) } ?: Result.failure(IllegalStateException("idToken yok"))
-    } catch (e: ApiException) {
-        if (e.statusCode == GoogleSignInStatusCodes.SIGN_IN_CANCELLED) Result.failure(Cancelled()) else Result.failure(e)
+    /**
+     * Hesap seçiciyi açar ve kimlik belirtecini döndürür. [activityContext] bir Activity olmalı
+     * (Compose'da `LocalContext.current`).
+     */
+    suspend fun requestIdToken(activityContext: Context, webClientId: String): Result<String> = try {
+        val option = GetSignInWithGoogleOption.Builder(webClientId).build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val credential = CredentialManager.create(activityContext).getCredential(activityContext, request).credential
+        if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            Result.success(GoogleIdTokenCredential.createFrom(credential.data).idToken)
+        } else {
+            Result.failure(IllegalStateException("Beklenmeyen kimlik türü: ${credential.type}"))
+        }
+    } catch (e: GetCredentialCancellationException) {
+        Result.failure(Cancelled())
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 }
