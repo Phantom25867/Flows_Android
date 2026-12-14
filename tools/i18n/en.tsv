@@ -602,3 +602,11 @@ metal_silver_ounce	Silver (troy ounce)
 ozel_kategori_silme_notu	Records in this category will be moved to Other.
 ozel_alt_kategori_silme_notu	Records in this subcategory will stay in their category without a subcategory.
 ozel_kategori_basili_tut	Long-press a custom category to rename or delete it.
+voice_listening	Listening…
+voice_processing	Processing…
+voice_finish	Done
+voice_error_no_match	I didn't catch that. Want to try again?
+voice_error_network	Voice input needs an internet connection.
+voice_error_generic	Voice recognition isn't working right now. Try again in a moment.
+voice_permission_needed	Voice input needs microphone permission.
+voice_open_settings	Open settings

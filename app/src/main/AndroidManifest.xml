@@ -8,10 +8,23 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Bütçe sınırı uyarıları ve ödeme hatırlatıcıları (Android 13+ çalışma zamanı izni). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Sesle gider girişi: Google ses tanıması uygulama içinden (sistem penceresi olmadan) çalışır. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
+    <!-- Mikrofonsuz cihazlar da uygulamayı kurabilsin; sesle giriş orada sistem penceresine düşer. -->
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- Android 11+ paket görünürlüğü: SpeechRecognizer'ın ses tanıma servisini bulabilmesi için. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:allowBackup="true"

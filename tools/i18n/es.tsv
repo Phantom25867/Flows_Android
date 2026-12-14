@@ -617,3 +617,11 @@ metal_silver_ounce	Plata (onza troy)
 ozel_kategori_silme_notu	Los registros de esta categoría pasarán a Otros.
 ozel_alt_kategori_silme_notu	Los registros de esta subcategoría seguirán en su categoría, sin subcategoría.
 ozel_kategori_basili_tut	Mantén pulsada una categoría personalizada para cambiarle el nombre o eliminarla.
+voice_listening	Escuchando…
+voice_processing	Procesando…
+voice_finish	Listo
+voice_error_no_match	No te he entendido. ¿Lo intentas de nuevo?
+voice_error_network	La entrada por voz necesita conexión a internet.
+voice_error_generic	El reconocimiento de voz no funciona ahora. Inténtalo de nuevo en un momento.
+voice_permission_needed	La entrada por voz necesita permiso para usar el micrófono.
+voice_open_settings	Abrir ajustes

@@ -602,3 +602,11 @@ metal_silver_ounce	Silber (Feinunze)
 ozel_kategori_silme_notu	Buchungen dieser Kategorie werden nach Sonstiges verschoben.
 ozel_alt_kategori_silme_notu	Buchungen dieser Unterkategorie bleiben in ihrer Kategorie, verlieren aber die Unterkategorie.
 ozel_kategori_basili_tut	Eine eigene Kategorie lange drücken, um sie umzubenennen oder zu löschen.
+voice_listening	Ich höre zu…
+voice_processing	Wird verarbeitet…
+voice_finish	Fertig
+voice_error_no_match	Das habe ich nicht verstanden. Noch einmal versuchen?
+voice_error_network	Für die Spracheingabe ist eine Internetverbindung nötig.
+voice_error_generic	Die Spracherkennung funktioniert gerade nicht. Versuche es gleich noch einmal.
+voice_permission_needed	Für die Spracheingabe wird die Mikrofonberechtigung benötigt.
+voice_open_settings	Einstellungen öffnen

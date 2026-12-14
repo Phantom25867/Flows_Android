@@ -617,3 +617,11 @@ metal_silver_ounce	Argento (oncia troy)
 ozel_kategori_silme_notu	Le operazioni di questa categoria verranno spostate in Altro.
 ozel_alt_kategori_silme_notu	Le operazioni di questa sottocategoria restano nella categoria, senza sottocategoria.
 ozel_kategori_basili_tut	Tieni premuta una categoria personalizzata per rinominarla o eliminarla.
+voice_listening	Ti ascolto…
+voice_processing	Elaborazione…
+voice_finish	Fine
+voice_error_no_match	Non ho capito. Vuoi riprovare?
+voice_error_network	L'inserimento vocale richiede una connessione a Internet.
+voice_error_generic	Il riconoscimento vocale non funziona al momento. Riprova tra poco.
+voice_permission_needed	L'inserimento vocale richiede l'autorizzazione al microfono.
+voice_open_settings	Apri impostazioni

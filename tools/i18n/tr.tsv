@@ -602,3 +602,11 @@ metal_silver_ounce	Gümüş (ons)
 ozel_kategori_silme_notu	Bu kategorideki kayıtlar Diğer kategorisine taşınır.
 ozel_alt_kategori_silme_notu	Bu alt kategorideki kayıtlar kategorisinde kalır, yalnızca alt kategorisi boşalır.
 ozel_kategori_basili_tut	Özel bir kategoriyi yeniden adlandırmak ya da silmek için üzerine basılı tut.
+voice_listening	Dinliyorum…
+voice_processing	Anlıyorum…
+voice_finish	Bitir
+voice_error_no_match	Seni duyamadım. Tekrar dener misin?
+voice_error_network	Sesle giriş için internet bağlantısı gerekiyor.
+voice_error_generic	Ses tanıma şu an çalışmıyor. Biraz sonra tekrar dene.
+voice_permission_needed	Sesle giriş için mikrofon izni gerekiyor.
+voice_open_settings	Ayarları aç

@@ -575,6 +575,14 @@
     <string name="ozel_kategori_silme_notu">このカテゴリの記録は「その他」に移動されます。</string>
     <string name="ozel_alt_kategori_silme_notu">このサブカテゴリの記録はカテゴリに残り、サブカテゴリのみ解除されます。</string>
     <string name="ozel_kategori_basili_tut">カスタムカテゴリを長押しすると、名前の変更や削除ができます。</string>
+    <string name="voice_listening">聞き取っています…</string>
+    <string name="voice_processing">処理しています…</string>
+    <string name="voice_finish">完了</string>
+    <string name="voice_error_no_match">聞き取れませんでした。もう一度お試しください。</string>
+    <string name="voice_error_network">音声入力にはインターネット接続が必要です。</string>
+    <string name="voice_error_generic">現在、音声認識を利用できません。しばらくしてからもう一度お試しください。</string>
+    <string name="voice_permission_needed">音声入力にはマイクの許可が必要です。</string>
+    <string name="voice_open_settings">設定を開く</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

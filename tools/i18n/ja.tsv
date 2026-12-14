@@ -587,3 +587,11 @@ metal_silver_ounce	銀（トロイオンス）
 ozel_kategori_silme_notu	このカテゴリの記録は「その他」に移動されます。
 ozel_alt_kategori_silme_notu	このサブカテゴリの記録はカテゴリに残り、サブカテゴリのみ解除されます。
 ozel_kategori_basili_tut	カスタムカテゴリを長押しすると、名前の変更や削除ができます。
+voice_listening	聞き取っています…
+voice_processing	処理しています…
+voice_finish	完了
+voice_error_no_match	聞き取れませんでした。もう一度お試しください。
+voice_error_network	音声入力にはインターネット接続が必要です。
+voice_error_generic	現在、音声認識を利用できません。しばらくしてからもう一度お試しください。
+voice_permission_needed	音声入力にはマイクの許可が必要です。
+voice_open_settings	設定を開く

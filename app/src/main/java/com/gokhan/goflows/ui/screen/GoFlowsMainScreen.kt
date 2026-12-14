@@ -375,29 +375,35 @@ fun GoFlowsMainScreen(
         }
     }
 
+    // Sesle giriş: uygulama içi ekran (VoiceInputOverlay) açık mı.
+    var showVoiceInput by remember { mutableStateOf(false) }
+
+    /** Söylenen cümleyi ayrıştırır ve gider düzenleyicisini doldurulmuş olarak açar. */
+    fun handleSpokenText(spokenText: String) {
+        if (spokenText.isBlank()) return
+        val parsed = VoiceExpenseParser.parse(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
+        scannedTotalText = parsed.amountText
+        voicePrefillTitle = parsed.title
+            ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
+            ?: parsed.categoryId?.let { TransactionCategory.fromId(it)?.label }
+            ?: txt(R.string.harcama)
+        voicePresetCategory = TransactionCategory.fromId(parsed.categoryId)
+        voicePresetSubCategoryId = parsed.subCategoryId
+        voicePresetCurrencyCode = parsed.currencyCode
+        showAiInputHub = false
+        scannedPhotoPath = null
+        editingTransaction = null
+        editorFromAiFlow = true
+        editorInitialType = TransactionType.EXPENSE
+    }
+
+    // Yedek yol: cihazda uygulama içi ses tanıma yoksa sistemin (Google) penceresi kullanılır.
     val voiceLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            val data = result.data
-            val results = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            val spokenText = results?.firstOrNull() ?: ""
-            if (spokenText.isNotBlank()) {
-                val parsed = VoiceExpenseParser.parse(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
-                scannedTotalText = parsed.amountText
-                voicePrefillTitle = parsed.title
-                    ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
-                    ?: parsed.categoryId?.let { TransactionCategory.fromId(it)?.label }
-                    ?: txt(R.string.harcama)
-                voicePresetCategory = TransactionCategory.fromId(parsed.categoryId)
-                voicePresetSubCategoryId = parsed.subCategoryId
-                voicePresetCurrencyCode = parsed.currencyCode
-                showAiInputHub = false
-                scannedPhotoPath = null
-                editingTransaction = null
-                editorFromAiFlow = true
-                editorInitialType = TransactionType.EXPENSE
-            }
+            val results = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            handleSpokenText(results?.firstOrNull().orEmpty())
         }
     }
 
@@ -1005,6 +1011,10 @@ fun GoFlowsMainScreen(
                 },
                 onVoiceInput = {
                     showAiInputHub = false
+                    if (isInAppSpeechAvailable(context)) {
+                        showVoiceInput = true
+                        return@AiInputHubOverlay
+                    }
                     runCatching {
                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -1034,6 +1044,17 @@ fun GoFlowsMainScreen(
                     editorFromAiFlow = true
                     editorInitialType = TransactionType.INCOME
                 }
+            )
+        }
+
+        // Sesle giriş: Google ses tanıması, sistem penceresi yerine uygulamanın kendi ekranında.
+        if (showVoiceInput) {
+            VoiceInputOverlay(
+                onResult = { spokenText ->
+                    showVoiceInput = false
+                    handleSpokenText(spokenText)
+                },
+                onDismiss = { showVoiceInput = false }
             )
         }
 

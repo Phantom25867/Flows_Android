@@ -632,3 +632,11 @@ metal_silver_ounce	Srebro (uncja trojańska)
 ozel_kategori_silme_notu	Wpisy z tej kategorii zostaną przeniesione do Inne.
 ozel_alt_kategori_silme_notu	Wpisy z tej podkategorii pozostaną w swojej kategorii, bez podkategorii.
 ozel_kategori_basili_tut	Przytrzymaj własną kategorię, aby zmienić jej nazwę lub ją usunąć.
+voice_listening	Słucham…
+voice_processing	Przetwarzam…
+voice_finish	Gotowe
+voice_error_no_match	Nie udało się rozpoznać mowy. Spróbujesz jeszcze raz?
+voice_error_network	Wprowadzanie głosowe wymaga połączenia z internetem.
+voice_error_generic	Rozpoznawanie mowy teraz nie działa. Spróbuj ponownie za chwilę.
+voice_permission_needed	Wprowadzanie głosowe wymaga uprawnienia do mikrofonu.
+voice_open_settings	Otwórz ustawienia
