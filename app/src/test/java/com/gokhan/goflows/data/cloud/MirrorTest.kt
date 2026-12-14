@@ -39,7 +39,7 @@ class MirrorTest {
     }
 
     @Test
-    fun `belge eşitleme: ilk eşitlemede önbellek beklenir, bulut belgesi varsa o kazanır`() {
+    fun `belge eşitleme - ilk eşitlemede önbellek beklenir, bulut belgesi varsa o kazanır`() {
         var local = "yerel"
         val pushed = mutableListOf<String>()
         var done = false
@@ -64,7 +64,7 @@ class MirrorTest {
     }
 
     @Test
-    fun `belge eşitleme: bulutta belge yoksa dolu yerel değer yüklenir, boş değer yüklenmez`() {
+    fun `belge eşitleme - bulutta belge yoksa dolu yerel değer yüklenir, boş değer yüklenmez`() {
         val pushed = mutableListOf<String>()
         DocMirror(false, { "yerel" }, { it.isEmpty() }, {}, { pushed += it }, {}).onRemote(null, false)
         assertEquals(listOf("yerel"), pushed)
