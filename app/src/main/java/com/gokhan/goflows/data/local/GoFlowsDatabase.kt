@@ -84,6 +84,14 @@ abstract class GoFlowsDatabase : RoomDatabase() {
 
         val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
+        /**
+         * Hesap silinirken: örneği önbellekten çıkarır. Kapatılmaz; ekrandaki akışlar ViewModel
+         * temizlenene kadar açık bağlantıyı kullanmayı sürdürebilir (dosya silinse de bağlantı çalışır).
+         */
+        fun forgetInstance(userId: String) {
+            synchronized(this) { instances.remove(UserDataStore.databaseName(userId)) }
+        }
+
         fun getInstance(context: Context, userId: String): GoFlowsDatabase {
             val name = UserDataStore.databaseName(userId)
             return instances[name] ?: synchronized(this) {

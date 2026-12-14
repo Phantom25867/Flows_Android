@@ -38,6 +38,8 @@ private const val CLOUD_PUSH_DEBOUNCE_MS = 800L
 @Composable
 internal fun CloudSyncEffects(
     viewModel: TransactionViewModel,
+    /** Hesap silinirken false yapılır: dinleyiciler durur, hiçbir şey buluta yazılmaz. */
+    enabled: Boolean,
     roomInitialized: Boolean,
     transactions: SnapshotStateList<TransactionItem>,
     categoryLimits: SnapshotStateMap<TransactionCategory, Double>,
@@ -188,8 +190,9 @@ internal fun CloudSyncEffects(
     }
 
     // Dinleyiciler, yerel veri yüklendikten sonra başlar (yoksa boş liste buluttakini silerdi).
-    DisposableEffect(viewModel, roomInitialized) {
-        if (!roomInitialized) return@DisposableEffect onDispose { }
+    val active = roomInitialized && enabled
+    DisposableEffect(viewModel, active) {
+        if (!active) return@DisposableEffect onDispose { }
         viewModel.startCloudSync()
         val registrations = listOf(
             cloud.listen(
@@ -207,19 +210,19 @@ internal fun CloudSyncEffects(
     }
 
     // Yerel değişiklikleri buluta yaz. İşlemler ve katkılar hemen; bütçe ve ayarlar kısa bir beklemeyle.
-    LaunchedEffect(roomInitialized, transactions.toList()) {
-        if (roomInitialized) transactionMirror.onLocal(transactions.map { it.toRoomEntity() })
+    LaunchedEffect(active, transactions.toList()) {
+        if (active) transactionMirror.onLocal(transactions.map { it.toRoomEntity() })
     }
-    LaunchedEffect(roomInitialized, savingsContributions.toList()) {
-        if (roomInitialized) contributionMirror.onLocal(localContributions())
+    LaunchedEffect(active, savingsContributions.toList()) {
+        if (active) contributionMirror.onLocal(localContributions())
     }
-    LaunchedEffect(roomInitialized, categoryLimits.toMap(), savingsTarget, savingsCurrent) {
-        if (!roomInitialized) return@LaunchedEffect
+    LaunchedEffect(active, categoryLimits.toMap(), savingsTarget, savingsCurrent) {
+        if (!active) return@LaunchedEffect
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         budgetMirror.onLocal(localBudget())
     }
-    LaunchedEffect(roomInitialized, currency, country, settingsState) {
-        if (!roomInitialized) return@LaunchedEffect
+    LaunchedEffect(active, currency, country, settingsState) {
+        if (!active) return@LaunchedEffect
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         settingsMirror.onLocal(localSettings())
     }

@@ -694,3 +694,13 @@ geri_yukle	Restaurar
 drive_baglanti_kesilsin_mi	Desconectar o Google Drive?
 drive_baglanti_kes_uyari	Seus backups no Drive são mantidos; você pode reconectar quando quiser.
 baglantiyi_kes	Desconectar
+hesabi_sil	Excluir conta
+hesabi_sil_aciklama	Exclui permanentemente sua conta e todos os seus dados na nuvem
+hesabi_sil_uyari	Sua conta e todos os seus dados na nuvem (transações, categorias, orçamento, contas, investimentos, configurações) serão excluídos permanentemente. Os dados deste aparelho também serão excluídos. Seus backups no Google Drive não são excluídos. Esta ação não pode ser desfeita.
+hesap_silme_sifre	Sua senha para confirmar
+hesap_silme_google	Para confirmar, você precisará entrar novamente com sua conta Google.
+kalici_olarak_sil	Excluir permanentemente
+hesap_silinemedi	Não foi possível excluir a conta. Verifique sua conexão com a internet e tente novamente.
+hesap_silindi	Sua conta foi excluída.
+google_giris_yapilandirilmadi	O login com Google ainda não está configurado nesta versão.
+google_giris_basarisiz	Não foi possível entrar com o Google. Tente novamente.

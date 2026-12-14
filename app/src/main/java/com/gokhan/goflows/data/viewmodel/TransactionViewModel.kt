@@ -24,6 +24,7 @@ import com.gokhan.goflows.data.local.entity.TransactionEntity
 import com.gokhan.goflows.data.model.TransactionType
 import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
@@ -51,6 +52,7 @@ class TransactionViewModel(
      */
     val cloud = CloudSyncRepository(userId)
     private var cloudListeners: List<ListenerRegistration> = emptyList()
+    private val cloudJobs = mutableListOf<Job>()
 
     /** Yatırım varlıkları ve alım/satım işlemleri. */
     val assets = investmentDao.observeAssets().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -388,10 +390,21 @@ class TransactionViewModel(
     fun stopCloudSync() {
         cloudListeners.forEach { it.remove() }
         cloudListeners = emptyList()
+        cloudJobs.forEach { it.cancel() }
+        cloudJobs.clear()
+    }
+
+    /**
+     * Hesap silme: eşitlemeyi durdurur, Firestore'daki bütün veriyi siler. Hata fırlatırsa
+     * hiçbir yerel veri silinmemiştir; kullanıcı tekrar deneyebilir.
+     */
+    suspend fun deleteCloudData() = withContext(Dispatchers.IO) {
+        stopCloudSync()
+        cloud.deleteAllUserData()
     }
 
     private fun <T> observeLocal(flow: Flow<List<T>>, onEach: (List<T>) -> Unit) {
-        viewModelScope.launch { flow.collect { onEach(it) } }
+        cloudJobs += viewModelScope.launch { flow.collect { onEach(it) } }
     }
 
     private fun <T> roomMirror(

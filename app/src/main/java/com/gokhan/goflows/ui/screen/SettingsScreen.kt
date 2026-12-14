@@ -135,6 +135,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.PersonRemove
 
 import androidx.compose.material.icons.filled.Edit
 
@@ -333,6 +334,10 @@ fun SettingsScreen(
     onClearAllData: () -> Unit,
     onNavigateToTab: (Int) -> Unit,
     onLogout: () -> Unit = {},
+    /** Hesap şifreyle mi açıldı (silme onayında şifre istenir) yoksa yalnızca Google ile mi. */
+    accountUsesPassword: Boolean = true,
+    /** Hesabı ve buluttaki bütün veriyi siler; sonuç hata mesajıyla (başarıda null) döner. */
+    onDeleteAccount: ((password: String, onResult: (String?) -> Unit) -> Unit)? = null,
     /** Firebase kullanıcısının kendi tercihleri (Drive bağlantısı burada tutulur). */
     userPrefs: SharedPreferences? = null
 ) {
@@ -413,6 +418,7 @@ fun SettingsScreen(
     var isNotificationsExpanded by remember { mutableStateOf(false) }
     var resetStep by remember { mutableIntStateOf(0) }
     var showLogoutConfirm by remember { mutableStateOf(false) }
+    var showDeleteAccount by remember { mutableStateOf(false) }
 
 
 
@@ -1353,6 +1359,16 @@ fun SettingsScreen(
                                 titleColor = GoFlowsColors.red,
                                 onClick = { showLogoutConfirm = true }
                             )
+                            if (onDeleteAccount != null) {
+                                SettingsSubDivider()
+                                SettingsSubRow(
+                                    icon = Icons.Default.PersonRemove,
+                                    title = txt(R.string.hesabi_sil),
+                                    subtitle = txt(R.string.hesabi_sil_aciklama),
+                                    titleColor = GoFlowsColors.red,
+                                    onClick = { showDeleteAccount = true }
+                                )
+                            }
                         }
                     }
                 }
@@ -2024,6 +2040,14 @@ fun SettingsScreen(
     }
 
 
+
+    if (showDeleteAccount && onDeleteAccount != null) {
+        DeleteAccountDialog(
+            usesPassword = accountUsesPassword,
+            onDismiss = { showDeleteAccount = false },
+            onConfirm = onDeleteAccount
+        )
+    }
 
     if (showLogoutConfirm) {
         AlertDialog(

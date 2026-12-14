@@ -1,6 +1,10 @@
 package com.gokhan.goflows.ui.screen
 
 import android.app.Activity
+import android.widget.Toast
+import android.util.Log
+import com.gokhan.goflows.data.auth.GoogleSignInHelper
+import com.gokhan.goflows.data.auth.AuthUserManager
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
@@ -322,9 +326,11 @@ fun GoFlowsMainScreen(
         prefs.edit { putString("savings_current", savingsCurrent.toString()) }
     }
 
-    // Firestore ile anlık eşitleme (telefon ↔ web ↔ iOS).
+    // Firestore ile anlık eşitleme (telefon ↔ web ↔ iOS). Hesap silinirken durdurulur.
+    var cloudSyncEnabled by remember { mutableStateOf(true) }
     CloudSyncEffects(
         viewModel = transactionViewModel,
+        enabled = cloudSyncEnabled,
         roomInitialized = roomInitialized,
         transactions = transactions,
         categoryLimits = categoryLimits,
@@ -355,6 +361,71 @@ fun GoFlowsMainScreen(
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
+
+    // ---- Hesap silme (Ayarlar → Hesap → Hesabı sil) ----
+    val accountAuth = remember { AuthUserManager() }
+    var pendingGoogleDelete by remember { mutableStateOf<((String?) -> Unit)?>(null) }
+
+    /** Yeniden doğrulamadan sonra: buluttaki veri, Firebase kullanıcısı ve bu cihazdaki veri silinir. */
+    fun finishAccountDeletion(onResult: (String?) -> Unit) {
+        coroutineScope.launch {
+            cloudSyncEnabled = false
+            val cloudResult = runCatching { transactionViewModel.deleteCloudData() }
+                .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            if (cloudResult.isFailure) {
+                Log.w("AccountDeletion", "Bulut verisi silinemedi", cloudResult.exceptionOrNull())
+                cloudSyncEnabled = true
+                onResult(txt(R.string.hesap_silinemedi))
+                return@launch
+            }
+            val authResult = accountAuth.deleteCurrentUser()
+            if (authResult.isFailure) {
+                Log.w("AccountDeletion", "Firebase kullanıcısı silinemedi", authResult.exceptionOrNull())
+                onResult(AuthUserManager.errorMessage(authResult.exceptionOrNull()!!))
+                return@launch
+            }
+            DriveBackupWorker.sync(context, enabled = false)
+            UserDataStore.deleteLocalData(context, userId)
+            onResult(null)
+            Toast.makeText(context, txt(R.string.hesap_silindi), Toast.LENGTH_LONG).show()
+            onLogout()
+        }
+    }
+
+    val googleReauthLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { activityResult ->
+        val onResult = pendingGoogleDelete ?: return@rememberLauncherForActivityResult
+        pendingGoogleDelete = null
+        GoogleSignInHelper.idTokenFrom(activityResult.data)
+            .onSuccess { token ->
+                coroutineScope.launch {
+                    accountAuth.reauthenticateWithGoogle(token)
+                        .onSuccess { finishAccountDeletion(onResult) }
+                        .onFailure { onResult(AuthUserManager.errorMessage(it)) }
+                }
+            }
+            .onFailure { onResult(if (it is GoogleSignInHelper.Cancelled) null else txt(R.string.google_giris_basarisiz)) }
+    }
+
+    val accountUsesPassword = remember(userId) { "password" in accountAuth.currentProviders() }
+    val deleteAccount: (String, (String?) -> Unit) -> Unit = { password, onResult ->
+        if (accountUsesPassword) {
+            coroutineScope.launch {
+                accountAuth.reauthenticateWithPassword(password)
+                    .onSuccess { finishAccountDeletion(onResult) }
+                    .onFailure { onResult(AuthUserManager.errorMessage(it)) }
+            }
+        } else {
+            val webClientId = GoogleSignInHelper.webClientId(context)
+            if (webClientId == null) {
+                onResult(txt(R.string.google_giris_yapilandirilmadi))
+            } else {
+                pendingGoogleDelete = onResult
+                googleReauthLauncher.launch(GoogleSignInHelper.signInIntent(context, webClientId))
+            }
+        }
+    }
 
     // Fiş tarama ve AI hızlı işlem merkezi akışı
     var showAiInputHub by remember { mutableStateOf(false) }
@@ -1208,7 +1279,9 @@ fun GoFlowsMainScreen(
                     showSettings = false
                     selectedTab = tab
                 },
-                onLogout = onLogout
+                onLogout = onLogout,
+                accountUsesPassword = accountUsesPassword,
+                onDeleteAccount = deleteAccount
             )
         }
 

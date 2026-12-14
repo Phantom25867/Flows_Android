@@ -24,6 +24,16 @@ object UserDataStore {
         context.getSharedPreferences(prefsName(userId), Context.MODE_PRIVATE)
 
     /**
+     * Hesap silindikten sonra bu cihazdaki kullanıcı verisini (Room dosyası ve kullanıcı tercihleri)
+     * siler. Fiş görselleri gibi diğer dosyalar uygulama kaldırılınca gider.
+     */
+    fun deleteLocalData(context: Context, userId: String) {
+        GoFlowsDatabase.forgetInstance(userId)
+        context.deleteDatabase(databaseName(userId))
+        context.deleteSharedPreferences(prefsName(userId))
+    }
+
+    /**
      * Kullanıcı ayrımından önceki sürümlerde tutulan ortak veriyi, bu sürümde giriş yapan
      * ilk kullanıcıya bir kez devreder. Sonraki kullanıcılar boş bir alanla başlar.
      * Veritabanı açılmadan önce (ana ekrana geçmeden) çağrılmalıdır.

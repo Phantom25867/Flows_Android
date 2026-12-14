@@ -649,6 +649,16 @@
     <string name="drive_baglanti_kesilsin_mi">Odłączyć Dysk Google?</string>
     <string name="drive_baglanti_kes_uyari">Kopie na Dysku zostaną zachowane; możesz połączyć się ponownie w każdej chwili.</string>
     <string name="baglantiyi_kes">Odłącz</string>
+    <string name="hesabi_sil">Usuń konto</string>
+    <string name="hesabi_sil_aciklama">Trwale usuwa Twoje konto i wszystkie dane w chmurze</string>
+    <string name="hesabi_sil_uyari">Twoje konto i wszystkie dane w chmurze (transakcje, kategorie, budżet, konta, inwestycje, ustawienia) zostaną trwale usunięte. Dane na tym urządzeniu również zostaną usunięte. Kopie zapasowe na Dysku Google nie zostaną usunięte. Tej operacji nie można cofnąć.</string>
+    <string name="hesap_silme_sifre">Twoje hasło do potwierdzenia</string>
+    <string name="hesap_silme_google">Aby potwierdzić, musisz ponownie zalogować się kontem Google.</string>
+    <string name="kalici_olarak_sil">Usuń trwale</string>
+    <string name="hesap_silinemedi">Nie udało się usunąć konta. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
+    <string name="hesap_silindi">Twoje konto zostało usunięte.</string>
+    <string name="google_giris_yapilandirilmadi">Logowanie przez Google nie jest jeszcze skonfigurowane w tej wersji.</string>
+    <string name="google_giris_basarisiz">Logowanie przez Google nie powiodło się. Spróbuj ponownie.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Przypomnienie o stałych płatnościach %1$s dzień przed terminem</item>
         <item quantity="few">Przypomnienie o stałych płatnościach %1$s dni przed terminem</item>

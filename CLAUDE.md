@@ -54,6 +54,15 @@ State lives in `GoFlowsMainScreen` as Compose state, and `LaunchedEffect` blocks
 - Some settings are kept both in the user's SharedPreferences and in the DataStore (currency, language). `LaunchedEffect` bridges in `GoFlowsMainScreen` keep the two copies in sync.
 - The Genel Bakış cards and the spending suggestion pager compute their values from user data. They use `computeMonthBudgetSnapshot`, the same calculation as the Bütçe screen. Don't put hard-coded sample amounts back into the dashboard.
 
+### Cloud sync (Firestore) and account deletion
+
+- Firestore is the source of truth; Room, SharedPreferences and Compose state are the local copy. The shared data model and security rules live in the Flows_Web repo (`docs/veri-modeli.md`, `firestore.rules`); keep `data/cloud/CloudModels.kt` (pure Kotlin, unit-tested) in step with them and only add fields.
+- `CollectionMirror` / `DocMirror` (pure, tested via `MirrorDiff`) do the two-way sync. On a device's first sync per collection (`cloud_synced_<collection>` in the user's prefs) they wait for a server snapshot, the cloud wins and only local-only records are uploaded; afterwards remote deletes are mirrored. Room data (custom categories, accounts, assets, trades) syncs in `TransactionViewModel.startCloudSync`; screen state (transactions, budget, contributions, shared settings) in `ui/screen/CloudSyncEffects.kt`.
+- Assets are written to Room with `upsertAssetsInPlace` (`@Upsert`): `REPLACE` would delete the row and CASCADE its trades. A transaction from another device whose custom category has not arrived yet gets a placeholder category (`CloudModels.PLACEHOLDER_NAME`) that is never uploaded and is removed when unused.
+- Account deletion (Ayarlar → Hesap → Hesabı sil): re-authenticate (password or Google), stop sync, `CloudSyncRepository.deleteAllUserData` (writes `deletingAt`, deletes every subcollection, then the profile), delete the Firebase user, then `UserDataStore.deleteLocalData`.
+- Google sign-in uses `GoogleSignInHelper` (play-services-auth). It needs `default_web_client_id`, which the google-services plugin only generates once SHA-1 fingerprints are added in the Firebase console and `google-services.json` is downloaded again; without it the button shows `google_giris_yapilandirilmadi`.
+- CI: `.github/workflows/android.yml` builds, runs unit tests and lint, and checks that `strings_app.xml` matches the TSVs.
+
 ### Currency and country
 
 - `data/currency/CurrencyModels.kt` (pure Kotlin, unit-tested) defines `AppCurrency`, `AppCountry` (country → number-format locale + default currency) and `ExchangeRates.convert` (cross rates via the base). `ExchangeRateRepository` fetches daily rates from open.er-api.com (no key; attribution "ExchangeRate-API"), caches them in the `goflows_rates` prefs and refreshes when older than 12 h.
