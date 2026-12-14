@@ -51,7 +51,7 @@ The code is in a few large files rather than many small layers. Use Grep to navi
 State lives in `GoFlowsMainScreen` as Compose state, and `LaunchedEffect` blocks save it:
 - Transactions: on first composition, the legacy JSON in the user's SharedPreferences (`transactions_json`) is migrated into Room by `initializeTransactions`. After that, every change to the in-memory list is written to **both** SharedPreferences JSON and Room. The Room write goes through `syncTransactions`, which writes only the rows that changed.
 - Category limits, savings target and contributions, and profile fields are saved only in the user's SharedPreferences. A new user starts with no category limits and a savings target of 0.
-- Some settings are kept both in the user's SharedPreferences and in the DataStore (currency, language, left-handed mode). `LaunchedEffect` bridges in `GoFlowsMainScreen` keep the two copies in sync.
+- Some settings are kept both in the user's SharedPreferences and in the DataStore (currency, language). `LaunchedEffect` bridges in `GoFlowsMainScreen` keep the two copies in sync.
 - The Genel Bakış cards and the spending suggestion pager compute their values from user data. They use `computeMonthBudgetSnapshot`, the same calculation as the Bütçe screen. Don't put hard-coded sample amounts back into the dashboard.
 
 ### Currency and country
@@ -98,6 +98,12 @@ The app ships in 10 languages: English (default, `values/`), Turkish (`values-tr
 - `voice/VoiceExpenseParser.kt` (pure Kotlin, unit-tested) parses spoken expenses with keyword tables per language. Receipt parsing has keywords for all supported languages. `ReceiptScript.choose` picks the ML Kit model (Latin, or Japanese / Korean / Chinese from Play Services, downloaded on first use, with Latin as fallback) from the UI language, the country setting and the main currency.
 - New users get the country and currency of the device region (`AppCountry.deviceDefault()`; USA / USD if it is unsupported).
 - Play Store listings are in `fastlane/metadata/android/<locale>/`.
+
+### Themes and app lock
+
+- `ui/theme/AppThemes.kt`: `ThemeMode` (SYSTEM / LIGHT / DARK) and 10 `AppTheme`s (EMERALD is the default; its dark palette is the original design), each with a dark and a light `ThemePalette`. `ThemeState` (Compose snapshot state, stored in the `goflows_device` prefs, so per device and not in backups) gives the active palette; `MainActivity` loads it before the first frame and follows it for the system bars and window background.
+- Screens never hard-code UI colors: use `GoFlowsColors` (`background`, `surface`, `card`, `cardActive`, `divider`, `textPrimary`, `textSecondary`, `accent`, `onAccent`). `green` / `red` / `orange` / `blue` mean income / expense / warning / info in every theme, so use `accent` for brand chrome (buttons, selection, focus) and `green` only for income or "good" values. Text on `accent` is `onAccent`; text on income/expense fills is white. For a fixed accent (gold, account types) use `themed(dark, light)` so it stays readable on light backgrounds. Do not cache a theme color in `remember {}`. Camera and photo viewers stay black/white on purpose.
+- `security/AppLock.kt`: optional app lock (Ayarlar → Gizlilik) with `androidx.biometric` (`BIOMETRIC_WEAK or DEVICE_CREDENTIAL`). It locks on a cold start and after 60 s in the background (shorter trips to the gallery or camera do not lock); `AppLockScreen` covers the main screen without discarding its state. `MainActivity` is a `FragmentActivity` for `BiometricPrompt`, and `Theme.GoFlows` has an AppCompat parent because the Android 8 fingerprint dialog needs it.
 
 ### Per-user local data
 

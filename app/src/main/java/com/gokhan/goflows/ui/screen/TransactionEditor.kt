@@ -113,7 +113,7 @@ internal fun ScannedReceiptPhoto(path: String) {
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(
-                    color = GoFlowsColors.green,
+                    color = GoFlowsColors.accent,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(26.dp)
                 )
@@ -218,7 +218,7 @@ internal fun EditorToggleChip(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = label,
-                    color = if (selected && enabled) Color.White else GoFlowsColors.textSecondary.copy(alpha = if (enabled) 1f else 0.45f),
+                    color = if (selected && enabled) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary.copy(alpha = if (enabled) 1f else 0.45f),
                     fontSize = 12.sp,
                     maxLines = 1
                 )
@@ -464,7 +464,7 @@ internal fun TransactionEditorSheet(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF131921))
+            .background(GoFlowsColors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
     ) {
@@ -481,13 +481,13 @@ internal fun TransactionEditorSheet(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = txt(R.string.kapat),
-                    tint = Color.White
+                    tint = GoFlowsColors.textPrimary
                 )
             }
 
             Text(
                 text = if (existingItem == null) txt(R.string.yeni_islem_ekle) else txt(R.string.islemi_duzenle),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -608,7 +608,7 @@ internal fun TransactionEditorSheet(
                                 .padding(start = 6.dp, end = 2.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(selectedCurrency.symbol, color = Color.White.copy(alpha = 0.9f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text(selectedCurrency.symbol, color = GoFlowsColors.textPrimary.copy(alpha = 0.9f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
                             Icon(
                                 Icons.Default.ArrowDropDown,
                                 contentDescription = txt(R.string.para_birimini_degistir),
@@ -626,7 +626,7 @@ internal fun TransactionEditorSheet(
                                     text = {
                                         Text(
                                             "${option.symbol}  ${option.displayName(Strings.locale)} (${option.code})",
-                                            color = if (option == selectedCurrency) GoFlowsColors.green else Color.White,
+                                            color = if (option == selectedCurrency) GoFlowsColors.accent else GoFlowsColors.textPrimary,
                                             fontSize = 14.sp
                                         )
                                     },
@@ -663,8 +663,8 @@ internal fun TransactionEditorSheet(
                     unfocusedBorderColor = GoFlowsColors.divider,
                     focusedLabelColor = if (type == TransactionType.INCOME) GoFlowsColors.green else GoFlowsColors.red,
                     unfocusedLabelColor = GoFlowsColors.textSecondary,
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    focusedTextColor = GoFlowsColors.textPrimary,
+                    unfocusedTextColor = GoFlowsColors.textPrimary
                 )
             )
             Row(
@@ -676,7 +676,7 @@ internal fun TransactionEditorSheet(
                     label = txt(R.string.ai_fisli),
                     icon = Icons.Default.AutoAwesome,
                     selected = isAiScanned,
-                    accentColor = GoFlowsColors.green,
+                    accentColor = GoFlowsColors.accent,
                     onClick = { isAiScanned = !isAiScanned },
                     enabled = scannedPhotoPath != null || !scannedTotalText.isNullOrBlank() || existingItem?.isAiScanned == true,
                     modifier = Modifier.width(80.dp)
@@ -715,12 +715,12 @@ internal fun TransactionEditorSheet(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = GoFlowsColors.surface,
                 unfocusedContainerColor = GoFlowsColors.surface,
-                focusedBorderColor = GoFlowsColors.green,
+                focusedBorderColor = GoFlowsColors.accent,
                 unfocusedBorderColor = GoFlowsColors.divider,
-                focusedLabelColor = GoFlowsColors.green,
+                focusedLabelColor = GoFlowsColors.accent,
                 unfocusedLabelColor = GoFlowsColors.textSecondary,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                focusedTextColor = GoFlowsColors.textPrimary,
+                unfocusedTextColor = GoFlowsColors.textPrimary
             )
         )
 
@@ -740,7 +740,7 @@ internal fun TransactionEditorSheet(
                         val categoryModel = TransactionCategory.fromId(group.category.id)
                         val accent = categoryModel?.accentColor ?: runCatching {
                             Color(android.graphics.Color.parseColor(group.category.colorHex))
-                        }.getOrDefault(GoFlowsColors.green)
+                        }.getOrDefault(GoFlowsColors.accent)
                         val selected = selectedCategoryId == group.category.id
                         Surface(
                             modifier = Modifier
@@ -784,7 +784,7 @@ internal fun TransactionEditorSheet(
                                 Spacer(Modifier.width(5.dp))
                                 Text(
                                     CategoryNameResolver.resolve(LocalContext.current, group.category.nameKey),
-                                    color = Color.White,
+                                    color = GoFlowsColors.textPrimary,
                                     fontSize = 11.sp,
                                     lineHeight = 14.sp,
                                     maxLines = 2,
@@ -820,18 +820,18 @@ internal fun TransactionEditorSheet(
                                     modifier = Modifier
                                         .size(32.dp)
                                         .clip(CircleShape)
-                                        .background(GoFlowsColors.green),
+                                        .background(GoFlowsColors.accent),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         Icons.Default.Add,
                                         contentDescription = txt(R.string.kategori_ekle),
-                                        tint = Color.White,
+                                        tint = GoFlowsColors.onAccent,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 }
                                 Spacer(Modifier.height(3.dp))
-                                Text(txt(R.string.ekle), color = Color.White, fontSize = 11.sp, maxLines = 1)
+                                Text(txt(R.string.ekle), color = GoFlowsColors.onAccent, fontSize = 11.sp, maxLines = 1)
                             }
                         }
                     }
@@ -855,7 +855,7 @@ internal fun TransactionEditorSheet(
             val categoryModel = TransactionCategory.fromId(subCategoryDialogGroup.category.id)
             val accent = categoryModel?.accentColor ?: runCatching {
                 Color(android.graphics.Color.parseColor(subCategoryDialogGroup.category.colorHex))
-            }.getOrDefault(GoFlowsColors.green)
+            }.getOrDefault(GoFlowsColors.accent)
 
             Dialog(
                 onDismissRequest = { subCategoryDialogCategoryId = null },
@@ -916,7 +916,7 @@ internal fun TransactionEditorSheet(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     dialogCategoryName,
-                                    color = Color.White,
+                                    color = GoFlowsColors.textPrimary,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -1001,7 +1001,7 @@ internal fun TransactionEditorSheet(
                                         }
                                         Text(
                                             text = if (subCategory.nameKey == "Diğer") txt(R.string.diger) else CategoryNameResolver.resolve(LocalContext.current, subCategory.nameKey),
-                                            color = Color.White,
+                                            color = GoFlowsColors.textPrimary,
                                             fontSize = 11.sp,
                                             lineHeight = 14.sp,
                                             maxLines = 2,
@@ -1020,7 +1020,7 @@ internal fun TransactionEditorSheet(
         manageCategory?.let { target ->
             KeyboardAwareDialog(
                 onDismissRequest = { manageCategory = null },
-                title = { Text(txt(R.string.duzenle), color = Color.White, fontWeight = FontWeight.Bold) },
+                title = { Text(txt(R.string.duzenle), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
@@ -1030,11 +1030,11 @@ internal fun TransactionEditorSheet(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.green,
+                                focusedLabelColor = GoFlowsColors.accent,
                                 unfocusedLabelColor = GoFlowsColors.textSecondary
                             )
                         )
@@ -1051,8 +1051,8 @@ internal fun TransactionEditorSheet(
                             }
                             manageCategory = null
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
-                    ) { Text(txt(R.string.kaydet), color = Color.White, fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
+                    ) { Text(txt(R.string.kaydet), fontWeight = FontWeight.Bold) }
                 },
                 dismissButton = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1081,7 +1081,7 @@ internal fun TransactionEditorSheet(
         manageSubCategory?.let { target ->
             KeyboardAwareDialog(
                 onDismissRequest = { manageSubCategory = null },
-                title = { Text(txt(R.string.duzenle), color = Color.White, fontWeight = FontWeight.Bold) },
+                title = { Text(txt(R.string.duzenle), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
@@ -1091,11 +1091,11 @@ internal fun TransactionEditorSheet(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.green,
+                                focusedLabelColor = GoFlowsColors.accent,
                                 unfocusedLabelColor = GoFlowsColors.textSecondary
                             )
                         )
@@ -1112,8 +1112,8 @@ internal fun TransactionEditorSheet(
                             }
                             manageSubCategory = null
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
-                    ) { Text(txt(R.string.kaydet), color = Color.White, fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
+                    ) { Text(txt(R.string.kaydet), fontWeight = FontWeight.Bold) }
                 },
                 dismissButton = {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1138,7 +1138,7 @@ internal fun TransactionEditorSheet(
         if (categoryCreationStep == 1) {
             KeyboardAwareDialog(
                 onDismissRequest = { categoryCreationStep = 0 },
-                title = { Text(txt(R.string.n_1_4_kategori_adini), color = Color.White, fontWeight = FontWeight.Bold) },
+                title = { Text(txt(R.string.n_1_4_kategori_adini), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(
                         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -1151,11 +1151,11 @@ internal fun TransactionEditorSheet(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.green,
+                                focusedLabelColor = GoFlowsColors.accent,
                                 unfocusedLabelColor = GoFlowsColors.textSecondary
                             )
                         )
@@ -1165,9 +1165,9 @@ internal fun TransactionEditorSheet(
                     Button(
                         enabled = newCategoryName.isNotBlank(),
                         onClick = { categoryCreationStep = 2 },
-                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
                     ) {
-                        Text(txt(R.string.ileri_simge_sec), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(txt(R.string.ileri_simge_sec), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -1188,7 +1188,7 @@ internal fun TransactionEditorSheet(
                 onDismissRequest = { categoryCreationStep = 0 },
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(txt(R.string.n_2_4_kategori_simgesini), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(txt(R.string.n_2_4_kategori_simgesini), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         OutlinedTextField(
                             value = iconSearchQuery,
                             onValueChange = { iconSearchQuery = it },
@@ -1196,9 +1196,9 @@ internal fun TransactionEditorSheet(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider
                             )
                         )
@@ -1228,8 +1228,8 @@ internal fun TransactionEditorSheet(
                                             categoryCreationStep = 3
                                         },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (isSelected) GoFlowsColors.green.copy(alpha = 0.25f) else GoFlowsColors.surface,
-                                    border = BorderStroke(1.dp, if (isSelected) GoFlowsColors.green else GoFlowsColors.divider)
+                                    color = if (isSelected) GoFlowsColors.accent.copy(alpha = 0.25f) else GoFlowsColors.surface,
+                                    border = BorderStroke(1.dp, if (isSelected) GoFlowsColors.accent else GoFlowsColors.divider)
                                 ) {
                                     Box(
                                         modifier = Modifier.fillMaxSize(),
@@ -1238,7 +1238,7 @@ internal fun TransactionEditorSheet(
                                         Icon(
                                             iconOption.icon,
                                             contentDescription = iconOption.name,
-                                            tint = if (isSelected) GoFlowsColors.green else Color.White,
+                                            tint = if (isSelected) GoFlowsColors.accent else GoFlowsColors.textPrimary,
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
@@ -1253,9 +1253,9 @@ internal fun TransactionEditorSheet(
                             iconSearchQuery = ""
                             categoryCreationStep = 3
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
                     ) {
-                        Text(txt(R.string.ileri_alt_kategoriye_gec), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(txt(R.string.ileri_alt_kategoriye_gec), color = GoFlowsColors.onAccent, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -1270,7 +1270,7 @@ internal fun TransactionEditorSheet(
         if (categoryCreationStep == 3) {
             KeyboardAwareDialog(
                 onDismissRequest = { categoryCreationStep = 0 },
-                title = { Text(txt(R.string.n_3_4_alt_kategori), color = Color.White, fontWeight = FontWeight.Bold) },
+                title = { Text(txt(R.string.n_3_4_alt_kategori), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(
                         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -1283,11 +1283,11 @@ internal fun TransactionEditorSheet(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.green,
+                                focusedLabelColor = GoFlowsColors.accent,
                                 unfocusedLabelColor = GoFlowsColors.textSecondary
                             )
                         )
@@ -1297,9 +1297,9 @@ internal fun TransactionEditorSheet(
                     Button(
                         enabled = newSubCategoryName.isNotBlank(),
                         onClick = { categoryCreationStep = 4 },
-                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
                     ) {
-                        Text(txt(R.string.ileri_alt_kategori_simgesi), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(txt(R.string.ileri_alt_kategori_simgesi), fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -1339,7 +1339,7 @@ internal fun TransactionEditorSheet(
                 onDismissRequest = { categoryCreationStep = 0 },
                 title = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(txt(R.string.n_4_4_alt_kategori), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(txt(R.string.n_4_4_alt_kategori), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                         OutlinedTextField(
                             value = iconSearchQuery,
                             onValueChange = { iconSearchQuery = it },
@@ -1347,9 +1347,9 @@ internal fun TransactionEditorSheet(
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider
                             )
                         )
@@ -1377,8 +1377,8 @@ internal fun TransactionEditorSheet(
                                             newSubCategoryIconName = iconOption.name
                                         },
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (isSelected) GoFlowsColors.green.copy(alpha = 0.25f) else GoFlowsColors.surface,
-                                    border = BorderStroke(1.dp, if (isSelected) GoFlowsColors.green else GoFlowsColors.divider)
+                                    color = if (isSelected) GoFlowsColors.accent.copy(alpha = 0.25f) else GoFlowsColors.surface,
+                                    border = BorderStroke(1.dp, if (isSelected) GoFlowsColors.accent else GoFlowsColors.divider)
                                 ) {
                                     Box(
                                         modifier = Modifier.fillMaxSize(),
@@ -1387,7 +1387,7 @@ internal fun TransactionEditorSheet(
                                         Icon(
                                             iconOption.icon,
                                             contentDescription = iconOption.name,
-                                            tint = if (isSelected) GoFlowsColors.green else Color.White,
+                                            tint = if (isSelected) GoFlowsColors.accent else GoFlowsColors.textPrimary,
                                             modifier = Modifier.size(24.dp)
                                         )
                                     }
@@ -1416,9 +1416,9 @@ internal fun TransactionEditorSheet(
                                 categoryCreationStep = 0
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
                     ) {
-                        Text(txt(R.string.tamamla_kaydet), color = Color.White, fontWeight = FontWeight.Bold)
+                        Text(txt(R.string.tamamla_kaydet), color = GoFlowsColors.onAccent, fontWeight = FontWeight.Bold)
                     }
                 },
                 dismissButton = {
@@ -1466,7 +1466,7 @@ internal fun TransactionEditorSheet(
                             .clickable { paymentMethod = method },
                         shape = RoundedCornerShape(12.dp),
                         color = if (selected) GoFlowsColors.cardActive else GoFlowsColors.surface,
-                        border = BorderStroke(1.dp, if (selected) GoFlowsColors.green else GoFlowsColors.divider)
+                        border = BorderStroke(1.dp, if (selected) GoFlowsColors.accent else GoFlowsColors.divider)
                     ) {
                         Row(
                             modifier = Modifier
@@ -1478,13 +1478,13 @@ internal fun TransactionEditorSheet(
                             Icon(
                                 method.icon,
                                 contentDescription = null,
-                                tint = if (selected) GoFlowsColors.green else GoFlowsColors.textSecondary,
+                                tint = if (selected) GoFlowsColors.accent else GoFlowsColors.textSecondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(Modifier.width(5.dp))
                             Text(
                                 method.label,
-                                color = if (selected) Color.White else GoFlowsColors.textSecondary,
+                                color = if (selected) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                                 fontSize = 11.sp,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                 maxLines = 1
@@ -1502,7 +1502,7 @@ internal fun TransactionEditorSheet(
                 title = {
                     Text(
                         txt(R.string.tekrarlama_ayarlari),
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1538,8 +1538,8 @@ internal fun TransactionEditorSheet(
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedContainerColor = GoFlowsColors.surface,
                                 unfocusedContainerColor = GoFlowsColors.surface,
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
                                 focusedBorderColor = if (type == TransactionType.INCOME) GoFlowsColors.green else GoFlowsColors.red,
                                 unfocusedBorderColor = GoFlowsColors.divider,
                                 focusedLabelColor = if (type == TransactionType.INCOME) GoFlowsColors.green else GoFlowsColors.red,
@@ -1568,7 +1568,7 @@ internal fun TransactionEditorSheet(
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = if (type == TransactionType.INCOME) GoFlowsColors.green.copy(alpha = 0.22f) else GoFlowsColors.red.copy(alpha = 0.22f),
-                                        selectedLabelColor = Color.White,
+                                        selectedLabelColor = GoFlowsColors.textPrimary,
                                         labelColor = GoFlowsColors.textSecondary
                                     )
                                 )
@@ -1617,7 +1617,7 @@ internal fun TransactionEditorSheet(
                                         .align(Alignment.Center)
                                         .fillMaxWidth()
                                         .height(48.dp)
-                                        .background(Color(0xFF23CEF6).copy(alpha = 0.10f))
+                                        .background(GoFlowsColors.accent.copy(alpha = 0.10f))
                                 )
                                 LazyColumn(
                                     state = wheelState,
@@ -1640,7 +1640,7 @@ internal fun TransactionEditorSheet(
                                         )
                                         val dayTextColor by animateColorAsState(
                                             targetValue = if (isSelected) {
-                                                Color(0xFF23CEF6)
+                                                GoFlowsColors.accent
                                             } else {
                                                 GoFlowsColors.textSecondary.copy(alpha = 0.55f)
                                             },
@@ -1676,7 +1676,7 @@ internal fun TransactionEditorSheet(
                                 border = BorderStroke(1.dp, draftRecurringCategory.accentColor),
                                 colors = ButtonDefaults.outlinedButtonColors(
                                     containerColor = draftRecurringCategory.accentColor.copy(alpha = 0.14f),
-                                    contentColor = Color.White
+                                    contentColor = GoFlowsColors.textPrimary
                                 )
                             ) {
                                 Icon(draftRecurringCategory.icon, contentDescription = null, tint = draftRecurringCategory.accentColor)
@@ -1696,7 +1696,7 @@ internal fun TransactionEditorSheet(
                                     )
                                     .forEach { item ->
                                     DropdownMenuItem(
-                                        text = { Text(item.label, color = Color.White) },
+                                        text = { Text(item.label, color = GoFlowsColors.textPrimary) },
                                         onClick = {
                                             draftRecurringCategory = item
                                             showRecurringCategoryMenu = false
@@ -1727,7 +1727,7 @@ internal fun TransactionEditorSheet(
                                         color = if (selected) GoFlowsColors.cardActive else GoFlowsColors.surface,
                                         border = BorderStroke(
                                             1.dp,
-                                            if (selected) GoFlowsColors.green else GoFlowsColors.divider
+                                            if (selected) GoFlowsColors.accent else GoFlowsColors.divider
                                         )
                                     ) {
                                         Column(
@@ -1737,13 +1737,13 @@ internal fun TransactionEditorSheet(
                                             Icon(
                                                 method.icon,
                                                 contentDescription = null,
-                                                tint = if (selected) GoFlowsColors.green else GoFlowsColors.textSecondary,
+                                                tint = if (selected) GoFlowsColors.accent else GoFlowsColors.textSecondary,
                                                 modifier = Modifier.size(18.dp)
                                             )
                                             Spacer(Modifier.height(4.dp))
                                             Text(
                                                 method.label,
-                                                color = if (selected) Color.White else GoFlowsColors.textSecondary,
+                                                color = if (selected) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                                                 fontSize = 10.sp,
                                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                                                 maxLines = 1
@@ -1783,7 +1783,7 @@ internal fun TransactionEditorSheet(
                         Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary, fontWeight = FontWeight.SemiBold)
                     }
                 },
-                containerColor = Color(0xFF1A222B),
+                containerColor = GoFlowsColors.card,
                 tonalElevation = 8.dp
             )
         }
@@ -1852,7 +1852,7 @@ internal fun TransactionEditorSheet(
                     disabledContainerColor = GoFlowsColors.cardActive
                 )
             ) {
-                Text(txt(R.string.kaydet), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(txt(R.string.kaydet), color = if (isValid) Color.White else GoFlowsColors.textSecondary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }
@@ -1867,7 +1867,7 @@ internal fun TransactionEditorSheet(
             title = {
                 Text(
                     text = txt(R.string.islem_kaydedilmedi),
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp
                 )
@@ -1875,7 +1875,7 @@ internal fun TransactionEditorSheet(
             text = {
                 Text(
                     text = txt(R.string.islemi_kaydetmeden_cikiyorsunuz),
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = GoFlowsColors.textPrimary.copy(alpha = 0.85f),
                     fontSize = 14.sp
                 )
             },
@@ -1912,7 +1912,7 @@ internal fun TransactionEditorSheet(
                         onSave(result)
                     },
                     enabled = isValid,
-                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text(txt(R.string.kaydet), fontWeight = FontWeight.Bold)
@@ -1927,10 +1927,10 @@ internal fun TransactionEditorSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.red),
                     shape = RoundedCornerShape(10.dp)
                 ) {
-                    Text(txt(R.string.kaydi_sil), fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(txt(R.string.kaydi_sil), fontWeight = FontWeight.Bold, color = GoFlowsColors.textPrimary)
                 }
             },
-            containerColor = Color(0xFF1A222B),
+            containerColor = GoFlowsColors.card,
             shape = RoundedCornerShape(16.dp)
         )
     }

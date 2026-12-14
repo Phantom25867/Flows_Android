@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import com.gokhan.goflows.settings.BalancePrivacy
-import com.gokhan.goflows.settings.OneHandedMode
 import com.gokhan.goflows.settings.SettingsPreferences
 import com.gokhan.goflows.settings.SettingsUiState
 import com.gokhan.goflows.data.accounts.AccountBalances
@@ -95,7 +94,6 @@ fun GoFlowsMainScreen(
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
     val settingsPrefs = remember(context) { SettingsPreferences(context) }
     val settingsState by settingsPrefs.settings.collectAsState(initial = SettingsUiState())
-    var isLeftHanded by remember { mutableStateOf(prefs.getBoolean("left_handed", false)) }
 
     var profileEmail by rememberSaveable { mutableStateOf(prefs.getString("profile_email", "") ?: "") }
     var profileName by rememberSaveable { mutableStateOf(prefs.getString("profile_name", null) ?: profileEmail.substringBefore('@')) }
@@ -160,9 +158,6 @@ fun GoFlowsMainScreen(
         ExchangeRateRepository.refresh(context)
     }
     val exchangeRates = ExchangeRateRepository.rates
-    LaunchedEffect(isLeftHanded) {
-        settingsPrefs.setOneHandedMode(if (isLeftHanded) OneHandedMode.LEFT else OneHandedMode.RIGHT)
-    }
     // "Bakiyeleri gizle" tüm ekranda formatCurrency üzerinden uygulanır.
     LaunchedEffect(settingsState.hideBalances) {
         BalancePrivacy.hidden = settingsState.hideBalances
@@ -685,9 +680,9 @@ fun GoFlowsMainScreen(
                 SnackbarHost(hostState = snackbarHostState) { data ->
                     Snackbar(
                         snackbarData = data,
-                        containerColor = Color(0xFF1E293B),
-                        contentColor = Color.White,
-                        actionColor = GoFlowsColors.green,
+                        containerColor = GoFlowsColors.cardActive,
+                        contentColor = GoFlowsColors.textPrimary,
+                        actionColor = GoFlowsColors.accent,
                         shape = RoundedCornerShape(14.dp)
                     )
                 }
@@ -849,8 +844,8 @@ fun GoFlowsMainScreen(
             if (showCardManagerSheet) {
                 ModalBottomSheet(
                     onDismissRequest = { showCardManagerSheet = false },
-                    containerColor = Color(0xFF1A222B),
-                    contentColor = Color.White
+                    containerColor = GoFlowsColors.card,
+                    contentColor = GoFlowsColors.textPrimary
                 ) {
                     CardManagerSheetContent(
                         cards = dashboardCards,
@@ -868,7 +863,7 @@ fun GoFlowsMainScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color(0xFF131921))
+                        .background(GoFlowsColors.background)
                         .zIndex(999f)
                 ) {
                     // Yeni giriş geldiğinde düzenleyicinin bütün iç durumu sıfırlanır.
@@ -1026,7 +1021,6 @@ fun GoFlowsMainScreen(
         // AI Hızlı İşlem Seçim Ekranı (tam ekran overlay).
         if (showAiInputHub) {
             AiInputHubOverlay(
-                isLeftHanded = isLeftHanded,
                 isProcessingGallery = isProcessingGallery,
                 onDismiss = { showAiInputHub = false },
                 onReceiptScan = {
@@ -1080,7 +1074,6 @@ fun GoFlowsMainScreen(
                     .zIndex(1000f)
             ) {
                 ReceiptScanScreen(
-                    isLeftHanded = isLeftHanded,
                     onClose = { showReceiptScanner = false },
                     onCaptured = { photoFile, totalText ->
                         showReceiptScanner = false
@@ -1262,7 +1255,7 @@ internal fun CountryCurrencySuggestionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = GoFlowsColors.card,
-        title = { Text(txt(R.string.para_birimi_de_degissin), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { Text(txt(R.string.para_birimi_de_degissin), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
         text = {
             Text(
                 txt(R.string.icin_yaygin_para_birimi, country.displayName(Strings.locale), suggested.displayName(Strings.locale), suggested.symbol) +
@@ -1274,7 +1267,7 @@ internal fun CountryCurrencySuggestionDialog(
         },
         confirmButton = {
             TextButton(onClick = onAccept) {
-                Text(txt(R.string.kullan, suggested.symbol), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                Text(txt(R.string.kullan, suggested.symbol), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -1309,7 +1302,7 @@ internal fun MainCurrencyChangeDialog(
         title = {
             Text(
                 txt(R.string.ana_para_birimi_2, from.symbol, to.symbol),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp
             )
@@ -1324,13 +1317,13 @@ internal fun MainCurrencyChangeDialog(
                         fontSize = 14.sp
                     )
                     if (isRefreshing) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = GoFlowsColors.green)
+                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = GoFlowsColors.accent)
                     }
                 } else {
                     val rate = rates!!.convert(1.0, to.code, from.code) ?: 0.0
                     Text(
                         txt(R.string.guncel_kur_1, to.symbol, formatRate(rate), from.symbol),
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1357,11 +1350,11 @@ internal fun MainCurrencyChangeDialog(
         confirmButton = {
             if (canConvert) {
                 TextButton(onClick = { onApply(convertRecords) }) {
-                    Text(txt(R.string.uygula), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                    Text(txt(R.string.uygula), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
                 }
             } else {
                 TextButton(onClick = onRetry, enabled = !isRefreshing) {
-                    Text(txt(R.string.tekrar_dene), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                    Text(txt(R.string.tekrar_dene), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
                 }
             }
         },
@@ -1386,7 +1379,7 @@ internal fun CurrencyChangeOption(
             .clip(RoundedCornerShape(12.dp))
             .border(
                 1.dp,
-                if (selected) GoFlowsColors.green else GoFlowsColors.divider,
+                if (selected) GoFlowsColors.accent else GoFlowsColors.divider,
                 RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onClick)
@@ -1396,11 +1389,11 @@ internal fun CurrencyChangeOption(
         RadioButton(
             selected = selected,
             onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = GoFlowsColors.green)
+            colors = RadioButtonDefaults.colors(selectedColor = GoFlowsColors.accent)
         )
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(title, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
             Spacer(Modifier.height(3.dp))
             Text(description, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
         }

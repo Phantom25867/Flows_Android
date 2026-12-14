@@ -119,10 +119,10 @@ internal val AccountType.icon: ImageVector
     }
 
 private fun accountTypeColor(type: AccountType): Color = when (type) {
-    AccountType.CASH -> Color(0xFF10B981)
-    AccountType.BANK -> Color(0xFF38BDF8)
-    AccountType.CREDIT_CARD -> Color(0xFFF59E0B)
-    AccountType.SAVINGS -> Color(0xFFA78BFA)
+    AccountType.CASH -> themed(dark = Color(0xFF10B981), light = Color(0xFF059669))
+    AccountType.BANK -> themed(dark = Color(0xFF38BDF8), light = Color(0xFF0284C7))
+    AccountType.CREDIT_CARD -> themed(dark = Color(0xFFF59E0B), light = Color(0xFFD97706))
+    AccountType.SAVINGS -> themed(dark = Color(0xFFA78BFA), light = Color(0xFF7C3AED))
 }
 
 private fun colorHexOf(type: AccountType): String = when (type) {
@@ -219,17 +219,17 @@ internal fun AccountsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = txt(R.string.geri), tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = txt(R.string.geri), tint = GoFlowsColors.textPrimary)
             }
             Text(
                 txt(R.string.acc_title),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { creating = true }) {
-                Icon(Icons.Default.Add, contentDescription = txt(R.string.acc_add), tint = GoFlowsColors.green)
+                Icon(Icons.Default.Add, contentDescription = txt(R.string.acc_add), tint = GoFlowsColors.accent)
             }
         }
 
@@ -247,7 +247,7 @@ internal fun AccountsScreen(
                         Text(txt(R.string.acc_total), color = GoFlowsColors.textSecondary, fontSize = 13.sp)
                         Text(
                             (if (totalApproximate) "≈ " else "") + formatSignedBalance(total, CurrencyPreference.main),
-                            color = if (total < 0) GoFlowsColors.red else Color.White,
+                            color = if (total < 0) GoFlowsColors.red else GoFlowsColors.textPrimary,
                             fontSize = 28.sp,
                             fontWeight = FontWeight.ExtraBold
                         )
@@ -270,7 +270,7 @@ internal fun AccountsScreen(
                         ) {
                             Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = GoFlowsColors.blue, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text(txt(R.string.transfer_new), color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(txt(R.string.transfer_new), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.SemiBold)
                         }
                         if (active.size < 2) {
                             Text(txt(R.string.transfer_need_two), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
@@ -298,9 +298,9 @@ internal fun AccountsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.Center
                     ) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = GoFlowsColors.green)
+                        Icon(Icons.Default.Add, contentDescription = null, tint = GoFlowsColors.accent)
                         Spacer(Modifier.width(8.dp))
-                        Text(txt(R.string.acc_add), color = GoFlowsColors.green, fontWeight = FontWeight.SemiBold)
+                        Text(txt(R.string.acc_add), color = GoFlowsColors.accent, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -418,7 +418,7 @@ private fun AccountRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     account.displayName,
-                    color = if (dimmed) GoFlowsColors.textSecondary else Color.White,
+                    color = if (dimmed) GoFlowsColors.textSecondary else GoFlowsColors.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -437,7 +437,7 @@ private fun AccountRow(
                 color = when {
                     dimmed -> GoFlowsColors.textSecondary
                     value < -0.004 -> GoFlowsColors.red
-                    else -> Color.White
+                    else -> GoFlowsColors.textPrimary
                 },
                 fontSize = 15.sp,
                 fontWeight = FontWeight.ExtraBold,
@@ -483,7 +483,7 @@ private fun AccountEditorDialog(
         title = {
             Text(
                 txt(if (existing == null) R.string.acc_add else R.string.acc_edit),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
@@ -525,7 +525,7 @@ private fun AccountEditorDialog(
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         option.label,
-                                        color = if (selected) Color.White else GoFlowsColors.textSecondary,
+                                        color = if (selected) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                                         fontSize = 12.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -550,7 +550,7 @@ private fun AccountEditorDialog(
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
                                 "${currency.symbol}  ${currency.displayName(Strings.locale)} (${currency.code})",
-                                color = if (currencyLocked) GoFlowsColors.textSecondary else Color.White,
+                                color = if (currencyLocked) GoFlowsColors.textSecondary else GoFlowsColors.textPrimary,
                                 fontSize = 14.sp,
                                 modifier = Modifier.weight(1f)
                             )
@@ -570,7 +570,7 @@ private fun AccountEditorDialog(
                                 text = {
                                     Text(
                                         "${option.symbol}  ${option.displayName(Strings.locale)} (${option.code})",
-                                        color = if (option == currency) GoFlowsColors.green else Color.White,
+                                        color = if (option == currency) GoFlowsColors.accent else GoFlowsColors.textPrimary,
                                         fontSize = 14.sp
                                     )
                                 },
@@ -633,9 +633,9 @@ private fun AccountEditorDialog(
                     onSave(name.trim(), type, currency, signed)
                 },
                 enabled = canSave,
-                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
             ) {
-                Text(txt(R.string.kaydet), color = Color.White, fontWeight = FontWeight.Bold)
+                Text(txt(R.string.kaydet), fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
@@ -649,7 +649,7 @@ private fun AccountEditorDialog(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             containerColor = GoFlowsColors.card,
-            title = { Text(txt(R.string.acc_delete), color = Color.White, fontWeight = FontWeight.Bold) },
+            title = { Text(txt(R.string.acc_delete), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
             text = { Text(existing.displayName, color = GoFlowsColors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
@@ -668,13 +668,13 @@ private fun AccountEditorDialog(
 
 @Composable
 internal fun dialogFieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Color.White,
-    unfocusedTextColor = Color.White,
-    focusedBorderColor = GoFlowsColors.green,
+    focusedTextColor = GoFlowsColors.textPrimary,
+    unfocusedTextColor = GoFlowsColors.textPrimary,
+    focusedBorderColor = GoFlowsColors.accent,
     unfocusedBorderColor = GoFlowsColors.divider,
-    focusedLabelColor = GoFlowsColors.green,
+    focusedLabelColor = GoFlowsColors.accent,
     unfocusedLabelColor = GoFlowsColors.textSecondary,
-    cursorColor = GoFlowsColors.green,
+    cursorColor = GoFlowsColors.accent,
     focusedPlaceholderColor = GoFlowsColors.textSecondary.copy(alpha = 0.6f),
     unfocusedPlaceholderColor = GoFlowsColors.textSecondary.copy(alpha = 0.6f)
 )
@@ -715,7 +715,7 @@ internal fun AccountPickerField(
                     }
                     Text(
                         selected?.let { "${it.displayName} · ${it.currency.code}" } ?: "—",
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 14.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -735,7 +735,7 @@ internal fun AccountPickerField(
                         text = {
                             Text(
                                 "${account.displayName} · ${account.currency.code}",
-                                color = if (account.id == selectedId) GoFlowsColors.green else Color.White,
+                                color = if (account.id == selectedId) GoFlowsColors.accent else GoFlowsColors.textPrimary,
                                 fontSize = 14.sp
                             )
                         },
@@ -806,7 +806,7 @@ internal fun TransferEditorDialog(
         title = {
             Text(
                 txt(if (existing == null) R.string.transfer_new else R.string.transfer_edit),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp
             )
@@ -926,9 +926,9 @@ internal fun TransferEditorDialog(
                     )
                 },
                 enabled = canSave,
-                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
             ) {
-                Text(txt(R.string.kaydet), color = Color.White, fontWeight = FontWeight.Bold)
+                Text(txt(R.string.kaydet), color = GoFlowsColors.onAccent, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

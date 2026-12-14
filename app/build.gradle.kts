@@ -80,6 +80,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.biometric)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.camera.core)
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation(libs.androidx.camera.camera2)

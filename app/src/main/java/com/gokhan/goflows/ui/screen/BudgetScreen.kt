@@ -168,7 +168,7 @@ fun ButceContent(
                     Column {
                         Text(
                             text = txt(R.string.kategori_limitleri),
-                            color = Color.White,
+                            color = GoFlowsColors.textPrimary,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -198,7 +198,7 @@ fun ButceContent(
                                 Icon(
                                     Icons.Default.Tune,
                                     contentDescription = null,
-                                    tint = GoFlowsColors.green,
+                                    tint = GoFlowsColors.accent,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(5.dp))
@@ -224,7 +224,7 @@ fun ButceContent(
                                     text = {
                                         Text(
                                             if (limit != null) "${category.label} · ${formatCurrency(limit, showDecimals = false)}" else txt(R.string.limit_yok, category.label),
-                                            color = Color.White,
+                                            color = GoFlowsColors.textPrimary,
                                             fontSize = 14.sp
                                         )
                                     },
@@ -286,8 +286,8 @@ fun ButceContent(
         if (targetCat != null) {
             ModalBottomSheet(
                 onDismissRequest = { editingCategory = null },
-                containerColor = Color(0xFF1A222B),
-                contentColor = Color.White
+                containerColor = GoFlowsColors.card,
+                contentColor = GoFlowsColors.textPrimary
             ) {
                 CategoryLimitEditorSheet(
                     category = targetCat,
@@ -307,8 +307,8 @@ fun ButceContent(
             val parsedCurrent = parseMoneyInput(savingsCurrentDraft, allowZero = true)
             KeyboardAwareDialog(
                 onDismissRequest = { showSavingsTargetDialog = false },
-                containerColor = Color(0xFF1A222B),
-                title = { Text(txt(R.string.birikim_bilgileri), color = Color.White, fontWeight = FontWeight.Bold) },
+                containerColor = GoFlowsColors.card,
+                title = { Text(txt(R.string.birikim_bilgileri), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
@@ -318,11 +318,11 @@ fun ButceContent(
                             label = { Text(txt(R.string.mevcut_birikim, CurrencyPreference.symbol)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.green,
+                                focusedLabelColor = GoFlowsColors.accent,
                                 unfocusedLabelColor = GoFlowsColors.textSecondary
                             )
                         )
@@ -333,11 +333,11 @@ fun ButceContent(
                             label = { Text(txt(R.string.hedef_tutar, CurrencyPreference.symbol)) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                focusedBorderColor = GoFlowsColors.green,
+                                focusedTextColor = GoFlowsColors.textPrimary,
+                                unfocusedTextColor = GoFlowsColors.textPrimary,
+                                focusedBorderColor = GoFlowsColors.accent,
                                 unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.green,
+                                focusedLabelColor = GoFlowsColors.accent,
                                 unfocusedLabelColor = GoFlowsColors.textSecondary
                             )
                         )
@@ -351,7 +351,7 @@ fun ButceContent(
                             parsedCurrent?.let(onUpdateSavingsCurrent)
                             showSavingsTargetDialog = false
                         }
-                    ) { Text(txt(R.string.kaydet), color = GoFlowsColors.green, fontWeight = FontWeight.Bold) }
+                    ) { Text(txt(R.string.kaydet), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold) }
                 },
                 dismissButton = {
                     TextButton(onClick = { showSavingsTargetDialog = false }) {
@@ -448,7 +448,7 @@ internal fun BudgetCockpitCard(
                         } else {
                             txt(R.string.donem_sonu_net_butce)
                         },
-                        color = Color(0xFFCBD5E1),
+                        color = GoFlowsColors.textPrimary.copy(alpha = 0.82f),
                         fontSize = 12.sp
                     )
                 }
@@ -555,7 +555,7 @@ internal fun BudgetCockpitCard(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = txt(R.string.ay_tamamlandi_gider_ve, (monthTimeProgress * 100).roundToInt(), (budgetUsageProgress * 100).roundToInt()),
-                            color = Color.White,
+                            color = GoFlowsColors.textPrimary,
                             fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
@@ -649,7 +649,7 @@ internal fun CategoryBudgetCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = category.label,
-                            color = Color.White,
+                            color = GoFlowsColors.textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -690,7 +690,7 @@ internal fun CategoryBudgetCard(
                     Icon(
                         Icons.Default.Add,
                         contentDescription = txt(R.string.harcamasi_ekle, category.label),
-                        tint = Color.White,
+                        tint = GoFlowsColors.textPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -764,7 +764,7 @@ internal fun CategoryLimitEditorSheet(
             Column {
                 Text(
                     text = txt(R.string.aylik_limiti, category.label),
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -797,8 +797,8 @@ internal fun CategoryLimitEditorSheet(
                 unfocusedBorderColor = GoFlowsColors.divider,
                 focusedLabelColor = category.accentColor,
                 unfocusedLabelColor = GoFlowsColors.textSecondary,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                focusedTextColor = GoFlowsColors.textPrimary,
+                unfocusedTextColor = GoFlowsColors.textPrimary
             )
         )
 
@@ -836,7 +836,7 @@ internal fun CategoryLimitEditorSheet(
                 ) {
                     Text(
                         text = formatCurrency(preset),
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center,
@@ -881,9 +881,9 @@ internal fun CategoryLimitEditorSheet(
                     .weight(1.3f)
                     .height(48.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
             ) {
-                Text(txt(R.string.limiti_kaydet), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(txt(R.string.limiti_kaydet), fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
         }
     }
@@ -921,7 +921,7 @@ internal fun RecurringObligationsCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Repeat, contentDescription = null, tint = GoFlowsColors.blue, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(txt(R.string.sabit_planli_odemeler), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(txt(R.string.sabit_planli_odemeler), color = GoFlowsColors.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(formatCurrency(totalPlanned), color = GoFlowsColors.blue, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
             }
@@ -954,7 +954,7 @@ internal fun RecurringObligationsCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(item.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(item.title, color = GoFlowsColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${item.category.label} • ${formatCurrency(item.amount)} • $frequencyLabel",
                                 color = GoFlowsColors.textSecondary,
@@ -1027,7 +1027,7 @@ internal fun SavingsGoalBudgetCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = txt(R.string.kumbara_birikim_hedefi),
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1051,8 +1051,8 @@ internal fun SavingsGoalBudgetCard(
                     onClick = { onBoostClick(suggestedBoost) },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = GoFlowsColors.green.copy(alpha = 0.2f),
-                        contentColor = GoFlowsColors.green
+                        containerColor = GoFlowsColors.accent.copy(alpha = 0.2f),
+                        contentColor = GoFlowsColors.accent
                     ),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                 ) {
@@ -1145,7 +1145,7 @@ internal fun BudgetMonthlyChartDialog(
                     Column {
                         Text(
                             text = txt(R.string.aylik_butce_grafigi),
-                            color = Color.White,
+                            color = GoFlowsColors.textPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1162,7 +1162,7 @@ internal fun BudgetMonthlyChartDialog(
                             .clip(CircleShape)
                             .background(GoFlowsColors.surface)
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = txt(R.string.kapat), tint = Color.White, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.Close, contentDescription = txt(R.string.kapat), tint = GoFlowsColors.textPrimary, modifier = Modifier.size(16.dp))
                     }
                 }
 
@@ -1280,20 +1280,20 @@ internal fun BudgetMonthlyChartDialog(
                 ) {
                     Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(GoFlowsColors.green))
                     Spacer(Modifier.width(6.dp))
-                    Text(txt(R.string.gelir), color = Color.White, fontSize = 12.sp)
+                    Text(txt(R.string.gelir), color = GoFlowsColors.textPrimary, fontSize = 12.sp)
                     Spacer(Modifier.width(20.dp))
                     Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(GoFlowsColors.red))
                     Spacer(Modifier.width(6.dp))
-                    Text(txt(R.string.gider), color = Color.White, fontSize = 12.sp)
+                    Text(txt(R.string.gider), color = GoFlowsColors.textPrimary, fontSize = 12.sp)
                 }
 
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(txt(R.string.tamam), color = Color.White, fontWeight = FontWeight.Bold)
+                    Text(txt(R.string.tamam), color = GoFlowsColors.onAccent, fontWeight = FontWeight.Bold)
                 }
             }
         }

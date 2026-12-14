@@ -191,7 +191,7 @@ fun IslemlerContent(
                                 !selected -> GoFlowsColors.divider
                                 filter == QuickFilter.INCOME -> GoFlowsColors.green
                                 filter == QuickFilter.EXPENSE -> GoFlowsColors.red
-                                else -> GoFlowsColors.green.copy(alpha = 0.55f)
+                                else -> GoFlowsColors.accent.copy(alpha = 0.55f)
                             }
                             Surface(
                                 modifier = Modifier
@@ -203,7 +203,12 @@ fun IslemlerContent(
                             ) {
                                 Text(
                                     text = filter.label,
-                                    color = if (selected) Color.White else GoFlowsColors.textSecondary,
+                                    color = when {
+                                        !selected -> GoFlowsColors.textSecondary
+                                        // Gelir/gider seçiliyken zemin yeşil/kırmızıdır; "Tümü" seçiliyken kart rengindedir.
+                                        filter == QuickFilter.INCOME || filter == QuickFilter.EXPENSE -> Color.White
+                                        else -> GoFlowsColors.textPrimary
+                                    },
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
@@ -226,7 +231,7 @@ fun IslemlerContent(
                                 ) {
                                     Text(
                                         text = selectedCategory!!.label,
-                                        color = Color.White,
+                                        color = GoFlowsColors.textPrimary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -234,7 +239,7 @@ fun IslemlerContent(
                                     Icon(
                                         Icons.Default.Close,
                                         contentDescription = txt(R.string.kategoriyi_kaldir),
-                                        tint = Color.White,
+                                        tint = GoFlowsColors.textPrimary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -273,7 +278,7 @@ fun IslemlerContent(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     text = dayPrimary,
-                                    color = Color.White,
+                                    color = GoFlowsColors.textPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -360,21 +365,21 @@ internal fun MonthNavigatorBar(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             IconButton(onClick = onPreviousMonth) {
-                Icon(Icons.Default.ChevronLeft, contentDescription = txt(R.string.onceki_ay), tint = Color.White)
+                Icon(Icons.Default.ChevronLeft, contentDescription = txt(R.string.onceki_ay), tint = GoFlowsColors.textPrimary)
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.CalendarMonth,
                     contentDescription = null,
-                    tint = GoFlowsColors.green,
+                    tint = GoFlowsColors.accent,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Column {
                     Text(
                         text = title,
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -391,11 +396,11 @@ internal fun MonthNavigatorBar(
                         onClick = onResetToday,
                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text(txt(R.string.bugun), color = GoFlowsColors.green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(txt(R.string.bugun), color = GoFlowsColors.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 IconButton(onClick = onNextMonth) {
-                    Icon(Icons.Default.ChevronRight, contentDescription = txt(R.string.sonraki_ay), tint = Color.White)
+                    Icon(Icons.Default.ChevronRight, contentDescription = txt(R.string.sonraki_ay), tint = GoFlowsColors.textPrimary)
                 }
             }
         }
@@ -412,7 +417,7 @@ internal fun MultiSelectActionBar(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         color = GoFlowsColors.cardActive,
-        border = BorderStroke(1.dp, GoFlowsColors.green.copy(alpha = 0.45f))
+        border = BorderStroke(1.dp, GoFlowsColors.accent.copy(alpha = 0.45f))
     ) {
         Row(
             modifier = Modifier
@@ -423,11 +428,11 @@ internal fun MultiSelectActionBar(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClearSelection) {
-                    Icon(Icons.Default.Close, contentDescription = txt(R.string.secimi_iptal_et), tint = Color.White)
+                    Icon(Icons.Default.Close, contentDescription = txt(R.string.secimi_iptal_et), tint = GoFlowsColors.textPrimary)
                 }
                 Text(
                     text = txtPlural(R.plurals.islem_secildi, selectedCount),
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -606,11 +611,11 @@ internal fun TransactionSearchBar(
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = GoFlowsColors.surface,
                 unfocusedContainerColor = GoFlowsColors.surface,
-                focusedBorderColor = GoFlowsColors.green,
+                focusedBorderColor = GoFlowsColors.accent,
                 unfocusedBorderColor = GoFlowsColors.divider,
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White,
-                cursorColor = GoFlowsColors.green
+                focusedTextColor = GoFlowsColors.textPrimary,
+                unfocusedTextColor = GoFlowsColors.textPrimary,
+                cursorColor = GoFlowsColors.accent
             )
         )
 
@@ -624,14 +629,14 @@ internal fun TransactionSearchBar(
                 color = if (hasActiveCategory) GoFlowsColors.cardActive else GoFlowsColors.surface,
                 border = BorderStroke(
                     1.dp,
-                    if (hasActiveCategory) GoFlowsColors.green else GoFlowsColors.divider
+                    if (hasActiveCategory) GoFlowsColors.accent else GoFlowsColors.divider
                 )
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Default.Tune,
                         contentDescription = txt(R.string.kategori_filtresi),
-                        tint = if (hasActiveCategory) GoFlowsColors.green else Color.White
+                        tint = if (hasActiveCategory) GoFlowsColors.accent else GoFlowsColors.textPrimary
                     )
                 }
             }
@@ -642,7 +647,7 @@ internal fun TransactionSearchBar(
                         .offset(x = (-4).dp, y = 4.dp)
                         .size(9.dp)
                         .clip(CircleShape)
-                        .background(GoFlowsColors.green)
+                        .background(GoFlowsColors.accent)
                 )
             }
         }
@@ -686,7 +691,7 @@ internal fun SwipeableTransactionRow(
             val direction = dismissState.dismissDirection
             val bgColor by animateColorAsState(
                 targetValue = when (direction) {
-                    SwipeToDismissBoxValue.StartToEnd -> GoFlowsColors.green.copy(alpha = 0.25f)
+                    SwipeToDismissBoxValue.StartToEnd -> GoFlowsColors.accent.copy(alpha = 0.25f)
                     SwipeToDismissBoxValue.EndToStart -> GoFlowsColors.red.copy(alpha = 0.28f)
                     else -> Color.Transparent
                 },
@@ -707,9 +712,9 @@ internal fun SwipeableTransactionRow(
             ) {
                 if (direction == SwipeToDismissBoxValue.StartToEnd) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = null, tint = GoFlowsColors.green)
+                        Icon(Icons.Default.ContentCopy, contentDescription = null, tint = GoFlowsColors.accent)
                         Spacer(Modifier.width(8.dp))
-                        Text(txt(R.string.tekrarla), color = GoFlowsColors.green, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(txt(R.string.tekrarla), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 } else if (direction == SwipeToDismissBoxValue.EndToStart) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -736,7 +741,7 @@ internal fun SwipeableTransactionRow(
             color = if (isSelected) GoFlowsColors.cardActive else GoFlowsColors.card,
             border = BorderStroke(
                 width = if (isSelected) 1.5.dp else 1.dp,
-                color = if (isSelected) GoFlowsColors.green else GoFlowsColors.divider
+                color = if (isSelected) GoFlowsColors.accent else GoFlowsColors.divider
             )
         ) {
             // Özel kategorilerin kaydı arayüzde "Diğer"e düşer; satırda gerçek ad, simge ve renk gösterilir.
@@ -757,7 +762,7 @@ internal fun SwipeableTransactionRow(
                         .size(44.dp)
                         .clip(RoundedCornerShape(13.dp))
                         .background(
-                            if (isSelected) GoFlowsColors.green
+                            if (isSelected) GoFlowsColors.accent
                             else rowAccent.copy(alpha = 0.14f)
                         ),
                     contentAlignment = Alignment.Center
@@ -765,7 +770,7 @@ internal fun SwipeableTransactionRow(
                     Icon(
                         imageVector = if (isSelected) Icons.Default.Check else rowIcon,
                         contentDescription = rowLabel,
-                        tint = if (isSelected) Color.White else rowAccent,
+                        tint = if (isSelected) GoFlowsColors.onAccent else rowAccent,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -776,7 +781,7 @@ internal fun SwipeableTransactionRow(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -795,7 +800,7 @@ internal fun SwipeableTransactionRow(
                             Icon(
                                 Icons.Default.AutoAwesome,
                                 contentDescription = txt(R.string.ai_fatura_ile_eklendi),
-                                tint = GoFlowsColors.green,
+                                tint = GoFlowsColors.accent,
                                 modifier = Modifier.size(13.dp)
                             )
                         }
@@ -887,14 +892,14 @@ internal fun EmptyTransactionsCard(
                 Icon(
                     Icons.AutoMirrored.Filled.ReceiptLong,
                     contentDescription = null,
-                    tint = GoFlowsColors.green,
+                    tint = GoFlowsColors.accent,
                     modifier = Modifier.size(26.dp)
                 )
             }
             Spacer(Modifier.height(12.dp))
             Text(
                 text = if (hasFilter) txt(R.string.filtreye_uygun_islem_bulunamadi) else txt(R.string.bu_donemde_henuz_islem),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -912,10 +917,10 @@ internal fun EmptyTransactionsCard(
                 Spacer(Modifier.height(14.dp))
                 OutlinedButton(
                     onClick = onClearFilters,
-                    border = BorderStroke(1.dp, GoFlowsColors.green),
+                    border = BorderStroke(1.dp, GoFlowsColors.accent),
                     shape = RoundedCornerShape(12.dp)
                 ) {
-                    Text(txt(R.string.filtreleri_temizle), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                    Text(txt(R.string.filtreleri_temizle), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -930,8 +935,8 @@ internal fun CategoryPickerDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1A222B),
-        titleContentColor = Color.White,
+        containerColor = GoFlowsColors.card,
+        titleContentColor = GoFlowsColors.textPrimary,
         title = { Text(txt(R.string.kategoriye_gore_filtrele), fontWeight = FontWeight.Bold, fontSize = 17.sp) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -945,7 +950,7 @@ internal fun CategoryPickerDialog(
                 ) {
                     Text(
                         txt(R.string.tum_kategoriler),
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(12.dp)
                     )
@@ -967,7 +972,7 @@ internal fun CategoryPickerDialog(
                         ) {
                             Icon(cat.icon, contentDescription = null, tint = cat.accentColor, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
-                            Text(cat.label, color = Color.White, fontWeight = FontWeight.Medium)
+                            Text(cat.label, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Medium)
                         }
                     }
                 }
@@ -975,7 +980,7 @@ internal fun CategoryPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(txt(R.string.kapat), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                Text(txt(R.string.kapat), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
             }
         }
     )

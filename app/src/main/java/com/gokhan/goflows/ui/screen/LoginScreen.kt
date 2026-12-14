@@ -74,7 +74,7 @@ fun LoginScreen(
 
                 Text(
                     text = if (isSignUpMode) txt(R.string.yeni_hesap_olustur) else txt(R.string.hesabiniza_giris_yapin),
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -108,7 +108,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = txt(R.string.giris_yap),
-                            color = if (!isSignUpMode) Color.White else GoFlowsColors.textSecondary,
+                            color = if (!isSignUpMode) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
@@ -124,7 +124,7 @@ fun LoginScreen(
                     ) {
                         Text(
                             text = txt(R.string.yeni_hesap_olustur),
-                            color = if (isSignUpMode) Color.White else GoFlowsColors.textSecondary,
+                            color = if (isSignUpMode) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp
                         )
@@ -142,11 +142,11 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = GoFlowsColors.green,
+                            focusedBorderColor = GoFlowsColors.accent,
                             unfocusedBorderColor = GoFlowsColors.divider,
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White,
-                            cursorColor = GoFlowsColors.green
+                            focusedTextColor = GoFlowsColors.textPrimary,
+                            unfocusedTextColor = GoFlowsColors.textPrimary,
+                            cursorColor = GoFlowsColors.accent
                         ),
                         leadingIcon = {
                             Icon(Icons.Default.Person, contentDescription = null, tint = GoFlowsColors.textSecondary)
@@ -165,11 +165,11 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = GoFlowsColors.green,
+                        focusedBorderColor = GoFlowsColors.accent,
                         unfocusedBorderColor = GoFlowsColors.divider,
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        cursorColor = GoFlowsColors.green
+                        focusedTextColor = GoFlowsColors.textPrimary,
+                        unfocusedTextColor = GoFlowsColors.textPrimary,
+                        cursorColor = GoFlowsColors.accent
                     ),
                     leadingIcon = {
                         Icon(Icons.Default.Email, contentDescription = null, tint = GoFlowsColors.textSecondary)
@@ -189,11 +189,11 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = GoFlowsColors.green,
+                        focusedBorderColor = GoFlowsColors.accent,
                         unfocusedBorderColor = GoFlowsColors.divider,
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        cursorColor = GoFlowsColors.green
+                        focusedTextColor = GoFlowsColors.textPrimary,
+                        unfocusedTextColor = GoFlowsColors.textPrimary,
+                        cursorColor = GoFlowsColors.accent
                     ),
                     leadingIcon = {
                         Icon(Icons.Default.Lock, contentDescription = null, tint = GoFlowsColors.textSecondary)
@@ -214,7 +214,7 @@ fun LoginScreen(
                     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                         Text(
                             text = txt(R.string.sifremi_unuttum),
-                            color = GoFlowsColors.green,
+                            color = GoFlowsColors.accent,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.clickable {
@@ -275,19 +275,19 @@ fun LoginScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(50.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green),
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            color = Color.White,
+                            color = GoFlowsColors.onAccent,
                             strokeWidth = 2.dp,
                             modifier = Modifier.size(22.dp)
                         )
                     } else {
                         Text(
                             text = if (isSignUpMode) txt(R.string.hesap_olustur) else txt(R.string.giris_yap_2),
-                            color = Color.White,
+                            color = GoFlowsColors.onAccent,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -336,7 +336,7 @@ fun LoginScreen(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             text = txt(R.string.google_ile_giris),
-                            color = Color.White,
+                            color = GoFlowsColors.textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )

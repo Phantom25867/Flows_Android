@@ -1734,13 +1734,11 @@ suspend fun analyzeReceiptUri(
 
 @Composable
 fun ReceiptScanScreen(
-    isLeftHanded: Boolean,
     onClose: () -> Unit,
     onCaptured: (File, String?) -> Unit,
     onManualEntry: () -> Unit
 ) {
     ReceiptScanScreenContent(
-        isLeftHanded = isLeftHanded,
         onClose = onClose,
         onCaptured = onCaptured,
         onManualEntry = onManualEntry
@@ -1749,7 +1747,6 @@ fun ReceiptScanScreen(
 
 @Composable
 private fun ReceiptScanScreenContent(
-    isLeftHanded: Boolean,
     onClose: () -> Unit,
     onCaptured: (File, String?) -> Unit,
     onManualEntry: () -> Unit
@@ -1996,7 +1993,7 @@ private fun ReceiptScanScreenContent(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            CircularProgressIndicator(color = GoFlowsColors.green)
+                            CircularProgressIndicator(color = GoFlowsColors.accent)
                             Text(
                                 text = txt(R.string.fis_analiz_ediliyor),
                                 color = Color.White,
@@ -2025,7 +2022,7 @@ private fun ReceiptScanScreenContent(
                         modifier = Modifier
                             .size(54.dp)
                             .clip(CircleShape)
-                            .background(if (isCapturing || isAnalyzing) GoFlowsColors.green else Color.White)
+                            .background(if (isCapturing || isAnalyzing) GoFlowsColors.accent else Color.White)
                     )
                 }
             } else {
@@ -2057,14 +2054,14 @@ private fun ReceiptScanScreenContent(
                     if (hasPermission) {
                         Button(
                             onClick = { retryToken++ },
-                            colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                            colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
                         ) {
                             Text(txt(R.string.tekrar_dene_2), fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Button(
                             onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-                            colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                            colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
                         ) {
                             Text(txt(R.string.izin_ver_2), fontWeight = FontWeight.Bold)
                         }
@@ -2124,13 +2121,8 @@ private fun ReceiptScanScreenContent(
                         }
                     }
 
-                    if (isLeftHanded) {
-                        manualBtn()
-                        galleryBtn()
-                    } else {
-                        galleryBtn()
-                        manualBtn()
-                    }
+                    galleryBtn()
+                    manualBtn()
                 }
             }
         } else if (isAnalyzing) {
@@ -2142,7 +2134,7 @@ private fun ReceiptScanScreenContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    CircularProgressIndicator(color = GoFlowsColors.green)
+                    CircularProgressIndicator(color = GoFlowsColors.accent)
                     Text(
                         text = txt(R.string.fis_analiz_ediliyor),
                         color = Color.White,

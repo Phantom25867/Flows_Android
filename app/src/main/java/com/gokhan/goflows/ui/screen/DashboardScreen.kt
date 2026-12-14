@@ -256,7 +256,7 @@ fun GenelBakisContent(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             txtPlural(R.plurals.doviz_kuru_alinamadi_farkli, unconvertedCount),
-                            color = Color.White,
+                            color = GoFlowsColors.textPrimary,
                             fontSize = 12.sp
                         )
                     }
@@ -487,10 +487,10 @@ fun InteractiveDashboardCard(
                 },
             shape = cardShape,
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            border = if (isDropTarget) BorderStroke(2.dp, GoFlowsColors.green) else null,
+            border = if (isDropTarget) BorderStroke(2.dp, GoFlowsColors.accent) else null,
             colors = CardDefaults.cardColors(
                 containerColor = when {
-                    isDragging -> Color(0xFF2A3B49)
+                    isDragging -> GoFlowsColors.cardActive
                     isSelected -> GoFlowsColors.cardActive
                     else -> GoFlowsColors.card
                 }
@@ -507,8 +507,8 @@ fun InteractiveDashboardCard(
                     .size(26.dp)
                     .shadow(6.dp, CircleShape)
                     .clip(CircleShape)
-                    .background(Color.Black)
-                    .border(1.dp, Color(0xFF334155), CircleShape)
+                    .background(GoFlowsColors.card)
+                    .border(1.dp, GoFlowsColors.divider, CircleShape)
                     .clickable { currentOnRemoveClick() },
                 contentAlignment = Alignment.Center
             ) {
@@ -553,7 +553,7 @@ internal fun EditSizePopup(
             }
             .shadow(8.dp, shape)
             .clip(shape)
-            .background(GoFlowsColors.green)
+            .background(GoFlowsColors.accent)
             .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
             .pointerInput(Unit) { detectTapGestures { } }
             .clickable(onClick = onToggleSize)
@@ -563,13 +563,13 @@ internal fun EditSizePopup(
         Icon(
             imageVector = if (isExpanded) Icons.Default.CloseFullscreen else Icons.Default.OpenInFull,
             contentDescription = if (isExpanded) txt(R.string.kucult) else txt(R.string.buyut),
-            tint = Color.White,
+            tint = GoFlowsColors.onAccent,
             modifier = Modifier.size(15.dp)
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = if (isExpanded) txt(R.string.kucult) else txt(R.string.buyut),
-            color = Color.White,
+            color = GoFlowsColors.onAccent,
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold
         )
@@ -635,7 +635,7 @@ internal fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigure
                 txt(R.string.inv_title),
                 (if (portfolio?.approximate == true) "≈ " else "") + formatCurrency(portfolio?.total ?: 0.0),
                 portfolio?.takeIf { it.count > 0 }?.let { txtPlural(R.plurals.inv_count, it.count) } ?: txt(R.string.inv_card_empty),
-                Color(0xFFF5C542)
+                GoldAccent
             )
         }
         DashboardCardType.CARDS -> CompactCardContent(
@@ -676,7 +676,7 @@ internal fun BudgetCardContent(
     ) {
         Text(
             txt(R.string.butce),
-            color = Color.White,
+            color = GoFlowsColors.textPrimary,
             fontSize = if (isExpanded) 17.sp else 15.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.align(if (isExpanded) Alignment.CenterHorizontally else Alignment.Start)
@@ -705,7 +705,7 @@ internal fun CompactCardContent(title: String, value: String, subtitle: String, 
         Modifier.fillMaxSize().padding(14.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(value, color = valueColor, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, maxLines = 1)
         // Uzun dillerde (Almanca, Japonca) alt yazı iki satıra sığsın diye satır aralığı sıkı tutulur.
         Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -763,9 +763,9 @@ internal fun SpendingSuggestionPagerCard(snapshot: MonthBudgetSnapshot) {
                 Column(Modifier.fillMaxWidth()) {
                     Text(title, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
                     Spacer(Modifier.height(5.dp))
-                    Text(amount, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(amount, color = GoFlowsColors.textPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(3.dp))
-                    Text(description, color = Color(0xFFCBD5E1), fontSize = 12.sp)
+                    Text(description, color = GoFlowsColors.textPrimary.copy(alpha = 0.82f), fontSize = 12.sp)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -777,7 +777,7 @@ internal fun SpendingSuggestionPagerCard(snapshot: MonthBudgetSnapshot) {
                             .padding(horizontal = 3.dp)
                             .size(if (active) 8.dp else 6.dp)
                             .clip(CircleShape)
-                            .background(if (active) GoFlowsColors.green else Color(0xFF475569))
+                            .background(if (active) GoFlowsColors.accent else GoFlowsColors.textSecondary.copy(alpha = 0.45f))
                     )
                 }
             }
@@ -809,10 +809,10 @@ fun RecentTransactionsCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(txt(R.string.son_islemler), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(txt(R.string.son_islemler), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text(
                     text = txt(R.string.tumu_2),
-                    color = GoFlowsColors.green,
+                    color = GoFlowsColors.accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable(onClick = onSeeAllClick)
@@ -840,7 +840,7 @@ internal fun TransactionMiniRow(title: String, amount: String, color: Color) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
-            color = Color(0xFFCBD5E1),
+            color = GoFlowsColors.textPrimary.copy(alpha = 0.82f),
             fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -862,7 +862,7 @@ fun CardManagerSheetContent(cards: List<DashboardCardItem>, onToggleVisibility: 
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
     ) {
-        Text(txt(R.string.ana_ekran_kartlarini_yonet), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        Text(txt(R.string.ana_ekran_kartlarini_yonet), fontSize = 19.sp, fontWeight = FontWeight.Bold, color = GoFlowsColors.textPrimary)
         Spacer(Modifier.height(5.dp))
         Text(
             txt(R.string.gorunmesini_istedigin_kartlari),
@@ -878,7 +878,7 @@ fun CardManagerSheetContent(cards: List<DashboardCardItem>, onToggleVisibility: 
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(item.type.title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(item.type.title, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     Spacer(Modifier.height(3.dp))
                     Text(item.type.description, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
                 }
@@ -886,14 +886,14 @@ fun CardManagerSheetContent(cards: List<DashboardCardItem>, onToggleVisibility: 
                     checked = item.isVisible,
                     onCheckedChange = { onToggleVisibility(item.type.id) },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color.White,
-                        checkedTrackColor = GoFlowsColors.green,
-                        uncheckedThumbColor = Color(0xFFCBD5E1),
-                        uncheckedTrackColor = Color(0xFF374151)
+                        checkedThumbColor = GoFlowsColors.onAccent,
+                        checkedTrackColor = GoFlowsColors.accent,
+                        uncheckedThumbColor = GoFlowsColors.textSecondary,
+                        uncheckedTrackColor = GoFlowsColors.cardActive
                     )
                 )
             }
-            HorizontalDivider(color = Color(0xFF293440), thickness = 0.6.dp)
+            HorizontalDivider(color = GoFlowsColors.divider, thickness = 0.6.dp)
         }
         Spacer(Modifier.height(24.dp))
     }

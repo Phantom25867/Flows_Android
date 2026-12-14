@@ -78,6 +78,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -273,7 +274,7 @@ internal fun VoiceInputOverlay(
             .zIndex(1000f)
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF0B1A17), GoFlowsColors.background, Color(0xFF070A0D))
+                    listOf(lerp(GoFlowsColors.background, GoFlowsColors.accent, 0.10f), GoFlowsColors.background, GoFlowsColors.background)
                 )
             )
             // Alttaki ekrana dokunulmasın.
@@ -310,7 +311,7 @@ internal fun VoiceInputOverlay(
                         VoiceUiState.Processing -> txt(R.string.voice_processing)
                         is VoiceUiState.Failed -> txt(state.messageRes)
                     },
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = if (state is VoiceUiState.Failed) 18.sp else 24.sp,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center
@@ -335,7 +336,7 @@ internal fun VoiceInputOverlay(
             ) {
                 Text(
                     text = partialText,
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = 26.sp,
                     lineHeight = 34.sp,
                     fontWeight = FontWeight.Medium,
@@ -377,7 +378,7 @@ internal fun VoiceInputOverlay(
                             recognizer.stopListening()
                         },
                         shape = RoundedCornerShape(50),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GoFlowsColors.green)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GoFlowsColors.accent)
                     ) {
                         Text(txt(R.string.voice_finish), fontWeight = FontWeight.SemiBold)
                     }
@@ -410,8 +411,8 @@ internal fun VoiceInputOverlay(
                             },
                             shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = GoFlowsColors.green,
-                                contentColor = Color.White
+                                containerColor = GoFlowsColors.accent,
+                                contentColor = GoFlowsColors.onAccent
                             )
                         ) {
                             Text(
@@ -454,20 +455,20 @@ private fun VoiceMicButton(state: VoiceUiState, level: Float, onClick: () -> Uni
                     .size(96.dp)
                     .scale(outer)
                     .clip(CircleShape)
-                    .background(GoFlowsColors.green.copy(alpha = 0.12f))
+                    .background(GoFlowsColors.accent.copy(alpha = 0.12f))
             )
             Box(
                 modifier = Modifier
                     .size(96.dp)
                     .scale(inner)
                     .clip(CircleShape)
-                    .background(GoFlowsColors.green.copy(alpha = 0.22f))
+                    .background(GoFlowsColors.accent.copy(alpha = 0.22f))
             )
         }
         if (state == VoiceUiState.Processing) {
             CircularProgressIndicator(
                 modifier = Modifier.size(104.dp),
-                color = GoFlowsColors.green,
+                color = GoFlowsColors.accent,
                 strokeWidth = 3.dp
             )
         }
@@ -479,7 +480,7 @@ private fun VoiceMicButton(state: VoiceUiState, level: Float, onClick: () -> Uni
                     if (failed) {
                         Brush.linearGradient(listOf(GoFlowsColors.cardActive, GoFlowsColors.card))
                     } else {
-                        Brush.linearGradient(listOf(GoFlowsColors.green, Color(0xFF0EA5A4)))
+                        Brush.linearGradient(listOf(GoFlowsColors.accent, lerp(GoFlowsColors.accent, GoFlowsColors.blue, 0.45f)))
                     }
                 )
                 .clickable(enabled = state != VoiceUiState.Processing, onClick = onClick),
@@ -488,7 +489,7 @@ private fun VoiceMicButton(state: VoiceUiState, level: Float, onClick: () -> Uni
             Icon(
                 if (failed) Icons.Default.MicOff else Icons.Default.Mic,
                 contentDescription = if (listening) txt(R.string.voice_finish) else null,
-                tint = Color.White,
+                tint = if (failed) GoFlowsColors.textPrimary else GoFlowsColors.onAccent,
                 modifier = Modifier.size(38.dp)
             )
         }
@@ -515,7 +516,8 @@ private fun VoiceWaveform(level: Float, active: Boolean, modifier: Modifier = Mo
             floatArrayOf(3.2f, 1.9f, 0.45f, 0.35f, 1.5f)
         )
     }
-    val brush = remember { Brush.horizontalGradient(listOf(GoFlowsColors.green, GoFlowsColors.blue, GoFlowsColors.green)) }
+    // Tema değişebileceği için fırça önbelleğe alınmaz.
+    val brush = Brush.horizontalGradient(listOf(GoFlowsColors.accent, GoFlowsColors.blue, GoFlowsColors.accent))
     Canvas(modifier = modifier) {
         val midY = size.height / 2f
         val baseAmp = size.height / 2f * 0.9f
@@ -547,7 +549,7 @@ private fun VoiceWaveform(level: Float, active: Boolean, modifier: Modifier = Mo
         }
         // Ortadaki ince taban çizgisi.
         drawLine(
-            color = Color.White.copy(alpha = 0.06f),
+            color = GoFlowsColors.textPrimary.copy(alpha = 0.06f),
             start = Offset(0f, midY),
             end = Offset(size.width, midY),
             strokeWidth = 1.dp.toPx()

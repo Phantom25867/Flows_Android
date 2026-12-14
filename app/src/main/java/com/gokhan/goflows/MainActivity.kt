@@ -1,10 +1,14 @@
 package com.gokhan.goflows
 
 import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,19 +17,29 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.content.edit
+import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
 import com.gokhan.goflows.data.auth.AuthUserManager
 import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
+import com.gokhan.goflows.security.AppLock
+import com.gokhan.goflows.ui.screen.AppLockScreen
 import com.gokhan.goflows.ui.screen.GoFlowsMainScreen
 import com.gokhan.goflows.ui.screen.LoginScreen
 import com.gokhan.goflows.ui.screen.SplashScreen
 import com.gokhan.goflows.ui.theme.GoFlowsTheme
+import com.gokhan.goflows.ui.theme.ThemePalette
+import com.gokhan.goflows.ui.theme.ThemeState
 
-class MainActivity : ComponentActivity() {
+/** BiometricPrompt (uygulama kilidi) FragmentActivity ister; Compose için ComponentActivity ile aynıdır. */
+class MainActivity : FragmentActivity() {
     override fun attachBaseContext(newBase: Context) {
         // Android 12 ve altında seçili uygulama dili burada uygulanır.
         super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -36,12 +50,47 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         Strings.bind(this)
-        enableEdgeToEdge()
+        // Tema ilk kareden önce okunur; böylece açılışta yanlış temanın renkleri görünmez.
+        ThemeState.load(this)
+        ThemeState.systemDark =
+            (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        applySystemBars(ThemeState.palette)
+        AppLock.load(this)
         setContent {
             GoFlowsTheme {
+                val palette = ThemeState.palette
+                // Durum/gezinme çubuğu simgeleri ve pencere zemini temayla birlikte değişir.
+                LaunchedEffect(palette) { applySystemBars(palette) }
+                // Kilit açıkken son uygulamalar ekranında içerik önizlemesi gösterilmez.
+                val lockEnabled = AppLock.enabled
+                LaunchedEffect(lockEnabled) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!lockEnabled)
+                }
                 GoFlowsApp()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppLock.onForeground(this)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Yapılandırma değişikliği (dil, döndürme) arka plana geçiş sayılmaz.
+        if (!isChangingConfigurations) AppLock.onBackground()
+    }
+
+    private fun applySystemBars(palette: ThemePalette) {
+        val transparent = android.graphics.Color.TRANSPARENT
+        val style = if (palette.isLight) {
+            SystemBarStyle.light(transparent, transparent)
+        } else {
+            SystemBarStyle.dark(transparent)
+        }
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+        window.setBackgroundDrawable(palette.background.toArgb().toDrawable())
     }
 }
 
@@ -73,6 +122,8 @@ private fun GoFlowsApp() {
                 if (userId != null) {
                     UserDataStore.claimLegacyDataIfNeeded(context, userId)
                     saveProfile(context, userId, email, name)
+                    // Şifreyle yeni giriş yapıldı; ayrıca kilit istemeye gerek yok.
+                    AppLock.unlock()
                     stage = AppStage.Main
                 }
             }
@@ -84,15 +135,22 @@ private fun GoFlowsApp() {
                 // Oturum dışarıdan kapandıysa (ör. token iptali) girişe dön.
                 LaunchedEffect(Unit) { stage = AppStage.Login }
             } else {
-                // Hesap değişince ana ekranın tüm durumu sıfırdan kurulur.
-                key(userId) {
-                    GoFlowsMainScreen(
-                        userId = userId,
-                        onLogout = {
-                            authManager.signOut()
-                            stage = AppStage.Login
+                val locked = AppLock.locked
+                Box(Modifier.fillMaxSize()) {
+                    // Kilitliyken alttaki ekran erişilebilirlik ağacından da gizlenir; durumu (ör. açık taslak) korunur.
+                    Box(if (locked) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
+                        // Hesap değişince ana ekranın tüm durumu sıfırdan kurulur.
+                        key(userId) {
+                            GoFlowsMainScreen(
+                                userId = userId,
+                                onLogout = {
+                                    authManager.signOut()
+                                    stage = AppStage.Login
+                                }
+                            )
                         }
-                    )
+                    }
+                    if (locked) AppLockScreen()
                 }
             }
         }

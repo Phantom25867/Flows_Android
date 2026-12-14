@@ -45,6 +45,20 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Source
+import androidx.compose.material.icons.filled.StarRate
+import androidx.compose.ui.semantics.Role
+import androidx.fragment.app.FragmentActivity
+import com.gokhan.goflows.security.AppLock
+import com.gokhan.goflows.ui.theme.AppTheme
+import com.gokhan.goflows.ui.theme.ThemeMode
+import com.gokhan.goflows.ui.theme.ThemeState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -89,6 +103,9 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CurrencyExchange
+import androidx.compose.material.icons.filled.CurrencyBitcoin
+import androidx.compose.material.icons.filled.Savings
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 
 import androidx.compose.material.icons.filled.Backup
 
@@ -232,7 +249,6 @@ import com.gokhan.goflows.data.model.TransactionType
 import com.gokhan.goflows.data.currency.AppCountry
 import com.gokhan.goflows.data.currency.AppCurrency
 
-import com.gokhan.goflows.settings.OneHandedMode
 
 import com.gokhan.goflows.settings.SettingsPreferences
 
@@ -370,6 +386,9 @@ fun SettingsScreen(
     var isGeneralExpanded by remember { mutableStateOf(true) }
     var isBudgetExpanded by remember { mutableStateOf(true) }
     var isDataExpanded by remember { mutableStateOf(true) }
+    var isAppearanceExpanded by remember { mutableStateOf(true) }
+    var isAboutExpanded by remember { mutableStateOf(true) }
+    var isSourcesExpanded by remember { mutableStateOf(false) }
     var showCurrencyDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showCountryDialog by remember { mutableStateOf(false) }
@@ -591,7 +610,7 @@ fun SettingsScreen(
 
                     contentDescription = txt(R.string.geri),
 
-                    tint = Color.White
+                    tint = GoFlowsColors.textPrimary
 
                 )
 
@@ -601,7 +620,7 @@ fun SettingsScreen(
 
                 text = txt(R.string.ayarlar),
 
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
 
                 fontSize = 19.sp,
 
@@ -679,7 +698,7 @@ fun SettingsScreen(
 
                                 size = 52.dp,
 
-                                backgroundColor = GoFlowsColors.green,
+                                backgroundColor = GoFlowsColors.accent,
 
                                 fontSize = 16.sp
 
@@ -709,7 +728,7 @@ fun SettingsScreen(
 
                                     contentDescription = txt(R.string.profil_resmini_degistir),
 
-                                    tint = GoFlowsColors.green,
+                                    tint = GoFlowsColors.accent,
 
                                     modifier = Modifier.size(11.dp)
 
@@ -735,7 +754,7 @@ fun SettingsScreen(
 
                                 text = profileName,
 
-                                color = Color.White,
+                                color = GoFlowsColors.textPrimary,
 
                                 fontSize = 16.sp,
 
@@ -785,7 +804,7 @@ fun SettingsScreen(
 
                                 contentDescription = txt(R.string.profili_duzenle),
 
-                                tint = GoFlowsColors.green,
+                                tint = GoFlowsColors.accent,
 
                                 modifier = Modifier.size(18.dp)
 
@@ -805,6 +824,37 @@ fun SettingsScreen(
                                 contentDescription = txt(R.string.cikis_yap),
                                 tint = GoFlowsColors.red,
                                 modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // -----------------------------------------------------------------
+            // GÖRÜNÜM: tema modu + renk teması
+            // -----------------------------------------------------------------
+            item {
+                SettingsSectionHeader(
+                    title = txt(R.string.gorunum),
+                    expanded = isAppearanceExpanded,
+                    onClick = { isAppearanceExpanded = !isAppearanceExpanded }
+                )
+            }
+            if (isAppearanceExpanded) {
+                item {
+                    SettingsCard {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            SettingsFieldLabel(txt(R.string.tema_modu))
+                            ThemeModeSelector(
+                                selected = ThemeState.mode,
+                                onSelect = { ThemeState.setMode(context, it) }
+                            )
+                            Spacer(Modifier.height(18.dp))
+                            SettingsFieldLabel(txt(R.string.renk_temasi))
+                            ThemePickerGrid(
+                                selected = ThemeState.theme,
+                                dark = ThemeState.isDark,
+                                onSelect = { ThemeState.setTheme(context, it) }
                             )
                         }
                     }
@@ -918,11 +968,11 @@ fun SettingsScreen(
             }
 
             // -----------------------------------------------------------------
-            // BÜTÇE VE GÖRÜNÜM
+            // BÜTÇE VE GİZLİLİK
             // -----------------------------------------------------------------
             item {
                 SettingsSectionHeader(
-                    title = txt(R.string.butce_ve_gorunum),
+                    title = txt(R.string.butce_ve_gizlilik),
                     expanded = isBudgetExpanded,
                     onClick = { isBudgetExpanded = !isBudgetExpanded }
                 )
@@ -961,8 +1011,12 @@ fun SettingsScreen(
                         SettingsExpandableRow(
                             icon = Icons.Default.VisibilityOff,
                             title = txt(R.string.gizlilik),
-                            subtitle = txt(R.string.tutarlarin_ekranda_nasil_gorunec),
-                            summary = if (state.hideBalances) txt(R.string.gizli) else txt(R.string.gorunur),
+                            subtitle = txt(R.string.gizlilik_aciklama),
+                            summary = when {
+                                AppLock.enabled -> txt(R.string.kilit_etkin)
+                                state.hideBalances -> txt(R.string.gizli)
+                                else -> txt(R.string.gorunur)
+                            },
                             expanded = isPrivacyExpanded,
                             onToggle = { isPrivacyExpanded = !isPrivacyExpanded }
                         ) {
@@ -973,6 +1027,29 @@ fun SettingsScreen(
                                 checked = state.hideBalances,
                                 onCheckedChange = { checked ->
                                     scope.launch { settingsPrefs.setHideBalances(checked) }
+                                }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubSwitchRow(
+                                icon = Icons.Default.Fingerprint,
+                                title = txt(R.string.uygulama_kilidi),
+                                subtitle = txt(R.string.uygulama_kilidi_aciklama),
+                                checked = AppLock.enabled,
+                                onCheckedChange = { checked ->
+                                    val activity = context as? FragmentActivity
+                                    when {
+                                        // Ekran kilidi kaldırılmışsa kilit doğrulamasız kapatılabilir.
+                                        !AppLock.isAvailable(context) -> if (checked) {
+                                            Toast.makeText(context, txt(R.string.uygulama_kilidi_kullanilamaz), Toast.LENGTH_LONG).show()
+                                        } else {
+                                            AppLock.setEnabled(context, false)
+                                        }
+                                        activity != null -> AppLock.authenticate(
+                                            activity = activity,
+                                            title = txt(R.string.kimligini_dogrula),
+                                            subtitle = txt(R.string.uygulama_kilidi)
+                                        ) { ok -> if (ok) AppLock.setEnabled(context, checked) }
+                                    }
                                 }
                             )
                         }
@@ -1080,6 +1157,53 @@ fun SettingsScreen(
                 }
             }
 
+            // -----------------------------------------------------------------
+            // HAKKINDA
+            // -----------------------------------------------------------------
+            item {
+                SettingsSectionHeader(
+                    title = txt(R.string.hakkinda),
+                    expanded = isAboutExpanded,
+                    onClick = { isAboutExpanded = !isAboutExpanded }
+                )
+            }
+            if (isAboutExpanded) {
+                item {
+                    SettingsCard {
+                        SettingsInfoRow(
+                            icon = Icons.Default.Info,
+                            title = txt(R.string.surum),
+                            value = remember { appVersionName(context) }
+                        )
+                        SettingsDivider()
+                        SettingsExpandableRow(
+                            icon = Icons.Default.Source,
+                            title = txt(R.string.veri_kaynaklari),
+                            subtitle = txt(R.string.veri_kaynaklari_aciklama),
+                            expanded = isSourcesExpanded,
+                            onToggle = { isSourcesExpanded = !isSourcesExpanded }
+                        ) {
+                            DataSources.forEachIndexed { index, source ->
+                                if (index > 0) SettingsSubDivider()
+                                SettingsSubRow(
+                                    icon = source.icon,
+                                    title = source.name,
+                                    subtitle = txt(source.descriptionRes),
+                                    onClick = { openUrl(context, source.url) }
+                                )
+                            }
+                        }
+                        SettingsDivider()
+                        SettingsNavRow(
+                            icon = Icons.Default.StarRate,
+                            title = txt(R.string.uygulamayi_degerlendir),
+                            subtitle = txt(R.string.uygulamayi_degerlendir_aciklama),
+                            onClick = { openPlayStore(context) }
+                        )
+                    }
+                }
+            }
+
         }
 
     }
@@ -1106,7 +1230,7 @@ fun SettingsScreen(
 
                     text = txt(R.string.profil_resmi),
 
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
 
                     fontWeight = FontWeight.Bold,
 
@@ -1154,7 +1278,7 @@ fun SettingsScreen(
 
                             contentDescription = null,
 
-                            tint = GoFlowsColors.green,
+                            tint = GoFlowsColors.accent,
 
                             modifier = Modifier.size(22.dp)
 
@@ -1166,7 +1290,7 @@ fun SettingsScreen(
 
                                 text = txt(R.string.galeriden_sec),
 
-                                color = Color.White,
+                                color = GoFlowsColors.textPrimary,
 
                                 fontSize = 14.sp,
 
@@ -1252,7 +1376,7 @@ fun SettingsScreen(
 
                                 text = txt(R.string.kamerayla_cek),
 
-                                color = Color.White,
+                                color = GoFlowsColors.textPrimary,
 
                                 fontSize = 14.sp,
 
@@ -1329,7 +1453,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showCurrencyDialog = false },
             containerColor = GoFlowsColors.card,
-            title = { Text(txt(R.string.para_birimi_secin), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            title = { Text(txt(R.string.para_birimi_secin), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -1350,12 +1474,12 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 "${cur.symbol}  ${cur.displayName(uiLocale)} (${cur.code})",
-                                color = Color.White,
+                                color = GoFlowsColors.textPrimary,
                                 fontSize = 14.sp,
                                 modifier = Modifier.weight(1f)
                             )
                             if (currentCurrency == cur) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -1374,7 +1498,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showLanguageDialog = false },
             containerColor = GoFlowsColors.card,
-            title = { Text(txt(R.string.uygulama_dili_secin), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            title = { Text(txt(R.string.uygulama_dili_secin), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppLanguage.entries.forEach { lang ->
@@ -1392,9 +1516,9 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(languageLabel(lang, context), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text(languageLabel(lang, context), color = GoFlowsColors.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             if (currentLanguage == lang) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -1413,7 +1537,7 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showCountryDialog = false },
             containerColor = GoFlowsColors.card,
-            title = { Text(txt(R.string.ulke_secin), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            title = { Text(txt(R.string.ulke_secin), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -1432,9 +1556,9 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(cnt.displayName(uiLocale), color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text(cnt.displayName(uiLocale), color = GoFlowsColors.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
                             if (currentCountry == cnt) {
-                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -1776,7 +1900,7 @@ internal fun ProfileAvatarImage(
 
                 text = initialsOf(profileName),
 
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
 
                 fontWeight = FontWeight.ExtraBold,
 
@@ -1850,7 +1974,7 @@ private fun SettingsSectionTitle(title: String) {
 
         text = title,
 
-        color = GoFlowsColors.green,
+        color = GoFlowsColors.accent,
 
         fontSize = 13.sp,
 
@@ -1902,7 +2026,7 @@ private fun SettingsDivider() {
 
 private fun SettingsRowIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    tint: Color = GoFlowsColors.green
+    tint: Color = GoFlowsColors.accent
 ) {
 
     Box(
@@ -1939,7 +2063,7 @@ private fun SettingsNavRow(
 
     value: String? = null,
 
-    titleColor: Color = Color.White,
+    titleColor: Color = GoFlowsColors.textPrimary,
 
     trailingIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.ChevronRight,
 
@@ -1964,7 +2088,7 @@ private fun SettingsNavRow(
     ) {
 
         // Tehlikeli işlemlerde (kırmızı başlık) ikon da aynı renkte olur.
-        SettingsRowIcon(icon, tint = if (titleColor == Color.White) GoFlowsColors.green else titleColor)
+        SettingsRowIcon(icon, tint = if (titleColor == GoFlowsColors.textPrimary) GoFlowsColors.accent else titleColor)
 
         Column(modifier = Modifier.weight(1f)) {
 
@@ -2009,7 +2133,7 @@ private fun SettingsNavRow(
             // Değer metni başlığa yer bırakacak şekilde sınırlandırılır (başlık kesilmesin).
             Text(
                 value,
-                color = GoFlowsColors.green,
+                color = GoFlowsColors.accent,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -2039,7 +2163,7 @@ private fun SettingsSubPanel(content: @Composable ColumnScope.() -> Unit) {
                 .width(2.dp)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(1.dp))
-                .background(GoFlowsColors.green.copy(alpha = 0.5f))
+                .background(GoFlowsColors.accent.copy(alpha = 0.5f))
         )
         Spacer(Modifier.width(10.dp))
         Column(
@@ -2064,7 +2188,7 @@ private fun SettingsExpandableRow(
     summary: String? = null,
     expanded: Boolean,
     onToggle: () -> Unit,
-    titleColor: Color = Color.White,
+    titleColor: Color = GoFlowsColors.textPrimary,
     content: @Composable ColumnScope.() -> Unit
 ) {
     SettingsNavRow(
@@ -2102,17 +2226,17 @@ private fun SettingsSubSwitchRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(18.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = GoFlowsColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             colors = SwitchDefaults.colors(
-                checkedTrackColor = GoFlowsColors.green,
-                checkedThumbColor = Color.Black,
+                checkedTrackColor = GoFlowsColors.accent,
+                checkedThumbColor = GoFlowsColors.onAccent,
                 uncheckedTrackColor = GoFlowsColors.cardActive,
                 uncheckedThumbColor = GoFlowsColors.textSecondary
             )
@@ -2132,7 +2256,7 @@ private fun SettingsSubRow(
     title: String,
     subtitle: String? = null,
     value: String? = null,
-    titleColor: Color = Color.White,
+    titleColor: Color = GoFlowsColors.textPrimary,
     onClick: () -> Unit
 ) {
     Row(
@@ -2146,7 +2270,7 @@ private fun SettingsSubRow(
         Icon(
             icon,
             contentDescription = null,
-            tint = if (titleColor == Color.White) GoFlowsColors.green else titleColor,
+            tint = if (titleColor == GoFlowsColors.textPrimary) GoFlowsColors.accent else titleColor,
             modifier = Modifier.size(18.dp)
         )
         Column(modifier = Modifier.weight(1f)) {
@@ -2158,7 +2282,7 @@ private fun SettingsSubRow(
         if (value != null) {
             Text(
                 value,
-                color = GoFlowsColors.green,
+                color = GoFlowsColors.accent,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -2194,17 +2318,17 @@ private fun ProfileEditDialog(
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
 
-        focusedBorderColor = GoFlowsColors.green,
+        focusedBorderColor = GoFlowsColors.accent,
 
         unfocusedBorderColor = GoFlowsColors.divider,
 
-        focusedTextColor = Color.White,
+        focusedTextColor = GoFlowsColors.textPrimary,
 
-        unfocusedTextColor = Color.White,
+        unfocusedTextColor = GoFlowsColors.textPrimary,
 
-        cursorColor = GoFlowsColors.green,
+        cursorColor = GoFlowsColors.accent,
 
-        focusedLabelColor = GoFlowsColors.green,
+        focusedLabelColor = GoFlowsColors.accent,
 
         unfocusedLabelColor = GoFlowsColors.textSecondary,
 
@@ -2222,7 +2346,7 @@ private fun ProfileEditDialog(
 
         containerColor = GoFlowsColors.card,
 
-        title = { Text(txt(R.string.profili_duzenle), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { Text(txt(R.string.profili_duzenle), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
 
         text = {
 
@@ -2284,7 +2408,7 @@ private fun ProfileEditDialog(
 
             ) {
 
-                Text(txt(R.string.kaydet), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                Text(txt(R.string.kaydet), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
 
             }
 
@@ -2328,7 +2452,7 @@ private fun SingleChoiceDialog(
 
         containerColor = GoFlowsColors.card,
 
-        title = { Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { Text(title, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
 
         text = {
 
@@ -2360,7 +2484,7 @@ private fun SingleChoiceDialog(
 
                         Column(modifier = Modifier.weight(1f)) {
 
-                            Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Text(label, color = GoFlowsColors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
 
                             Text(desc, color = GoFlowsColors.textSecondary, fontSize = 11.5.sp)
 
@@ -2368,7 +2492,7 @@ private fun SingleChoiceDialog(
 
                         if (selected) {
 
-                            Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.green, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(18.dp))
 
                         }
 
@@ -2420,7 +2544,7 @@ private fun BudgetCategoryDialog(
 
         containerColor = GoFlowsColors.card,
 
-        title = { Text(txt(R.string.butce_donem_baslangici), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { Text(txt(R.string.butce_donem_baslangici), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
 
         text = {
 
@@ -2456,9 +2580,9 @@ private fun BudgetCategoryDialog(
 
                     colors = SliderDefaults.colors(
 
-                        thumbColor = GoFlowsColors.green,
+                        thumbColor = GoFlowsColors.accent,
 
-                        activeTrackColor = GoFlowsColors.green,
+                        activeTrackColor = GoFlowsColors.accent,
 
                         inactiveTrackColor = GoFlowsColors.surface
 
@@ -2468,7 +2592,7 @@ private fun BudgetCategoryDialog(
 
                 TextButton(onClick = onManageCategories) {
 
-                    Text(txt(R.string.kategori_limitlerini_duzenle), color = GoFlowsColors.green, fontWeight = FontWeight.SemiBold)
+                    Text(txt(R.string.kategori_limitlerini_duzenle), color = GoFlowsColors.accent, fontWeight = FontWeight.SemiBold)
 
                 }
 
@@ -2480,7 +2604,7 @@ private fun BudgetCategoryDialog(
 
             TextButton(onClick = onDismiss) {
 
-                Text(txt(R.string.tamam), color = GoFlowsColors.green, fontWeight = FontWeight.Bold)
+                Text(txt(R.string.tamam), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
 
             }
 
@@ -2663,7 +2787,7 @@ private fun SettingsSectionHeader(
     ) {
         Text(
             text = title,
-            color = GoFlowsColors.green,
+            color = GoFlowsColors.accent,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold
         )
@@ -2674,4 +2798,273 @@ private fun SettingsSectionHeader(
             modifier = Modifier.size(20.dp)
         )
     }
+}
+
+// =============================================================================
+// GÖRÜNÜM SEÇİCİLERİ
+// =============================================================================
+
+/** Kart içindeki küçük alan başlığı ("Tema modu", "Renk teması"). */
+@Composable
+private fun SettingsFieldLabel(text: String) {
+    Text(
+        text,
+        color = GoFlowsColors.textSecondary,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
+    )
+}
+
+private val ThemeMode.icon: androidx.compose.ui.graphics.vector.ImageVector
+    get() = when (this) {
+        ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+        ThemeMode.LIGHT -> Icons.Default.LightMode
+        ThemeMode.DARK -> Icons.Default.DarkMode
+    }
+
+/** Sistem / Açık / Koyu için bölümlü düğme; seçili bölüm vurgu rengiyle dolar. */
+@Composable
+private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(GoFlowsColors.surface)
+            .border(1.dp, GoFlowsColors.divider, shape)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        ThemeMode.entries.forEach { mode ->
+            val isSelected = mode == selected
+            val background by animateColorAsState(
+                if (isSelected) GoFlowsColors.accent else Color.Transparent,
+                label = "theme_mode_bg"
+            )
+            val content by animateColorAsState(
+                if (isSelected) GoFlowsColors.onAccent else GoFlowsColors.textSecondary,
+                label = "theme_mode_fg"
+            )
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(background)
+                    .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(mode) }
+                    .padding(vertical = 10.dp, horizontal = 6.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(mode.icon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    txt(mode.labelRes),
+                    color = content,
+                    fontSize = 13.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+/** 10 tema, iki sütunlu önizleme kartları; önizleme etkin moda (açık/koyu) göre çizilir. */
+@Composable
+private fun ThemePickerGrid(selected: AppTheme, dark: Boolean, onSelect: (AppTheme) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AppTheme.entries.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { theme ->
+                    ThemePreviewCard(
+                        theme = theme,
+                        dark = dark,
+                        selected = theme == selected,
+                        onClick = { onSelect(theme) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/** Temanın küçük bir ekran taslağı: zemin, kart, vurgu düğmesi ve gelir/gider renkleri. */
+@Composable
+private fun ThemePreviewCard(
+    theme: AppTheme,
+    dark: Boolean,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val p = theme.palette(dark)
+    val shape = RoundedCornerShape(14.dp)
+    val borderColor by animateColorAsState(
+        if (selected) GoFlowsColors.accent else GoFlowsColors.divider,
+        label = "theme_card_border"
+    )
+    Column(
+        modifier = modifier
+            .clip(shape)
+            .background(GoFlowsColors.surface)
+            .border(if (selected) 2.dp else 1.dp, borderColor, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(8.dp)
+    ) {
+        val screenShape = RoundedCornerShape(10.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(screenShape)
+                .background(p.background)
+                .border(1.dp, p.divider, screenShape)
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            PreviewBar(width = 30.dp, color = p.textPrimary.copy(alpha = 0.85f))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(p.card)
+                    .padding(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier
+                        .size(14.dp)
+                        .clip(CircleShape)
+                        .background(p.accent)
+                )
+                Spacer(Modifier.width(6.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    PreviewBar(width = 34.dp, color = p.textPrimary.copy(alpha = 0.75f))
+                    PreviewBar(width = 22.dp, color = p.textSecondary.copy(alpha = 0.7f))
+                }
+            }
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                PreviewBar(width = 16.dp, color = p.income)
+                Spacer(Modifier.width(4.dp))
+                PreviewBar(width = 11.dp, color = p.expense)
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier
+                        .width(24.dp)
+                        .height(9.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(p.accent)
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                txt(theme.labelRes),
+                color = if (selected) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 2.dp)
+            )
+            AnimatedVisibility(visible = selected, enter = fadeIn(), exit = fadeOut()) {
+                Box(
+                    Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(GoFlowsColors.accent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Check, contentDescription = null, tint = GoFlowsColors.onAccent, modifier = Modifier.size(12.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewBar(width: androidx.compose.ui.unit.Dp, color: Color) {
+    Box(
+        Modifier
+            .width(width)
+            .height(5.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(color)
+    )
+}
+
+// =============================================================================
+// HAKKINDA
+// =============================================================================
+
+/** Tıklanmayan bilgi satırı (ör. sürüm). */
+@Composable
+private fun SettingsInfoRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    value: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SettingsRowIcon(icon)
+        Text(
+            title,
+            color = GoFlowsColors.textPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f)
+        )
+        Text(value, color = GoFlowsColors.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** Fiyat ve kur kaynakları; adları marka olduğu için çevrilmez, açıklamaları çevrilir. */
+private class DataSource(
+    val name: String,
+    @androidx.annotation.StringRes val descriptionRes: Int,
+    val url: String,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector
+)
+
+private val DataSources = listOf(
+    DataSource("ExchangeRate-API", R.string.kaynak_doviz, "https://www.exchangerate-api.com", Icons.Default.CurrencyExchange),
+    DataSource("Altınkaynak", R.string.kaynak_altin_tr, "https://www.altinkaynak.com", Icons.Default.Savings),
+    DataSource("Gold API", R.string.kaynak_metal, "https://gold-api.com", Icons.Default.Savings),
+    DataSource("CoinGecko", R.string.kaynak_kripto, "https://www.coingecko.com", Icons.Default.CurrencyBitcoin),
+    DataSource("Yahoo Finance", R.string.kaynak_hisse, "https://finance.yahoo.com", Icons.AutoMirrored.Filled.ShowChart)
+)
+
+private fun appVersionName(context: Context): String = runCatching {
+    val info = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        context.packageManager.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+    } else {
+        @Suppress("DEPRECATION")
+        context.packageManager.getPackageInfo(context.packageName, 0)
+    }
+    info.versionName
+}.getOrNull() ?: "—"
+
+private fun openUrl(context: Context, url: String) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+/** Play Store uygulaması yoksa mağaza sayfası tarayıcıda açılır. */
+private fun openPlayStore(context: Context) {
+    val id = context.packageName
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$id")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }.onFailure { openUrl(context, "https://play.google.com/store/apps/details?id=$id") }
 }

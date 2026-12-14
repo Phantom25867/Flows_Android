@@ -106,10 +106,11 @@ import kotlin.math.abs
 // YATIRIMLAR: model yardımcıları
 // -----------------------------------------------------------------------------
 
-private val GoldColor = Color(0xFFF5C542)
-private val SilverColor = Color(0xFFC0C7D1)
-private val StockColor = Color(0xFF38BDF8)
-private val CryptoColor = Color(0xFFF7931A)
+// Açık temada beyaz zeminde okunabilsin diye her rengin koyu bir karşılığı vardır.
+private val GoldColor get() = GoldAccent
+private val SilverColor get() = themed(dark = Color(0xFFC0C7D1), light = Color(0xFF64748B))
+private val StockColor get() = themed(dark = Color(0xFF38BDF8), light = Color(0xFF0284C7))
+private val CryptoColor get() = themed(dark = Color(0xFFF7931A), light = Color(0xFFD97706))
 
 /** Ekranda gösterilen varlık: pozisyon, güncel birim fiyat (varlık biriminde) ve ana birimdeki değer. */
 internal data class HoldingUi(
@@ -461,11 +462,11 @@ internal fun InvestmentsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = txt(R.string.geri), tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = txt(R.string.geri), tint = GoFlowsColors.textPrimary)
             }
             Text(
                 txt(R.string.inv_title),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
@@ -473,7 +474,7 @@ internal fun InvestmentsScreen(
             if (PriceRepository.isRefreshing) {
                 CircularProgressIndicator(
                     modifier = Modifier.padding(12.dp).size(22.dp),
-                    color = GoFlowsColors.green,
+                    color = GoFlowsColors.accent,
                     strokeWidth = 2.dp
                 )
             } else {
@@ -482,7 +483,7 @@ internal fun InvestmentsScreen(
                 }
             }
             IconButton(onClick = { dialog = InvestmentDialog.Add }) {
-                Icon(Icons.Default.Add, contentDescription = txt(R.string.inv_add), tint = GoFlowsColors.green)
+                Icon(Icons.Default.Add, contentDescription = txt(R.string.inv_add), tint = GoFlowsColors.accent)
             }
         }
 
@@ -519,9 +520,9 @@ internal fun InvestmentsScreen(
                     border = BorderStroke(1.dp, GoFlowsColors.divider)
                 ) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                        Icon(Icons.Default.Add, contentDescription = null, tint = GoFlowsColors.green)
+                        Icon(Icons.Default.Add, contentDescription = null, tint = GoFlowsColors.accent)
                         Spacer(Modifier.width(8.dp))
-                        Text(txt(R.string.inv_add), color = GoFlowsColors.green, fontWeight = FontWeight.SemiBold)
+                        Text(txt(R.string.inv_add), color = GoFlowsColors.accent, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -612,7 +613,7 @@ private fun PortfolioCard(summary: PortfolioSummary) {
             Text(txt(R.string.inv_total), color = GoFlowsColors.textSecondary, fontSize = 13.sp)
             Text(
                 (if (summary.approximate) "≈ " else "") + formatCurrency(summary.total),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold
             )
@@ -669,7 +670,7 @@ private fun HoldingRow(holding: HoldingUi, dimmed: Boolean = false, onClick: () 
             Column(Modifier.weight(1f)) {
                 Text(
                     asset.displayName,
-                    color = if (dimmed) GoFlowsColors.textSecondary else Color.White,
+                    color = if (dimmed) GoFlowsColors.textSecondary else GoFlowsColors.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -688,7 +689,7 @@ private fun HoldingRow(holding: HoldingUi, dimmed: Boolean = false, onClick: () 
             Column(horizontalAlignment = Alignment.End) {
                 Text(
                     holding.value?.let { formatMoneyCode(it, asset.currencyCode) } ?: "—",
-                    color = if (dimmed) GoFlowsColors.textSecondary else Color.White,
+                    color = if (dimmed) GoFlowsColors.textSecondary else GoFlowsColors.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.ExtraBold,
                     maxLines = 1
@@ -789,7 +790,7 @@ private fun AddInvestmentDialog(
 
     KeyboardAwareDialog(
         onDismissRequest = onDismiss,
-        title = { Text(txt(R.string.inv_add), color = Color.White, fontWeight = FontWeight.Bold) },
+        title = { Text(txt(R.string.inv_add), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -805,7 +806,7 @@ private fun AddInvestmentDialog(
                                 },
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) GoFlowsColors.cardActive else GoFlowsColors.surface,
-                            border = BorderStroke(1.dp, if (selected) GoFlowsColors.green else GoFlowsColors.divider)
+                            border = BorderStroke(1.dp, if (selected) GoFlowsColors.accent else GoFlowsColors.divider)
                         ) {
                             Text(
                                 txt(
@@ -815,7 +816,7 @@ private fun AddInvestmentDialog(
                                         AddTab.CRYPTO -> R.string.inv_tab_crypto
                                     }
                                 ),
-                                color = if (selected) Color.White else GoFlowsColors.textSecondary,
+                                color = if (selected) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 2,
@@ -865,7 +866,7 @@ private fun AddInvestmentDialog(
                             val list = if (tab == AddTab.CRYPTO && query.isBlank()) PopularCrypto else results
                             when {
                                 searching -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(color = GoFlowsColors.green, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+                                    CircularProgressIndicator(color = GoFlowsColors.accent, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
                                 }
                                 failed -> Text(txt(R.string.inv_search_failed), color = GoFlowsColors.orange, fontSize = 13.sp)
                                 list.isEmpty() && query.isNotBlank() ->
@@ -928,14 +929,14 @@ private fun PickRow(kind: AssetKind, title: String, subtitle: String, trailing: 
         Icon(kindIcon(kind), contentDescription = null, tint = kindColor(kind), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = GoFlowsColors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) {
                 Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (trailing.isNotBlank()) {
             Spacer(Modifier.width(8.dp))
-            Text(trailing, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(trailing, color = GoFlowsColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
     }
 }
@@ -993,7 +994,7 @@ private fun TradeEditorDialog(
         title = {
             Text(
                 txt(if (side == TradeSide.BUY) R.string.inv_buy_title else R.string.inv_sell_title, asset.displayName),
-                color = Color.White,
+                color = GoFlowsColors.textPrimary,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
@@ -1062,7 +1063,7 @@ private fun TradeEditorDialog(
                 if (total != null && currency.isNotBlank()) {
                     Text(
                         txt(R.string.inv_total_amount, formatMoneyCode(total, currency)),
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1078,10 +1079,10 @@ private fun TradeEditorDialog(
                         Checkbox(
                             checked = linkAccount,
                             onCheckedChange = { linkAccount = it },
-                            colors = CheckboxDefaults.colors(checkedColor = GoFlowsColors.green, uncheckedColor = GoFlowsColors.textSecondary)
+                            colors = CheckboxDefaults.colors(checkedColor = GoFlowsColors.accent, uncheckedColor = GoFlowsColors.textSecondary)
                         )
                         Column(Modifier.weight(1f)) {
-                            Text(txt(R.string.inv_link_account), color = Color.White, fontSize = 14.sp)
+                            Text(txt(R.string.inv_link_account), color = GoFlowsColors.textPrimary, fontSize = 14.sp)
                             Text(txt(R.string.inv_link_account_hint), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
                         }
                     }
@@ -1131,7 +1132,7 @@ private fun TradeEditorDialog(
             ) {
                 Text(
                     txt(R.string.kaydet),
-                    color = if (canSave) GoFlowsColors.green else GoFlowsColors.textSecondary,
+                    color = if (canSave) GoFlowsColors.accent else GoFlowsColors.textSecondary,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -1171,7 +1172,7 @@ private fun AssetDetailDialog(
                 AssetIcon(holding.kind)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text(asset.displayName, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(asset.displayName, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(asset.subtitle, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
                 }
             }
@@ -1238,7 +1239,7 @@ private fun AssetDetailDialog(
                                 )
                                 Text(
                                     "${quantityWithUnit(trade.quantity, unitOf(asset))} × ${formatMoneyCode(trade.unitPrice, code, precise = true)}",
-                                    color = Color.White,
+                                    color = GoFlowsColors.textPrimary,
                                     fontSize = 13.sp
                                 )
                                 val account = trade.accountId?.let { accountsById[it] }
@@ -1287,7 +1288,7 @@ private fun AssetDetailDialog(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             containerColor = GoFlowsColors.card,
-            title = { Text(txt(R.string.inv_delete_asset), color = Color.White, fontWeight = FontWeight.Bold) },
+            title = { Text(txt(R.string.inv_delete_asset), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
             text = { Text(txt(R.string.inv_delete_asset_confirm, asset.displayName), color = GoFlowsColors.textSecondary) },
             confirmButton = {
                 TextButton(onClick = {
@@ -1312,7 +1313,7 @@ private fun DetailLine(
     value: String,
     extra: String? = null,
     extraColor: Color = GoFlowsColors.textSecondary,
-    valueColor: Color = Color.White
+    valueColor: Color = GoFlowsColors.textPrimary
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = GoFlowsColors.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))

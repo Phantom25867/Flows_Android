@@ -1,5 +1,6 @@
 package com.gokhan.goflows.ui.screen
 
+import com.gokhan.goflows.ui.theme.ThemeState
 import com.gokhan.goflows.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -30,18 +31,39 @@ import androidx.annotation.StringRes
 // TEMA RENKLERİ
 // -----------------------------------------------------------------------------
 
+/**
+ * Ekranların kullandığı renkler. Değerler seçili temadan (ThemeState) okunur; Compose durumu
+ * oldukları için tema ya da mod değişince bütün ekranlar kendiliğinden yeniden çizilir.
+ *
+ * - accent / onAccent: marka (vurgu) rengi; butonlar, anahtarlar, seçili öğeler, odak kenarları
+ * - green / red: gelir ve gider (anlamı olan renkler, temayla değişmez)
+ * - orange / blue: uyarı ve bilgi
+ * - textPrimary: ana yazı rengi (koyu modda beyaz, açık modda koyu)
+ * Vurgu ya da gelir/gider renkli zemin üstündeki yazı için onAccent ya da Color.White kullanılır.
+ */
 internal object GoFlowsColors {
-    val background = Color(0xFF0E1216)
-    val surface = Color(0xFF151B22)
-    val card = Color(0xFF182028)
-    val cardActive = Color(0xFF253341)
-    val green = Color(0xFF10B981)
-    val red = Color(0xFFEF4444)
-    val orange = Color(0xFFF59E0B)
-    val blue = Color(0xFF38BDF8)
-    val textSecondary = Color(0xFF94A3B8)
-    val divider = Color(0xFF24303C)
+    private val p get() = ThemeState.palette
+    val isLight: Boolean get() = p.isLight
+    val background: Color get() = p.background
+    val surface: Color get() = p.surface
+    val card: Color get() = p.card
+    val cardActive: Color get() = p.cardActive
+    val divider: Color get() = p.divider
+    val textPrimary: Color get() = p.textPrimary
+    val textSecondary: Color get() = p.textSecondary
+    val accent: Color get() = p.accent
+    val onAccent: Color get() = p.onAccent
+    val green: Color get() = p.income
+    val red: Color get() = p.expense
+    val orange: Color get() = p.warning
+    val blue: Color get() = p.info
 }
+
+/** Sabit bir vurgunun koyu ve açık temadaki karşılığı; açık zeminde okunurluğu korur. */
+internal fun themed(dark: Color, light: Color): Color = if (GoFlowsColors.isLight) light else dark
+
+/** Altın / yatırım vurgusu. */
+internal val GoldAccent: Color get() = themed(dark = Color(0xFFF5C542), light = Color(0xFFB7791F))
 
 // -----------------------------------------------------------------------------
 // VERİ MODELLERİ - KARTLAR VE İŞLEMLER

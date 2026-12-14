@@ -106,7 +106,7 @@ fun GoFlowsTopBar(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppLogoIcon(iconSize = 36.dp)
                 Spacer(Modifier.width(10.dp))
-                Text("GoFlows", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("GoFlows", color = GoFlowsColors.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -130,7 +130,7 @@ fun GoFlowsTopBar(
                         photoPath = profilePhotoPath,
                         profileName = profileName,
                         size = 38.dp,
-                        backgroundColor = Color(0xFF252E38),
+                        backgroundColor = GoFlowsColors.cardActive,
                         fontSize = 13.sp
                     )
                 }
@@ -502,7 +502,7 @@ internal fun CenterAiWavePlusButton(
 
 @Composable
 internal fun BottomNavItem(label: String, glyph: NavGlyph, selected: Boolean, onClick: () -> Unit) {
-    val tint = if (selected) GoFlowsColors.green else GoFlowsColors.textSecondary
+    val tint = if (selected) GoFlowsColors.accent else GoFlowsColors.textSecondary
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
@@ -522,7 +522,6 @@ internal fun BottomNavItem(label: String, glyph: NavGlyph, selected: Boolean, on
 
 @Composable
 internal fun AiInputHubOverlay(
-    isLeftHanded: Boolean,
     isProcessingGallery: Boolean,
     onDismiss: () -> Unit,
     onReceiptScan: () -> Unit,
@@ -549,8 +548,8 @@ internal fun AiInputHubOverlay(
                 .navigationBarsPadding()
                 .clickable(enabled = false) {},
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = Color(0xFF1E293B),
-            contentColor = Color.White
+            color = GoFlowsColors.card,
+            contentColor = GoFlowsColors.textPrimary
         ) {
             Column(
                 modifier = Modifier
@@ -563,7 +562,7 @@ internal fun AiInputHubOverlay(
                         .width(40.dp)
                         .height(4.dp)
                         .clip(RoundedCornerShape(2.dp))
-                        .background(Color.White.copy(alpha = 0.3f))
+                        .background(GoFlowsColors.textSecondary.copy(alpha = 0.4f))
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(
@@ -581,10 +580,10 @@ internal fun AiInputHubOverlay(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        CircularProgressIndicator(color = GoFlowsColors.green)
+                        CircularProgressIndicator(color = GoFlowsColors.accent)
                         Text(
                             text = txt(R.string.fis_analiz_ediliyor),
-                            color = Color.White,
+                            color = GoFlowsColors.textPrimary,
                             fontWeight = FontWeight.Medium,
                             fontSize = 15.sp,
                             textAlign = TextAlign.Center
@@ -652,7 +651,7 @@ internal fun AiHubOptionCard(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier,
-    tint: Color = GoFlowsColors.green,
+    tint: Color = GoFlowsColors.accent,
     onClick: () -> Unit
 ) {
     Surface(
@@ -660,8 +659,8 @@ internal fun AiHubOptionCard(
             .height(90.dp)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = Color(0xFF283548),
-        contentColor = Color.White
+        color = GoFlowsColors.cardActive,
+        contentColor = GoFlowsColors.textPrimary
     ) {
         Column(
             modifier = Modifier

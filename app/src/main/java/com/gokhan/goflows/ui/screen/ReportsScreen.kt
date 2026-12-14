@@ -178,7 +178,7 @@ fun RaporlarContent(
                     ) {
                         Text(
                             text = scope.label,
-                            color = if (selected) Color.White else GoFlowsColors.textSecondary,
+                            color = if (selected) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                             fontSize = 12.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                         )
@@ -328,7 +328,7 @@ internal fun SixMonthCashflowChartCard(
                 Column {
                     Text(
                         text = txt(R.string.n_6_aylik_gelir_gider),
-                        color = Color.White,
+                        color = GoFlowsColors.textPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -443,7 +443,7 @@ internal fun CategoryDonutBreakdownCard(
             ) {
                 Text(
                     text = txt(R.string.kategori_dagilimi),
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -540,7 +540,7 @@ internal fun CategoryDonutBreakdownCard(
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = formatCurrency(activePair?.second ?: totalAmount),
-                            color = activePair?.first?.accentColor ?: Color.White,
+                            color = activePair?.first?.accentColor ?: GoFlowsColors.textPrimary,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.ExtraBold,
                             maxLines = 1
@@ -591,7 +591,7 @@ internal fun CategoryDonutBreakdownCard(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = cat.label,
-                                color = Color.White,
+                                color = GoFlowsColors.textPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f)
@@ -604,7 +604,7 @@ internal fun CategoryDonutBreakdownCard(
                             )
                             Text(
                                 text = formatCurrency(value),
-                                color = Color.White,
+                                color = GoFlowsColors.textPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -638,7 +638,7 @@ internal fun PaymentMethodBreakdownCard(
             ) {
                 Text(
                     text = txt(R.string.odeme_yontemi_kirilimi),
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -677,7 +677,7 @@ internal fun PaymentMethodBreakdownCard(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = method.label,
-                                color = Color.White,
+                                color = GoFlowsColors.textPrimary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -743,13 +743,13 @@ internal fun ReportSmartInsightsCard(
                 Icon(
                     Icons.Default.AutoAwesome,
                     contentDescription = null,
-                    tint = GoFlowsColors.green,
+                    tint = GoFlowsColors.accent,
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = txt(R.string.ozet_icgoruler),
-                    color = Color.White,
+                    color = GoFlowsColors.textPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -808,7 +808,7 @@ internal fun InsightBulletRow(
         Spacer(Modifier.width(10.dp))
         Text(
             text = text,
-            color = Color(0xFFE2E8F0),
+            color = GoFlowsColors.textPrimary.copy(alpha = 0.9f),
             fontSize = 12.sp,
             lineHeight = 17.sp
         )

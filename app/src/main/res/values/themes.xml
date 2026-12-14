@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.GoFlows" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- AppCompat ebeveyni: uygulama kilidinin Android 8'deki parmak izi diyaloğu AppCompat teması ister.
+         Ekranlar Compose ile çizildiği için görünümü etkilemez. -->
+    <style name="Theme.GoFlows" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/splash_background</item>
     </style>
 
