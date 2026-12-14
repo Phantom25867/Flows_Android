@@ -103,6 +103,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -241,7 +242,7 @@ enum class TransactionCategory(
     LIFESTYLE("exp_lifestyle", R.string.exp_lifestyle, Icons.Default.Celebration, Color(0xFFA17CB7), TransactionType.EXPENSE),
     FINANCE("exp_finance", R.string.exp_finance, Icons.Default.AccountBalance, Color(0xFF71869B), TransactionType.EXPENSE),
     FAMILY("exp_family", R.string.exp_family, Icons.Default.FamilyRestroom, Color(0xFFC27B8B), TransactionType.EXPENSE),
-    GENERAL("exp_general", R.string.exp_general, Icons.Default.Add, Color(0xFF10B981), TransactionType.EXPENSE),
+    GENERAL("exp_general", R.string.exp_general, Icons.Default.MoreHoriz, Color(0xFF84918D), TransactionType.EXPENSE),
     SALARY("inc_salary", R.string.inc_salary, Icons.Default.AccountBalanceWallet, Color(0xFF4F9C78), TransactionType.INCOME),
     BUSINESS("inc_business", R.string.inc_business, Icons.Default.Work, Color(0xFF5A9A9A), TransactionType.INCOME),
     INVESTMENTS("inc_investments", R.string.inc_investments, Icons.Default.TrendingUp, Color(0xFF719B68), TransactionType.INCOME),
@@ -486,6 +487,9 @@ private val categoryIconOptions = listOf(
     CategoryIconOption("local_post_office", Icons.Default.LocalPostOffice)
 ).distinctBy { it.name }
 
+/** Özel kategori kimliği → kategori kaydı; işlem satırlarında ad/simge/renk için. */
+private val LocalCategoryEntities = compositionLocalOf<Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity>> { emptyMap() }
+
 private fun subCategoryIcon(iconName: String): ImageVector =
     categoryIconOptions.firstOrNull { it.name == iconName }?.icon ?: when (iconName) {
     "shopping_cart" -> Icons.Default.ShoppingCart
@@ -507,15 +511,15 @@ private fun subCategoryIcon(iconName: String): ImageVector =
     "local_parking", "parking_tolls" -> Icons.Default.LocalParking
     "build", "maintenance_repair" -> Icons.Default.Build
     "verified_user", "insurance_registration" -> Icons.Default.VerifiedUser
-    "car_rental", "loan_leasing" -> Icons.Default.DirectionsCar
-    "checkroom", "apparel_footwear" -> Icons.Default.ShoppingBag
+    "car_rental", "loan_leasing" -> Icons.Default.CarRental
+    "checkroom", "apparel_footwear" -> Icons.Default.Checkroom
     "devices", "electronics_software", "apps_software" -> Icons.Default.Devices
     "face", "cosmetics_personal_care" -> Icons.Default.Face
     "content_cut", "hair_salon" -> Icons.Default.ContentCut
-    "live_tv", "streaming_media" -> Icons.Default.Subscriptions
+    "live_tv", "streaming_media" -> Icons.Default.LiveTv
     "cloud", "cloud_productivity" -> Icons.Default.Cloud
     "card_membership", "memberships" -> Icons.Default.CreditCard
-    "medication", "pharmacy_medicine" -> Icons.Default.HealthAndSafety
+    "medication", "pharmacy_medicine" -> Icons.Default.Medication
     "medical_services", "doctor_dentist" -> Icons.Default.LocalHospital
     "fitness_center", "sports_fitness" -> Icons.Default.FitnessCenter
     "visibility", "eyewear_medical_devices" -> Icons.Default.Visibility
@@ -537,18 +541,23 @@ private fun subCategoryIcon(iconName: String): ImageVector =
     "laptop", "freelance" -> Icons.Default.Laptop
     "storefront", "sales_trade" -> Icons.Default.Storefront
     "receipt_long", "customer_collections" -> Icons.AutoMirrored.Filled.ReceiptLong
-    "paid", "dividends" -> Icons.Default.TrendingUp
+    "paid", "dividends" -> Icons.Default.Paid
     "percent", "interest_returns" -> Icons.Default.Percent
-    "candlestick_chart", "trading_profit" -> Icons.Default.TrendingUp
+    "candlestick_chart", "trading_profit" -> Icons.AutoMirrored.Filled.ShowChart
     "business", "commercial_other" -> Icons.Default.Business
     "apps" -> Icons.Default.Apps
     "copyright", "content_royalties" -> Icons.Default.Copyright
     "currency_exchange", "refunds_reimbursements" -> Icons.Default.CurrencyExchange
     "attach_money", "miscellaneous" -> Icons.Default.AttachMoney
     "redeem" -> Icons.Default.Redeem
+    "cleaning_services" -> Icons.Default.CleaningServices
+    "diversity_3" -> Icons.Default.Diversity3
     "government_support" -> Icons.Default.AccountBalance
-    "pension_insurance" -> Icons.Default.HealthAndSafety
-    "products" -> Icons.Default.ShoppingBag
+    "elderly" -> Icons.Default.Elderly
+    "inventory_2" -> Icons.Default.Inventory2
+    "celebration" -> Icons.Default.Celebration
+    "family_restroom" -> Icons.Default.FamilyRestroom
+    "swap_horiz" -> Icons.Default.SwapHoriz
     else -> Icons.Default.Category
 }
 
@@ -673,10 +682,14 @@ private fun transferReceivedLabel(item: TransactionItem, accounts: Map<String, A
 /** Transfer düzenleyicisinin açılma isteği; [existing] düzenlenen kayıttır (yeni transferde null). */
 private class TransferEditorRequest(val existing: TransactionItem?)
 
-/** Kategorisi çözülemeyen kayıt için türüne uygun varsayılan kategori. */
+/**
+ * Kategorisi çözülemeyen kayıt (ör. kullanıcının eklediği özel kategori) için türüne uygun
+ * "Diğer" kategorisi. Böylece bütçe/rapor toplamlarında özel kategoriler yanlışlıkla
+ * Yemek ya da Maaş kategorisine karışmaz.
+ */
 private fun fallbackCategory(type: TransactionType): TransactionCategory = when (type) {
-    TransactionType.INCOME -> TransactionCategory.SALARY
-    TransactionType.EXPENSE -> TransactionCategory.DINING
+    TransactionType.INCOME -> TransactionCategory.OTHER_INCOME
+    TransactionType.EXPENSE -> TransactionCategory.GENERAL
     TransactionType.TRANSFER -> TransactionCategory.TRANSFER
 }
 
@@ -1030,7 +1043,9 @@ private fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem> 
                         amount = amount,
                         type = type,
                         category = category,
-                        categoryId = TransactionCategory.fromId(obj.optString("categoryId"))?.id ?: category.id,
+                        // Özel kategori kimliği (custom_...) yedekten/eski JSON'dan okunurken kaybolmasın.
+                        categoryId = obj.optString("categoryId").takeIf { it.startsWith("custom_") }
+                            ?: TransactionCategory.fromId(obj.optString("categoryId"))?.id ?: category.id,
                         subCategoryId = obj.optString("subCategoryId").takeIf { it.isNotBlank() && it != "null" },
                         currencyCode = obj.optString("currencyCode", "TRY"),
                         accountId = obj.optString("accountId", "default"),
@@ -1057,6 +1072,66 @@ private fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem> 
             }
         }
     }.getOrDefault(emptyList())
+}
+
+private fun encodeCustomCategories(groups: List<CategoryWithSubCategories>): String = JSONArray().apply {
+    groups.forEach { group ->
+        put(JSONObject().apply {
+            put("id", group.category.id)
+            put("type", group.category.type.name)
+            put("name", group.category.nameKey)
+            put("icon", group.category.iconName)
+            put("color", group.category.colorHex)
+            put("custom", group.category.isCustom)
+            put("sort", group.category.sortOrder)
+            put("subs", JSONArray().apply {
+                group.subCategories.filter { it.isCustom }.forEach { sub ->
+                    put(JSONObject().apply {
+                        put("id", sub.id)
+                        put("name", sub.nameKey)
+                        put("icon", sub.iconName)
+                        put("sort", sub.sortOrder)
+                    })
+                }
+            })
+        })
+    }
+}.toString()
+
+private fun decodeCustomCategories(raw: String): Pair<List<com.gokhan.goflows.data.local.entity.CategoryEntity>, List<com.gokhan.goflows.data.local.entity.SubCategoryEntity>> {
+    val cats = mutableListOf<com.gokhan.goflows.data.local.entity.CategoryEntity>()
+    val subs = mutableListOf<com.gokhan.goflows.data.local.entity.SubCategoryEntity>()
+    val array = runCatching { JSONArray(raw) }.getOrNull() ?: return cats to subs
+    for (i in 0 until array.length()) {
+        val obj = array.optJSONObject(i) ?: continue
+        val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+        val type = runCatching { TransactionType.valueOf(obj.optString("type")) }.getOrNull() ?: continue
+        if (obj.optBoolean("custom", false)) {
+            cats += com.gokhan.goflows.data.local.entity.CategoryEntity(
+                id = id,
+                type = type,
+                nameKey = obj.optString("name"),
+                iconName = obj.optString("icon", "category"),
+                colorHex = obj.optString("color", "#5FA8A0"),
+                isCustom = true,
+                sortOrder = obj.optInt("sort", 0)
+            )
+        }
+        val subArray = obj.optJSONArray("subs") ?: continue
+        for (j in 0 until subArray.length()) {
+            val sub = subArray.optJSONObject(j) ?: continue
+            val subId = sub.optString("id").takeIf { it.isNotBlank() } ?: continue
+            subs += com.gokhan.goflows.data.local.entity.SubCategoryEntity(
+                id = subId,
+                parentCategoryId = id,
+                nameKey = sub.optString("name"),
+                iconName = sub.optString("icon", "category"),
+                isCustom = true,
+                sortOrder = sub.optInt("sort", 0)
+            )
+        }
+    }
+    return cats to subs
 }
 
 private fun encodeCategoryLimits(limits: Map<TransactionCategory, Double>): String = JSONObject().apply {
@@ -1916,7 +1991,14 @@ fun GoFlowsMainScreen(
 
     // İşlem satırları hesap adlarını buradan okur (gönderen → alan hesap, hesap etiketi).
     val accountsById = remember(accounts) { accounts.associateBy { it.id } }
-    CompositionLocalProvider(LocalAccounts provides accountsById) {
+    // Özel kategoriler (kimlik → kayıt): işlem satırları gerçek adı/simgesi için buradan okur.
+    val customCategoriesById = remember(expenseCategoryGroups, incomeCategoryGroups) {
+        (expenseCategoryGroups + incomeCategoryGroups).map { it.category }.filter { it.isCustom }.associateBy { it.id }
+    }
+    CompositionLocalProvider(
+        LocalAccounts provides accountsById,
+        LocalCategoryEntities provides customCategoriesById
+    ) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (showBudgetChartDialog) {
             BudgetMonthlyChartDialog(
@@ -2143,6 +2225,21 @@ fun GoFlowsMainScreen(
                             pendingProfileAfterEditor = false
                         },
                         onAmountImeDone = {},
+                        onCustomCategoryDeleted = { deletedId ->
+                            // Silinen özel kategorideki kayıtlar bellekte de "Diğer"e taşınır;
+                            // aksi halde sonraki eşitleme var olmayan kategoriyi yazmaya çalışırdı.
+                            transactions.indices.forEach { index ->
+                                val existing = transactions[index]
+                                if (existing.categoryId == deletedId) {
+                                    val fallback = fallbackCategory(existing.type)
+                                    transactions[index] = existing.copy(
+                                        category = fallback,
+                                        categoryId = fallback.id,
+                                        subCategoryId = null
+                                    )
+                                }
+                            }
+                        },
                         onSave = { saved ->
                             saveTransaction(saved)
                             editorInitialType = null
@@ -2361,6 +2458,11 @@ fun GoFlowsMainScreen(
                         put("main_currency", mainCurrency.code)
                         put("accounts_json", encodeAccounts(accountEntities))
                         put("investments_json", encodeInvestments(assetEntities, tradeEntities))
+                        // Özel kategoriler de yedeklenir; yoksa yedekteki işlemler kategorisini kaybeder.
+                        put("custom_categories_json", encodeCustomCategories(
+                            (expenseCategoryGroups + incomeCategoryGroups)
+                                .filter { it.category.isCustom || it.subCategories.any { sub -> sub.isCustom } }
+                        ))
                     }.toString()
                 },
                 onRestoreBackup = { json ->
@@ -2393,6 +2495,10 @@ fun GoFlowsMainScreen(
                             coroutineScope.launch {
                                 transactionViewModel.replaceAccounts(restoredAccounts, (restoredMain ?: mainCurrency).code)
                             }
+                        }
+                        // Özel kategoriler, işlemlerden önce yazılmalıdır (yabancı anahtar).
+                        obj.optString("custom_categories_json", "").takeIf { it.isNotBlank() }?.let(::decodeCustomCategories)?.let { (cats, subs) ->
+                            coroutineScope.launch { transactionViewModel.restoreCustomCategories(cats, subs) }
                         }
                         obj.optString("investments_json", "").takeIf { it.isNotBlank() }?.let(::decodeInvestments)?.let { (assets, trades) ->
                             coroutineScope.launch { transactionViewModel.replaceInvestments(assets, trades) }
@@ -5608,6 +5714,13 @@ private fun SwipeableTransactionRow(
                 color = if (isSelected) GoFlowsColors.green else GoFlowsColors.divider
             )
         ) {
+            // Özel kategorilerin kaydı arayüzde "Diğer"e düşer; satırda gerçek ad, simge ve renk gösterilir.
+            val customCategory = LocalCategoryEntities.current[item.categoryId]
+            val rowLabel = customCategory?.nameKey ?: item.category.label
+            val rowIcon = customCategory?.let { subCategoryIcon(it.iconName) } ?: item.category.icon
+            val rowAccent = customCategory?.let {
+                runCatching { Color(android.graphics.Color.parseColor(it.colorHex)) }.getOrNull()
+            } ?: item.category.accentColor
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -5620,14 +5733,14 @@ private fun SwipeableTransactionRow(
                         .clip(RoundedCornerShape(13.dp))
                         .background(
                             if (isSelected) GoFlowsColors.green
-                            else item.category.accentColor.copy(alpha = 0.14f)
+                            else rowAccent.copy(alpha = 0.14f)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isSelected) Icons.Default.Check else item.category.icon,
-                        contentDescription = item.category.label,
-                        tint = if (isSelected) Color.White else item.category.accentColor,
+                        imageVector = if (isSelected) Icons.Default.Check else rowIcon,
+                        contentDescription = rowLabel,
+                        tint = if (isSelected) Color.White else rowAccent,
                         modifier = Modifier.size(22.dp)
                     )
                 }
@@ -5647,7 +5760,7 @@ private fun SwipeableTransactionRow(
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = "${item.category.label} • ${formatTimeHHmm(item.timestampMillis)}",
+                            text = "$rowLabel • ${formatTimeHHmm(item.timestampMillis)}",
                             color = GoFlowsColors.textSecondary,
                             fontSize = 11.sp,
                             maxLines = 1
@@ -6031,7 +6144,8 @@ private fun TransactionEditorSheet(
     onAmountImeDone: () -> Unit,
     onSave: (TransactionItem) -> Unit,
     onDelete: (() -> Unit)?,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onCustomCategoryDeleted: (String) -> Unit = {}
 ) {
     var showUnsavedDialog by remember { mutableStateOf(false) }
 
@@ -6108,6 +6222,10 @@ private fun TransactionEditorSheet(
     }
     var subCategoryDialogCategoryId by remember { mutableStateOf<String?>(null) }
     var categoryCreationStep by remember { mutableIntStateOf(0) }
+    // Uzun basılan özel kategori / alt kategori: düzenleme ve silme penceresi için.
+    var manageCategory by remember { mutableStateOf<com.gokhan.goflows.data.local.entity.CategoryEntity?>(null) }
+    var manageSubCategory by remember { mutableStateOf<com.gokhan.goflows.data.local.entity.SubCategoryEntity?>(null) }
+    var manageName by remember { mutableStateOf("") }
     var newCategoryName by remember { mutableStateOf("") }
     var newCategoryIconName by remember { mutableStateOf("category") }
     var newSubCategoryName by remember { mutableStateOf("") }
@@ -6134,24 +6252,13 @@ private fun TransactionEditorSheet(
         it.category.id == subCategoryDialogCategoryId
     }
     val dialogSubCategories = remember(subCategoryDialogGroup, frequentSubCategoryRanks) {
-        val list = subCategoryDialogGroup?.subCategories.orEmpty().sortedWith(
+        // "Diğer" alt kategorisi kullanım sıklığından bağımsız olarak her zaman en sonda durur.
+        subCategoryDialogGroup?.subCategories.orEmpty().sortedWith(
             compareBy<com.gokhan.goflows.data.local.entity.SubCategoryEntity> {
-                frequentSubCategoryRanks[it.id] ?: Int.MAX_VALUE
-            }.thenBy { it.sortOrder }
-        ).toMutableList()
-        val hasOther = list.any { it.nameKey.contains("other", ignoreCase = true) || it.nameKey.contains("general", ignoreCase = true) || it.nameKey == "Diğer" }
-        if (!hasOther && subCategoryDialogGroup != null) {
-            list.add(
-                com.gokhan.goflows.data.local.entity.SubCategoryEntity(
-                    id = "${subCategoryDialogGroup.category.id}_other_synthetic",
-                    parentCategoryId = subCategoryDialogGroup.category.id,
-                    nameKey = "Diğer",
-                    iconName = "more_horiz",
-                    sortOrder = 999
-                )
-            )
-        }
-        list
+                if (it.id.endsWith("_other")) 1 else 0
+            }.thenBy { frequentSubCategoryRanks[it.id] ?: Int.MAX_VALUE }
+                .thenBy { it.sortOrder }
+        )
     }
     LaunchedEffect(type, activeCategoryGroups, categoryUsageById, scannedPhotoPath) {
         if (scannedPhotoPath == null && activeCategoryGroups.isNotEmpty() && activeCategoryGroups.none { it.category.id == selectedCategoryId }) {
@@ -6527,7 +6634,14 @@ private fun TransactionEditorSheet(
                                 .width(categoryCardWidth)
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable {
+                                .combinedClickable(
+                                    onLongClick = if (group.category.isCustom) {
+                                        {
+                                            manageName = group.category.nameKey
+                                            manageCategory = group.category
+                                        }
+                                    } else null,
+                                    onClick = {
                                     val newCatId = group.category.id
                                     val isSameCategory = selectedCategoryId == newCatId
                                     selectedCategoryId = newCatId
@@ -6538,7 +6652,8 @@ private fun TransactionEditorSheet(
                                     if (group.subCategories.isNotEmpty()) {
                                         subCategoryDialogCategoryId = newCatId
                                     }
-                                },
+                                    }
+                                ),
                             shape = RoundedCornerShape(12.dp),
                             color = if (selected) accent.copy(alpha = 0.22f) else GoFlowsColors.surface,
                             border = BorderStroke(1.dp, if (selected) accent else GoFlowsColors.divider)
@@ -6716,10 +6831,18 @@ private fun TransactionEditorSheet(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(12.dp))
-                                        .clickable {
-                                            selectedSubCategoryId = subCategory.id
-                                            subCategoryDialogCategoryId = null
-                                        },
+                                        .combinedClickable(
+                                            onLongClick = if (subCategory.isCustom) {
+                                                {
+                                                    manageName = subCategory.nameKey
+                                                    manageSubCategory = subCategory
+                                                }
+                                            } else null,
+                                            onClick = {
+                                                selectedSubCategoryId = subCategory.id
+                                                subCategoryDialogCategoryId = null
+                                            }
+                                        ),
                                     shape = RoundedCornerShape(12.dp),
                                     color = if (isSelected) accent.copy(alpha = 0.22f) else GoFlowsColors.surface,
                                     border = BorderStroke(
@@ -6763,6 +6886,125 @@ private fun TransactionEditorSheet(
                     }
                 }
             }
+        }
+
+        // Özel kategoriyi yeniden adlandır ya da sil (uzun basınca açılır).
+        manageCategory?.let { target ->
+            KeyboardAwareDialog(
+                onDismissRequest = { manageCategory = null },
+                title = { Text(txt(R.string.duzenle), color = Color.White, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = manageName,
+                            onValueChange = { manageName = it },
+                            label = { Text(txt(R.string.kategori_adi)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = GoFlowsColors.green,
+                                unfocusedBorderColor = GoFlowsColors.divider,
+                                focusedLabelColor = GoFlowsColors.green,
+                                unfocusedLabelColor = GoFlowsColors.textSecondary
+                            )
+                        )
+                        Text(txt(R.string.ozel_kategori_silme_notu), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = manageName.isNotBlank(),
+                        onClick = {
+                            val name = manageName
+                            categoryCreationScope.launch {
+                                categoryViewModel.updateCustomCategory(target.id, name, target.iconName)
+                            }
+                            manageCategory = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                    ) { Text(txt(R.string.kaydet), color = Color.White, fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            onClick = {
+                                onCustomCategoryDeleted(target.id)
+                                categoryCreationScope.launch {
+                                    categoryViewModel.deleteCustomCategory(target.id, target.type)
+                                }
+                                if (selectedCategoryId == target.id) {
+                                    selectedCategoryId = ""
+                                    selectedSubCategoryId = null
+                                }
+                                manageCategory = null
+                            }
+                        ) { Text(txt(R.string.sil), color = GoFlowsColors.red, fontWeight = FontWeight.Bold) }
+                        TextButton(onClick = { manageCategory = null }) {
+                            Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                        }
+                    }
+                },
+                containerColor = GoFlowsColors.card
+            )
+        }
+
+        manageSubCategory?.let { target ->
+            KeyboardAwareDialog(
+                onDismissRequest = { manageSubCategory = null },
+                title = { Text(txt(R.string.duzenle), color = Color.White, fontWeight = FontWeight.Bold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        OutlinedTextField(
+                            value = manageName,
+                            onValueChange = { manageName = it },
+                            label = { Text(txt(R.string.alt_kategori_adi)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = GoFlowsColors.green,
+                                unfocusedBorderColor = GoFlowsColors.divider,
+                                focusedLabelColor = GoFlowsColors.green,
+                                unfocusedLabelColor = GoFlowsColors.textSecondary
+                            )
+                        )
+                        Text(txt(R.string.ozel_alt_kategori_silme_notu), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        enabled = manageName.isNotBlank(),
+                        onClick = {
+                            val name = manageName
+                            categoryCreationScope.launch {
+                                categoryViewModel.updateCustomSubCategory(target.id, name, target.iconName)
+                            }
+                            manageSubCategory = null
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.green)
+                    ) { Text(txt(R.string.kaydet), color = Color.White, fontWeight = FontWeight.Bold) }
+                },
+                dismissButton = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            onClick = {
+                                categoryCreationScope.launch {
+                                    categoryViewModel.deleteCustomSubCategory(target.id)
+                                }
+                                if (selectedSubCategoryId == target.id) selectedSubCategoryId = null
+                                manageSubCategory = null
+                            }
+                        ) { Text(txt(R.string.sil), color = GoFlowsColors.red, fontWeight = FontWeight.Bold) }
+                        TextButton(onClick = { manageSubCategory = null }) {
+                            Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                        }
+                    }
+                },
+                containerColor = GoFlowsColors.card
+            )
         }
 
         if (categoryCreationStep == 1) {
@@ -6941,7 +7183,7 @@ private fun TransactionEditorSheet(
                                         type = type,
                                         name = newCategoryName,
                                         iconName = newCategoryIconName,
-                                        colorHex = "#10B981"
+                                        colorHex = ""
                                     )
                                     selectedCategoryId = catId
                                     selectedSubCategoryId = null
@@ -7034,7 +7276,7 @@ private fun TransactionEditorSheet(
                                     type = type,
                                     name = newCategoryName,
                                     iconName = newCategoryIconName,
-                                    colorHex = "#10B981"
+                                    colorHex = ""
                                 )
                                 val subId = categoryViewModel.createCustomSubCategory(
                                     parentCategoryId = catId,

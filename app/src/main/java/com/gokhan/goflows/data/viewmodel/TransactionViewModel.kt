@@ -108,18 +108,21 @@ class TransactionViewModel(
         type: TransactionType,
         name: String,
         iconName: String,
-        colorHex: String
+        colorHex: String = ""
     ): String = withContext(Dispatchers.IO) {
         val id = "custom_${type.name.lowercase()}_${UUID.randomUUID().toString().replace("-", "")}"
+        val sortOrder = categoryDao.nextCategorySortOrder(type)
         categoryDao.insertCustomCategory(
             CategoryEntity(
                 id = id,
                 type = type,
                 nameKey = name.trim(),
                 iconName = iconName,
-                colorHex = colorHex,
+                // Renk verilmezse, uygulamanın yumuşak paletinden sırayla seçilir; böylece özel
+                // kategoriler birbirinden ve "Diğer"den (gri) ayırt edilir.
+                colorHex = colorHex.ifBlank { CUSTOM_CATEGORY_COLORS[Math.floorMod(sortOrder, CUSTOM_CATEGORY_COLORS.size)] },
                 isCustom = true,
-                sortOrder = categoryDao.nextCategorySortOrder(type)
+                sortOrder = sortOrder
             )
         )
         id
@@ -143,6 +146,32 @@ class TransactionViewModel(
         )
         id
     }
+
+    suspend fun updateCustomCategory(id: String, name: String, iconName: String) =
+        withContext(Dispatchers.IO) { categoryDao.updateCustomCategory(id, name.trim(), iconName) }
+
+    suspend fun updateCustomSubCategory(id: String, name: String, iconName: String) =
+        withContext(Dispatchers.IO) { categoryDao.updateCustomSubCategory(id, name.trim(), iconName) }
+
+    /** Özel kategoriyi siler; kayıtları türüne uygun "Diğer" kategorisine taşır. */
+    suspend fun deleteCustomCategory(id: String, type: TransactionType) = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            val fallback = if (type == TransactionType.INCOME) "inc_other" else "exp_general"
+            categoryDao.deleteCustomCategory(id, fallback)
+        }
+    }
+
+    suspend fun deleteCustomSubCategory(id: String) =
+        withContext(Dispatchers.IO) { categoryDao.deleteCustomSubCategory(id) }
+
+    /** Yedeğe konacak özel kategoriler ve alt kategorileri. */
+    suspend fun customCategories(): Pair<List<CategoryEntity>, List<SubCategoryEntity>> =
+        withContext(Dispatchers.IO) { categoryDao.getCustomCategories() to categoryDao.getCustomSubCategories() }
+
+    suspend fun restoreCustomCategories(categories: List<CategoryEntity>, subCategories: List<SubCategoryEntity>) =
+        withContext(Dispatchers.IO) {
+            syncMutex.withLock { categoryDao.restoreCustomCategories(categories, subCategories) }
+        }
 
     suspend fun replaceTransactions(transactions: List<TransactionEntity>) =
         withContext(Dispatchers.IO) {
@@ -226,3 +255,9 @@ class TransactionViewModel(
             }
     }
 }
+
+/** Özel kategoriler için tema ile uyumlu, yumuşak tonlu renk paleti. */
+private val CUSTOM_CATEGORY_COLORS = listOf(
+    "#5FA8A0", "#C98B5E", "#7C93C9", "#B5799B",
+    "#8BAA5E", "#C9A24E", "#6FA3C7", "#B98374"
+)

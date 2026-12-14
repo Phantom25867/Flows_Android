@@ -54,4 +54,50 @@ interface CategoryDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCustomSubCategory(subCategory: SubCategoryEntity)
+
+    @Query("SELECT * FROM categories WHERE isCustom = 1 ORDER BY sortOrder")
+    suspend fun getCustomCategories(): List<CategoryEntity>
+
+    @Query("SELECT * FROM subcategories WHERE isCustom = 1 ORDER BY parentCategoryId, sortOrder")
+    suspend fun getCustomSubCategories(): List<SubCategoryEntity>
+
+    @Query("UPDATE categories SET nameKey = :name, iconName = :iconName WHERE id = :id AND isCustom = 1")
+    suspend fun updateCustomCategory(id: String, name: String, iconName: String)
+
+    @Query("UPDATE subcategories SET nameKey = :name, iconName = :iconName WHERE id = :id AND isCustom = 1")
+    suspend fun updateCustomSubCategory(id: String, name: String, iconName: String)
+
+    /** Silinecek özel kategorideki işlemleri, kategori satırı silinmeden önce "Diğer"e taşır. */
+    @Query("UPDATE transactions SET categoryId = :fallbackId, subCategoryId = NULL WHERE categoryId = :id")
+    suspend fun reassignTransactions(id: String, fallbackId: String)
+
+    @Query("DELETE FROM categories WHERE id = :id AND isCustom = 1")
+    suspend fun deleteCustomCategoryRow(id: String)
+
+    /** Alt kategori silinince ona bağlı işlemlerin alt kategorisi boşalır (SET_NULL). */
+    @Query("DELETE FROM subcategories WHERE id = :id AND isCustom = 1")
+    suspend fun deleteCustomSubCategory(id: String)
+
+    /** İşlemleri taşıma ve kategoriyi silme tek veritabanı işleminde yapılır. */
+    @Transaction
+    suspend fun deleteCustomCategory(id: String, fallbackId: String) {
+        reassignTransactions(id, fallbackId)
+        deleteCustomCategoryRow(id)
+    }
+
+    /** Yedekten dönerken özel kategoriler yoksa eklenir; var olanlara dokunulmaz. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertCustomCategories(categories: List<CategoryEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertCustomSubCategories(subCategories: List<SubCategoryEntity>)
+
+    @Transaction
+    suspend fun restoreCustomCategories(
+        categories: List<CategoryEntity>,
+        subCategories: List<SubCategoryEntity>
+    ) {
+        insertCustomCategories(categories)
+        insertCustomSubCategories(subCategories)
+    }
 }
