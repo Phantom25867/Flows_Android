@@ -387,6 +387,7 @@ fun SettingsScreen(
     var isBudgetExpanded by remember { mutableStateOf(true) }
     var isDataExpanded by remember { mutableStateOf(true) }
     var isAppearanceExpanded by remember { mutableStateOf(true) }
+    var isThemeExpanded by remember { mutableStateOf(false) }
     var isAboutExpanded by remember { mutableStateOf(true) }
     var isSourcesExpanded by remember { mutableStateOf(false) }
     var showCurrencyDialog by remember { mutableStateOf(false) }
@@ -843,7 +844,16 @@ fun SettingsScreen(
             if (isAppearanceExpanded) {
                 item {
                     SettingsCard {
-                        Column(modifier = Modifier.padding(16.dp)) {
+                        // Diğer kartlar gibi: kapalıyken özet, dokununca altına açılan panel.
+                        SettingsExpandableRow(
+                            icon = Icons.Default.Palette,
+                            title = txt(R.string.tema),
+                            subtitle = txt(R.string.tema_aciklama),
+                            summary = "${txt(ThemeState.mode.labelRes)} • ${txt(ThemeState.theme.labelRes)}",
+                            expanded = isThemeExpanded,
+                            onToggle = { isThemeExpanded = !isThemeExpanded }
+                        ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
                             SettingsFieldLabel(txt(R.string.tema_modu))
                             ThemeModeSelector(
                                 selected = ThemeState.mode,
@@ -856,6 +866,7 @@ fun SettingsScreen(
                                 dark = ThemeState.isDark,
                                 onSelect = { ThemeState.setTheme(context, it) }
                             )
+                        }
                         }
                     }
                 }

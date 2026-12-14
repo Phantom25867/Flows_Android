@@ -618,6 +618,8 @@
     <string name="kaynak_hisse">주식·펀드 시세</string>
     <string name="uygulamayi_degerlendir">앱 평가하기</string>
     <string name="uygulamayi_degerlendir_aciklama">Google Play에서 의견 남기기</string>
+    <string name="tema">테마</string>
+    <string name="tema_aciklama">라이트·다크 모드 및 색상 테마</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>

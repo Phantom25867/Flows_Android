@@ -618,6 +618,8 @@
     <string name="kaynak_hisse">Ceny akcji i funduszy</string>
     <string name="uygulamayi_degerlendir">Oceń aplikację</string>
     <string name="uygulamayi_degerlendir_aciklama">Podziel się opinią w Google Play</string>
+    <string name="tema">Motyw</string>
+    <string name="tema_aciklama">Tryb jasny, ciemny i motyw kolorystyczny</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Przypomnienie o stałych płatnościach %1$s dzień przed terminem</item>
         <item quantity="few">Przypomnienie o stałych płatnościach %1$s dni przed terminem</item>

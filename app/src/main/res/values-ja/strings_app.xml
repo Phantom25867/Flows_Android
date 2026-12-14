@@ -618,6 +618,8 @@
     <string name="kaynak_hisse">株式・投資信託価格</string>
     <string name="uygulamayi_degerlendir">アプリを評価</string>
     <string name="uygulamayi_degerlendir_aciklama">Google Playで感想を共有</string>
+    <string name="tema">テーマ</string>
+    <string name="tema_aciklama">ライト・ダークモードとカラーテーマ</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>
