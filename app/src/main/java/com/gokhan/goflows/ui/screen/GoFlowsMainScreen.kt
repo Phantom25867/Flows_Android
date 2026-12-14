@@ -6738,6 +6738,14 @@ private fun TransactionEditorSheet(
                     }
                 }
             }
+            // Özel kategorilerin uzun basınca düzenlenebildiği başka türlü fark edilmiyor.
+            if (orderedCategoryGroups.any { it.category.isCustom }) {
+                Text(
+                    txt(R.string.ozel_kategori_basili_tut),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 11.sp
+                )
+            }
         }
 
         if (subCategoryDialogGroup != null) {
@@ -6818,6 +6826,13 @@ private fun TransactionEditorSheet(
                                     color = GoFlowsColors.textSecondary,
                                     fontSize = 13.sp
                                 )
+                                if (dialogSubCategories.any { it.isCustom }) {
+                                    Text(
+                                        txt(R.string.ozel_kategori_basili_tut),
+                                        color = GoFlowsColors.textSecondary,
+                                        fontSize = 11.sp
+                                    )
+                                }
                             }
                             IconButton(onClick = { subCategoryDialogCategoryId = null }) {
                                 Icon(Icons.Default.Close, contentDescription = txt(R.string.kapat), tint = GoFlowsColors.textSecondary)

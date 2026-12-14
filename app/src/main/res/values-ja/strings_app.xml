@@ -574,6 +574,7 @@
     <string name="metal_silver_ounce">銀（トロイオンス）</string>
     <string name="ozel_kategori_silme_notu">このカテゴリの記録は「その他」に移動されます。</string>
     <string name="ozel_alt_kategori_silme_notu">このサブカテゴリの記録はカテゴリに残り、サブカテゴリのみ解除されます。</string>
+    <string name="ozel_kategori_basili_tut">カスタムカテゴリを長押しすると、名前の変更や削除ができます。</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>
