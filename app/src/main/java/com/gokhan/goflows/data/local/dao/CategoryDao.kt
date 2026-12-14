@@ -100,4 +100,36 @@ interface CategoryDao {
         insertCustomCategories(categories)
         insertCustomSubCategories(subCategories)
     }
+
+    // ---- Bulut eşitlemesi ----
+
+    @Query("SELECT * FROM categories WHERE isCustom = 1 ORDER BY sortOrder")
+    fun observeCustomCategories(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM subcategories WHERE isCustom = 1 ORDER BY parentCategoryId, sortOrder")
+    fun observeCustomSubCategories(): Flow<List<SubCategoryEntity>>
+
+    @Upsert
+    suspend fun upsertSubCategories(subCategories: List<SubCategoryEntity>)
+
+    @Query("SELECT id FROM categories")
+    suspend fun getAllCategoryIds(): List<String>
+
+    @Query("SELECT id FROM subcategories")
+    suspend fun getAllSubCategoryIds(): List<String>
+
+    /** Hiçbir kayıt kullanmayan geçici (buluttan gerçeği gelmemiş) alt kategorileri siler. */
+    @Query(
+        "DELETE FROM subcategories WHERE isCustom = 1 AND nameKey = :placeholder " +
+            "AND id NOT IN (SELECT subCategoryId FROM transactions WHERE subCategoryId IS NOT NULL)"
+    )
+    suspend fun deleteUnusedPlaceholderSubCategories(placeholder: String)
+
+    /** Hiçbir kayıt kullanmayan geçici kategorileri siler. */
+    @Query(
+        "DELETE FROM categories WHERE isCustom = 1 AND nameKey = :placeholder " +
+            "AND id NOT IN (SELECT categoryId FROM transactions) " +
+            "AND id NOT IN (SELECT parentCategoryId FROM subcategories WHERE nameKey != :placeholder)"
+    )
+    suspend fun deleteUnusedPlaceholderCategories(placeholder: String)
 }

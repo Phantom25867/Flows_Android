@@ -1,0 +1,344 @@
+package com.gokhan.goflows.data.cloud
+
+import com.gokhan.goflows.data.local.entity.AccountEntity
+import com.gokhan.goflows.data.local.entity.AssetEntity
+import com.gokhan.goflows.data.local.entity.AssetTradeEntity
+import com.gokhan.goflows.data.local.entity.CategoryEntity
+import com.gokhan.goflows.data.local.entity.SubCategoryEntity
+import com.gokhan.goflows.data.local.entity.TransactionEntity
+import com.gokhan.goflows.data.model.TransactionType
+
+/**
+ * Firestore belgeleri ile yerel modeller arasındaki saf dönüşümler.
+ *
+ * Android bağımlılığı yoktur; JVM birim testleriyle doğrudan test edilir. Alan adları ve
+ * sınırları Flows_Web deposundaki `docs/veri-modeli.md` ve `firestore.rules` ile birebir aynıdır.
+ * `updatedAt` (sunucu zaman damgası) burada değil, yazım sırasında [CloudSyncRepository] ekler.
+ */
+object CloudModels {
+
+    const val SOURCE = "android"
+
+    /** Uzak işlemi bekleyen ama henüz gelmemiş özel kategori için geçici ad; buluta yazılmaz. */
+    const val PLACEHOLDER_NAME = "…"
+
+    private val PAYMENT_METHODS = setOf("CREDIT_CARD", "DEBIT_CARD", "CASH")
+    private val RECURRING_PERIODS = setOf("DAILY", "WEEKLY", "MONTHLY")
+    private val ACCOUNT_TYPES = setOf("CASH", "BANK", "CREDIT_CARD", "SAVINGS")
+    private val ASSET_KINDS = setOf("GOLD", "SILVER", "STOCK", "CRYPTO")
+    private val PRICE_SOURCES = setOf("ALTINKAYNAK", "GOLD_API", "YAHOO", "COINGECKO")
+    private val TRADE_SIDES = setOf("BUY", "SELL")
+    private val CURRENCY_CODE = Regex("^[A-Z]{3}$")
+    private val COLOR_HEX = Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
+    private const val MAX_MONEY = 999_999_999_999.0
+
+    // ---------- İşlemler ----------
+
+    /** İşlemi Firestore alanlarına çevirir. `receiptUri` cihaza özel olduğu için yazılmaz. */
+    fun transactionToMap(t: TransactionEntity): Map<String, Any?> {
+        val isTransfer = t.type == TransactionType.TRANSFER
+        return mapOf(
+            "id" to t.id,
+            "title" to t.title.take(200),
+            "amount" to sanitizeMoney(t.amount),
+            "currencyCode" to currencyOr(t.currencyCode, "TRY"),
+            "type" to t.type.name,
+            "categoryId" to t.categoryId,
+            "subCategoryId" to t.subCategoryId,
+            "accountId" to t.accountId.ifBlank { "default" },
+            "timestamp" to t.timestamp.coerceAtLeast(0L),
+            "note" to t.note.take(2000),
+            "paymentMethod" to (t.paymentMethod.takeIf { it in PAYMENT_METHODS } ?: "CREDIT_CARD"),
+            "isAiScanned" to t.isAiScanned,
+            "isRecurring" to t.isRecurring,
+            "recurringPeriod" to (if (t.isRecurring) t.recurringPeriod?.takeIf { it in RECURRING_PERIODS } ?: "MONTHLY" else null),
+            "recurringDayOfWeek" to t.recurringDayOfWeek.coerceIn(1, 7),
+            "recurringDayOfMonth" to t.recurringDayOfMonth.coerceIn(1, 31),
+            "recurringId" to t.recurringId,
+            // Transferde alan hesap ve giren tutar zorunludur; gelir/giderde null.
+            "transferToAccountId" to (if (isTransfer) t.transferToAccountId?.ifBlank { null } ?: "default" else null),
+            "transferToAmount" to (if (isTransfer) sanitizeMoney(t.transferToAmount ?: t.amount) else null),
+            "updatedBy" to SOURCE
+        )
+    }
+
+    /**
+     * Firestore belgesini işleme çevirir; eksik ya da bozuk belgede null döner.
+     * [localReceiptUri], aynı kaydın bu cihazdaki fiş görseli yolunu korumak içindir.
+     */
+    fun transactionFromMap(docId: String, d: Map<String, Any?>, localReceiptUri: String? = null): TransactionEntity? {
+        val type = (d["type"] as? String)?.let { runCatching { TransactionType.valueOf(it) }.getOrNull() } ?: return null
+        val amount = (d["amount"] as? Number)?.toDouble()?.takeIf { it.isFinite() } ?: return null
+        val categoryId = (d["categoryId"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        val timestamp = (d["timestamp"] as? Number)?.toLong() ?: return null
+        val isRecurring = d["isRecurring"] as? Boolean ?: false
+        val isTransfer = type == TransactionType.TRANSFER
+        return TransactionEntity(
+            id = docId,
+            title = d["title"] as? String ?: "",
+            amount = amount,
+            currencyCode = (d["currencyCode"] as? String)?.uppercase() ?: "TRY",
+            type = type,
+            categoryId = categoryId,
+            subCategoryId = d["subCategoryId"] as? String,
+            accountId = (d["accountId"] as? String)?.ifBlank { null } ?: "default",
+            timestamp = timestamp,
+            note = d["note"] as? String ?: "",
+            isRecurring = isRecurring,
+            // Uygulama tekrarsız kayıtta dönemi null tutar; aynı biçime getirilir.
+            recurringPeriod = if (isRecurring) {
+                (d["recurringPeriod"] as? String)?.takeIf { it in RECURRING_PERIODS } ?: "MONTHLY"
+            } else null,
+            receiptUri = localReceiptUri,
+            paymentMethod = (d["paymentMethod"] as? String)?.takeIf { it in PAYMENT_METHODS } ?: "CREDIT_CARD",
+            isAiScanned = d["isAiScanned"] as? Boolean ?: false,
+            recurringDayOfWeek = ((d["recurringDayOfWeek"] as? Number)?.toInt() ?: 1).coerceIn(1, 7),
+            recurringDayOfMonth = ((d["recurringDayOfMonth"] as? Number)?.toInt() ?: 1).coerceIn(1, 31),
+            recurringId = d["recurringId"] as? String,
+            transferToAccountId = if (isTransfer) (d["transferToAccountId"] as? String)?.ifBlank { null } else null,
+            transferToAmount = if (isTransfer) (d["transferToAmount"] as? Number)?.toDouble()?.takeIf { it.isFinite() } else null
+        )
+    }
+
+    /**
+     * Buluta giden içerik açısından iki işlem aynı mı? `receiptUri` karşılaştırılmaz;
+     * kayıt önce buluta uygun biçime getirilir ki yuvarlanan alanlar sonsuz yazım döngüsü yaratmasın.
+     */
+    fun sameInCloud(a: TransactionEntity, b: TransactionEntity): Boolean =
+        transactionToMap(a) == transactionToMap(b)
+
+    // ---------- Özel kategoriler ----------
+
+    fun categoryToMap(c: CategoryEntity): Map<String, Any?> = mapOf(
+        "id" to c.id,
+        "type" to c.type.name,
+        "name" to c.nameKey.trim().take(60).ifEmpty { "?" },
+        "iconName" to c.iconName.take(64).ifEmpty { "category" },
+        "colorHex" to (c.colorHex.takeIf { COLOR_HEX.matches(it) } ?: "#FF10B981"),
+        "sortOrder" to c.sortOrder,
+        "updatedBy" to SOURCE
+    )
+
+    fun categoryFromMap(docId: String, d: Map<String, Any?>): CategoryEntity? {
+        val type = (d["type"] as? String)?.let { runCatching { TransactionType.valueOf(it) }.getOrNull() } ?: return null
+        val name = (d["name"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        return CategoryEntity(
+            id = docId,
+            type = type,
+            nameKey = name,
+            iconName = d["iconName"] as? String ?: "category",
+            colorHex = d["colorHex"] as? String ?: "#FF10B981",
+            isCustom = true,
+            sortOrder = (d["sortOrder"] as? Number)?.toInt() ?: 999
+        )
+    }
+
+    fun subCategoryToMap(s: SubCategoryEntity): Map<String, Any?> = mapOf(
+        "id" to s.id,
+        "parentCategoryId" to s.parentCategoryId,
+        "name" to s.nameKey.trim().take(60).ifEmpty { "?" },
+        "iconName" to s.iconName.take(64).ifEmpty { "category" },
+        "sortOrder" to s.sortOrder,
+        "updatedBy" to SOURCE
+    )
+
+    fun subCategoryFromMap(docId: String, d: Map<String, Any?>): SubCategoryEntity? {
+        val parent = (d["parentCategoryId"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        val name = (d["name"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        return SubCategoryEntity(
+            id = docId,
+            parentCategoryId = parent,
+            nameKey = name,
+            iconName = d["iconName"] as? String ?: "category",
+            isCustom = true,
+            sortOrder = (d["sortOrder"] as? Number)?.toInt() ?: 999
+        )
+    }
+
+    // ---------- Hesaplar ----------
+
+    fun accountToMap(a: AccountEntity): Map<String, Any?> = mapOf(
+        "id" to a.id,
+        "name" to a.name.take(60),
+        "type" to (a.type.takeIf { it in ACCOUNT_TYPES } ?: "BANK"),
+        "currencyCode" to currencyOr(a.currencyCode, "TRY"),
+        "openingBalance" to (if (a.openingBalance.isFinite()) a.openingBalance.coerceIn(-MAX_MONEY, MAX_MONEY) else 0.0),
+        "colorHex" to (a.colorHex.takeIf { COLOR_HEX.matches(it) } ?: "#10B981"),
+        "sortOrder" to a.sortOrder,
+        // Varsayılan hesap arşivlenemez (kurallar da reddeder).
+        "isArchived" to (a.isArchived && a.id != "default"),
+        "createdAt" to a.createdAt.coerceAtLeast(0L),
+        "updatedBy" to SOURCE
+    )
+
+    fun accountFromMap(docId: String, d: Map<String, Any?>): AccountEntity? {
+        val currency = (d["currencyCode"] as? String)?.takeIf { CURRENCY_CODE.matches(it) } ?: return null
+        return AccountEntity(
+            id = docId,
+            name = d["name"] as? String ?: "",
+            type = (d["type"] as? String)?.takeIf { it in ACCOUNT_TYPES } ?: "BANK",
+            currencyCode = currency,
+            openingBalance = (d["openingBalance"] as? Number)?.toDouble()?.takeIf { it.isFinite() } ?: 0.0,
+            colorHex = d["colorHex"] as? String ?: "#10B981",
+            sortOrder = (d["sortOrder"] as? Number)?.toInt() ?: 0,
+            isArchived = d["isArchived"] as? Boolean ?: false,
+            createdAt = (d["createdAt"] as? Number)?.toLong() ?: 0L
+        )
+    }
+
+    // ---------- Yatırımlar ----------
+
+    fun assetToMap(a: AssetEntity): Map<String, Any?> = mapOf(
+        "id" to a.id,
+        "kind" to (a.kind.takeIf { it in ASSET_KINDS } ?: "STOCK"),
+        "source" to (a.source.takeIf { it in PRICE_SOURCES } ?: "YAHOO"),
+        "symbol" to a.symbol.take(64),
+        "name" to a.name.take(200),
+        "unit" to a.unit.take(16).ifEmpty { "PIECE" },
+        "currencyCode" to currencyOr(a.currencyCode, "TRY"),
+        "sortOrder" to a.sortOrder,
+        "createdAt" to a.createdAt.coerceAtLeast(0L),
+        "updatedBy" to SOURCE
+    )
+
+    fun assetFromMap(docId: String, d: Map<String, Any?>): AssetEntity? {
+        val kind = (d["kind"] as? String)?.takeIf { it in ASSET_KINDS } ?: return null
+        val source = (d["source"] as? String)?.takeIf { it in PRICE_SOURCES } ?: return null
+        val symbol = (d["symbol"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        val currency = (d["currencyCode"] as? String)?.takeIf { CURRENCY_CODE.matches(it) } ?: return null
+        return AssetEntity(
+            id = docId,
+            kind = kind,
+            source = source,
+            symbol = symbol,
+            name = d["name"] as? String ?: "",
+            unit = (d["unit"] as? String)?.ifBlank { null } ?: "PIECE",
+            currencyCode = currency,
+            sortOrder = (d["sortOrder"] as? Number)?.toInt() ?: 0,
+            createdAt = (d["createdAt"] as? Number)?.toLong() ?: 0L
+        )
+    }
+
+    fun tradeToMap(t: AssetTradeEntity): Map<String, Any?> = mapOf(
+        "id" to t.id,
+        "assetId" to t.assetId,
+        "side" to (t.side.takeIf { it in TRADE_SIDES } ?: "BUY"),
+        "quantity" to sanitizeMoney(t.quantity),
+        "unitPrice" to sanitizeMoney(t.unitPrice),
+        "timestamp" to t.timestamp.coerceAtLeast(0L),
+        "accountId" to t.accountId?.ifBlank { null },
+        "cashAmount" to t.cashAmount?.let { sanitizeMoney(it) },
+        "note" to t.note.take(2000),
+        "updatedBy" to SOURCE
+    )
+
+    fun tradeFromMap(docId: String, d: Map<String, Any?>): AssetTradeEntity? {
+        val assetId = (d["assetId"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        val side = (d["side"] as? String)?.takeIf { it in TRADE_SIDES } ?: return null
+        val quantity = (d["quantity"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0 } ?: return null
+        val unitPrice = (d["unitPrice"] as? Number)?.toDouble()?.takeIf { it.isFinite() } ?: return null
+        val timestamp = (d["timestamp"] as? Number)?.toLong() ?: return null
+        return AssetTradeEntity(
+            id = docId,
+            assetId = assetId,
+            side = side,
+            quantity = quantity,
+            unitPrice = unitPrice,
+            timestamp = timestamp,
+            accountId = (d["accountId"] as? String)?.ifBlank { null },
+            cashAmount = (d["cashAmount"] as? Number)?.toDouble()?.takeIf { it.isFinite() },
+            note = d["note"] as? String ?: ""
+        )
+    }
+
+    // ---------- Bütçe ve birikim ----------
+
+    /** Bütçe belgesi: limitler kategori kimliğiyle (`exp_dining`), tutarlar ana para biriminde. */
+    data class Budget(
+        val categoryLimits: Map<String, Double>,
+        val savingsTarget: Double,
+        val savingsCurrent: Double
+    ) {
+        val isEmpty: Boolean get() = categoryLimits.isEmpty() && savingsTarget == 0.0 && savingsCurrent == 0.0
+    }
+
+    fun budgetToMap(b: Budget): Map<String, Any?> = mapOf(
+        "categoryLimits" to b.categoryLimits
+            .filterValues { it.isFinite() && it > 0.0 }
+            .mapValues { sanitizeMoney(it.value) },
+        "savingsTarget" to sanitizeMoney(b.savingsTarget),
+        "savingsCurrent" to sanitizeMoney(b.savingsCurrent),
+        "updatedBy" to SOURCE
+    )
+
+    fun budgetFromMap(d: Map<String, Any?>): Budget {
+        val limits = (d["categoryLimits"] as? Map<*, *>)
+            ?.mapNotNull { (k, v) ->
+                val key = k as? String ?: return@mapNotNull null
+                val value = (v as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return@mapNotNull null
+                key to value
+            }?.toMap().orEmpty()
+        return Budget(
+            categoryLimits = limits,
+            savingsTarget = (d["savingsTarget"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0 } ?: 0.0,
+            savingsCurrent = (d["savingsCurrent"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0 } ?: 0.0
+        )
+    }
+
+    data class Contribution(val id: String, val amount: Double, val timestampMillis: Long)
+
+    fun contributionToMap(c: Contribution): Map<String, Any?> = mapOf(
+        "id" to c.id,
+        "amount" to sanitizeMoney(c.amount),
+        "timestamp" to c.timestampMillis.coerceAtLeast(0L),
+        "updatedBy" to SOURCE
+    )
+
+    fun contributionFromMap(docId: String, d: Map<String, Any?>): Contribution? {
+        val amount = (d["amount"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0 } ?: return null
+        val ts = (d["timestamp"] as? Number)?.toLong() ?: return null
+        return Contribution(docId, amount, ts)
+    }
+
+    // ---------- Ortak ayarlar ----------
+
+    /**
+     * Cihazlar arasında ortak ayarlar. [country] ülkenin dil etiketidir (`tr-TR`), web sayı
+     * biçimi için doğrudan kullanır. Dil, tema, tek el modu, biyometrik kilit ve bakiyeyi gizle
+     * cihaza özeldir ve eşitlenmez.
+     */
+    data class SharedSettings(
+        val mainCurrency: String,
+        val country: String,
+        val budgetStartDay: Int,
+        val storyHorizonDays: Int,
+        val budgetAlertsEnabled: Boolean,
+        val paymentRemindersEnabled: Boolean
+    )
+
+    fun settingsToMap(s: SharedSettings): Map<String, Any?> = mapOf(
+        "mainCurrency" to currencyOr(s.mainCurrency, "TRY"),
+        "country" to s.country.take(8),
+        "budgetStartDay" to s.budgetStartDay.coerceIn(1, 28),
+        "storyHorizonDays" to s.storyHorizonDays.coerceIn(3, 30),
+        "budgetAlertsEnabled" to s.budgetAlertsEnabled,
+        "paymentRemindersEnabled" to s.paymentRemindersEnabled,
+        "updatedBy" to SOURCE
+    )
+
+    /** Eksik alanlar [fallback] değerlerinden alınır (web ayarları kısmen yazabilir). */
+    fun settingsFromMap(d: Map<String, Any?>, fallback: SharedSettings): SharedSettings = SharedSettings(
+        mainCurrency = (d["mainCurrency"] as? String)?.takeIf { CURRENCY_CODE.matches(it) } ?: fallback.mainCurrency,
+        country = (d["country"] as? String)?.takeIf { it.isNotBlank() } ?: fallback.country,
+        budgetStartDay = (d["budgetStartDay"] as? Number)?.toInt()?.coerceIn(1, 28) ?: fallback.budgetStartDay,
+        storyHorizonDays = (d["storyHorizonDays"] as? Number)?.toInt()?.coerceIn(3, 30) ?: fallback.storyHorizonDays,
+        budgetAlertsEnabled = d["budgetAlertsEnabled"] as? Boolean ?: fallback.budgetAlertsEnabled,
+        paymentRemindersEnabled = d["paymentRemindersEnabled"] as? Boolean ?: fallback.paymentRemindersEnabled
+    )
+
+    private fun currencyOr(code: String, fallback: String): String =
+        code.uppercase().takeIf { CURRENCY_CODE.matches(it) } ?: fallback
+
+    private fun sanitizeMoney(value: Double): Double =
+        if (value.isFinite()) value.coerceIn(0.0, MAX_MONEY) else 0.0
+}

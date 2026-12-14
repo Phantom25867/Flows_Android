@@ -322,6 +322,25 @@ fun GoFlowsMainScreen(
         prefs.edit { putString("savings_current", savingsCurrent.toString()) }
     }
 
+    // Firestore ile anlık eşitleme (telefon ↔ web ↔ iOS).
+    CloudSyncEffects(
+        viewModel = transactionViewModel,
+        roomInitialized = roomInitialized,
+        transactions = transactions,
+        categoryLimits = categoryLimits,
+        savingsTarget = savingsTarget,
+        onSavingsTargetChange = { savingsTarget = it },
+        savingsCurrent = savingsCurrent,
+        onSavingsCurrentChange = { savingsCurrent = it },
+        savingsContributions = savingsContributions,
+        currency = currency,
+        onCurrencyChange = { currency = it },
+        country = country,
+        onCountryChange = { country = it },
+        settingsPrefs = settingsPrefs,
+        settingsState = settingsState
+    )
+
     var editorInitialType by remember { mutableStateOf<TransactionType?>(null) }
     var editingTransaction by remember { mutableStateOf<TransactionItem?>(null) }
     val activeType = editingTransaction?.type ?: editorInitialType
