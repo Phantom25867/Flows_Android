@@ -545,6 +545,7 @@ inv_trade_buy	매수
 inv_trade_sell	매도
 inv_delete_asset	종목 삭제
 inv_delete_asset_confirm	%1$s 및 모든 매수·매도 기록을 삭제할까요?
+inv_delete_trade_confirm	%1$s 기록을 삭제할까요? 포트폴리오와 연결된 계좌 잔액이 갱신됩니다.
 inv_kind_gold	금
 inv_kind_silver	은
 inv_kind_crypto	암호화폐

@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">Sprzedaż</string>
     <string name="inv_delete_asset">Usuń aktywo</string>
     <string name="inv_delete_asset_confirm">Usunąć %1$s i wszystkie transakcje kupna/sprzedaży?</string>
+    <string name="inv_delete_trade_confirm">Usunąć wpis %1$s? Portfel i saldo powiązanego konta zostaną zaktualizowane.</string>
     <string name="inv_kind_gold">Złoto</string>
     <string name="inv_kind_silver">Srebro</string>
     <string name="inv_kind_crypto">Kryptowaluta</string>

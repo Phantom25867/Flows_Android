@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">Sell</string>
     <string name="inv_delete_asset">Delete asset</string>
     <string name="inv_delete_asset_confirm">Delete %1$s and all its buy/sell records?</string>
+    <string name="inv_delete_trade_confirm">Delete the %1$s record? The portfolio and the linked account balance will be updated.</string>
     <string name="inv_kind_gold">Gold</string>
     <string name="inv_kind_silver">Silver</string>
     <string name="inv_kind_crypto">Cryptocurrency</string>

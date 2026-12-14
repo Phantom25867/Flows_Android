@@ -573,6 +573,7 @@ inv_trade_buy	Compra
 inv_trade_sell	Venta
 inv_delete_asset	Eliminar activo
 inv_delete_asset_confirm	¿Eliminar %1$s y todas sus compras y ventas?
+inv_delete_trade_confirm	¿Eliminar el registro %1$s? La cartera y el saldo de la cuenta vinculada se actualizarán.
 inv_kind_gold	Oro
 inv_kind_silver	Plata
 inv_kind_crypto	Criptomoneda

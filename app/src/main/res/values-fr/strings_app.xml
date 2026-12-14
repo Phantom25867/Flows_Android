@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">Vente</string>
     <string name="inv_delete_asset">Supprimer l’actif</string>
     <string name="inv_delete_asset_confirm">Supprimer %1$s et tous ses achats/ventes ?</string>
+    <string name="inv_delete_trade_confirm">Supprimer l’opération %1$s ? Le portefeuille et le solde du compte lié seront mis à jour.</string>
     <string name="inv_kind_gold">Or</string>
     <string name="inv_kind_silver">Argent</string>
     <string name="inv_kind_crypto">Cryptomonnaie</string>

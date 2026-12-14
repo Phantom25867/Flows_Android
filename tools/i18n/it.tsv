@@ -573,6 +573,7 @@ inv_trade_buy	Acquisto
 inv_trade_sell	Vendita
 inv_delete_asset	Elimina titolo
 inv_delete_asset_confirm	Eliminare %1$s e tutti i suoi acquisti e vendite?
+inv_delete_trade_confirm	Eliminare la registrazione %1$s? Il portafoglio e il saldo del conto collegato verranno aggiornati.
 inv_kind_gold	Oro
 inv_kind_silver	Argento
 inv_kind_crypto	Criptovaluta

@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">Vendita</string>
     <string name="inv_delete_asset">Elimina titolo</string>
     <string name="inv_delete_asset_confirm">Eliminare %1$s e tutti i suoi acquisti e vendite?</string>
+    <string name="inv_delete_trade_confirm">Eliminare la registrazione %1$s? Il portafoglio e il saldo del conto collegato verranno aggiornati.</string>
     <string name="inv_kind_gold">Oro</string>
     <string name="inv_kind_silver">Argento</string>
     <string name="inv_kind_crypto">Criptovaluta</string>

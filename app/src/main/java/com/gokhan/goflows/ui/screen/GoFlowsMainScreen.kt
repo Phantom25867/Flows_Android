@@ -729,6 +729,9 @@ private enum class QuickFilter(@StringRes private val labelRes: Int) {
     val label: String get() = txt(labelRes)
 }
 
+// Ana sayfa kartlarından Bütçe ekranına gelindiğinde kaydırılacak bölüm.
+enum class BudgetFocus { LIMITS, RECURRING, SAVINGS }
+
 private enum class ReportScope(@StringRes private val labelRes: Int) {
     MONTHLY(R.string.aylik_gorunum),
     SIX_MONTHS(R.string.son_6_ay_trend);
@@ -1379,8 +1382,9 @@ fun GoFlowsMainScreen(
     val assetEntities by transactionViewModel.assets.collectAsState()
     val tradeEntities by transactionViewModel.assetTrades.collectAsState()
     var showInvestments by rememberSaveable { mutableStateOf(false) }
-    // Ana sayfadaki Birikim kartından gelindiğinde Bütçe ekranı birikim kartına kaydırılır.
-    var focusSavingsInBudget by rememberSaveable { mutableStateOf(false) }
+    // Ana sayfadaki bir karttan gelindiğinde hedef ekran ilgili bölüme kaydırılır.
+    var budgetFocus by rememberSaveable { mutableStateOf<BudgetFocus?>(null) }
+    var focusReportPayments by rememberSaveable { mutableStateOf(false) }
     // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
     val settingsPrefs = remember(context) { SettingsPreferences(context) }
@@ -1913,7 +1917,19 @@ fun GoFlowsMainScreen(
 
     val activity = context as? Activity
     BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts && !showInvestments) {
-        activity?.moveTaskToBack(true)
+        // Diğer sekmelerde geri tuşu önce Genel Bakış'a döner; uygulama yalnızca oradan arka plana alınır.
+        if (selectedTab != 0) selectedTab = 0 else activity?.moveTaskToBack(true)
+    }
+
+    // İşlem listesinden ya da ana sayfadaki son işlemlerden bir kayda dokunulunca düzenleyici açılır.
+    fun openTransactionForEdit(item: TransactionItem) {
+        if (item.type == TransactionType.TRANSFER) {
+            transferEditor = TransferEditorRequest(originalOf(item))
+        } else {
+            editorFromAiFlow = false
+            editorInitialType = null
+            editingTransaction = originalOf(item)
+        }
     }
 
     // İşlem satırları hesap adlarını buradan okur (gönderen → alan hesap, hesap etiketi).
@@ -2011,22 +2027,19 @@ fun GoFlowsMainScreen(
                         onAccountsCardClick = { showAccounts = true },
                         portfolio = portfolio,
                         onInvestmentsCardClick = { showInvestments = true },
-                        onSavingsCardClick = {
-                            focusSavingsInBudget = true
+                        onOpenBudget = { focus ->
+                            budgetFocus = focus
                             selectedTab = 2
-                        }
+                        },
+                        onCreditCardsClick = {
+                            focusReportPayments = true
+                            selectedTab = 3
+                        },
+                        onRecentTransactionClick = { item -> openTransactionForEdit(item) }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
-                        onEditTransaction = { item ->
-                            if (item.type == TransactionType.TRANSFER) {
-                                transferEditor = TransferEditorRequest(originalOf(item))
-                            } else {
-                                editorFromAiFlow = false
-                                editorInitialType = null
-                                editingTransaction = originalOf(item)
-                            }
-                        },
+                        onEditTransaction = { item -> openTransactionForEdit(item) },
                         onDeleteTransaction = { item -> deleteTransactionWithUndo(item) },
                         onDeleteMultiple = { ids -> deleteMultipleWithUndo(ids) },
                         onRepeatTransaction = { item -> repeatTransactionNow(item) }
@@ -2093,10 +2106,14 @@ fun GoFlowsMainScreen(
                             )
                             editorInitialType = null
                         },
-                        focusSavings = focusSavingsInBudget,
-                        onSavingsFocused = { focusSavingsInBudget = false }
+                        focus = budgetFocus,
+                        onFocusHandled = { budgetFocus = null }
                     )
-                    3 -> RaporlarContent(transactions = displayTransactions)
+                    3 -> RaporlarContent(
+                        transactions = displayTransactions,
+                        focusPaymentMethods = focusReportPayments,
+                        onFocusHandled = { focusReportPayments = false }
+                    )
                 }
                 }
             }
@@ -3098,7 +3115,9 @@ private fun BottomNavItem(label: String, glyph: NavGlyph, selected: Boolean, onC
 
 @Composable
 fun RaporlarContent(
-    transactions: List<TransactionItem>
+    transactions: List<TransactionItem>,
+    focusPaymentMethods: Boolean = false,
+    onFocusHandled: () -> Unit = {}
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -3195,7 +3214,18 @@ fun RaporlarContent(
         selectedMonth = today.get(Calendar.MONTH)
     }
 
+    val reportListState = rememberLazyListState()
+    // Ana sayfadaki Kartlarım kartından gelindiyse ödeme yöntemi kırılımına kaydırılır.
+    // Sıra: ay seçici, görünüm seçici, göstergeler, (6 ay grafiği), kategori dağılımı, ödeme yöntemi.
+    LaunchedEffect(focusPaymentMethods) {
+        if (focusPaymentMethods) {
+            reportListState.animateScrollToItem(if (reportScope == ReportScope.SIX_MONTHS) 5 else 4)
+            onFocusHandled()
+        }
+    }
+
     LazyColumn(
+        state = reportListState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -3888,8 +3918,8 @@ fun ButceContent(
     onAddToSavings: (Double) -> Unit,
     onMarkRecurringPaid: (TransactionItem) -> Unit,
     onQuickAddExpenseForCategory: (TransactionCategory) -> Unit,
-    focusSavings: Boolean = false,
-    onSavingsFocused: () -> Unit = {}
+    focus: BudgetFocus? = null,
+    onFocusHandled: () -> Unit = {}
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -3957,13 +3987,17 @@ fun ButceContent(
     }
 
     val budgetListState = rememberLazyListState()
-    // Ana sayfadaki Birikim kartından gelindiyse birikim kartına kaydırılır.
+    // Ana sayfadaki bir karttan gelindiyse ilgili bölüme kaydırılır.
     // Sıra: ay seçici, özet, limit başlığı, kategoriler, düzenli ödemeler, birikim.
-    LaunchedEffect(focusSavings) {
-        if (focusSavings) {
-            budgetListState.animateScrollToItem(3 + expenseCategories.size + 1)
-            onSavingsFocused()
+    LaunchedEffect(focus) {
+        val index = when (focus) {
+            BudgetFocus.LIMITS -> 2
+            BudgetFocus.RECURRING -> 3 + expenseCategories.size
+            BudgetFocus.SAVINGS -> 3 + expenseCategories.size + 1
+            null -> return@LaunchedEffect
         }
+        budgetListState.animateScrollToItem(index)
+        onFocusHandled()
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -5050,7 +5084,14 @@ fun IslemlerContent(
                 MonthlyFlowSummaryCard(
                     income = monthIncome,
                     expense = monthExpense,
-                    net = monthNet
+                    net = monthNet,
+                    // Gelir/Gider özetine dokunmak ilgili filtreyi açar, tekrar dokunmak kaldırır.
+                    onIncomeClick = {
+                        activeFilter = if (activeFilter == QuickFilter.INCOME) QuickFilter.ALL else QuickFilter.INCOME
+                    },
+                    onExpenseClick = {
+                        activeFilter = if (activeFilter == QuickFilter.EXPENSE) QuickFilter.ALL else QuickFilter.EXPENSE
+                    }
                 )
             }
 
@@ -5343,7 +5384,9 @@ private fun MultiSelectActionBar(
 private fun MonthlyFlowSummaryCard(
     income: Double,
     expense: Double,
-    net: Double
+    net: Double,
+    onIncomeClick: () -> Unit,
+    onExpenseClick: () -> Unit
 ) {
     val total = (income + expense).coerceAtLeast(1.0)
     val incomeRatio = (income / total).toFloat().coerceIn(0f, 1f)
@@ -5365,7 +5408,12 @@ private fun MonthlyFlowSummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onIncomeClick)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             Icons.Default.ArrowDownward,
@@ -5388,7 +5436,10 @@ private fun MonthlyFlowSummaryCard(
                 }
 
                 Column(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onExpenseClick),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -7612,7 +7663,9 @@ fun GenelBakisContent(
     onAccountsCardClick: () -> Unit = {},
     portfolio: PortfolioSummary? = null,
     onInvestmentsCardClick: () -> Unit = {},
-    onSavingsCardClick: () -> Unit = {}
+    onOpenBudget: (BudgetFocus?) -> Unit = {},
+    onCreditCardsClick: () -> Unit = {},
+    onRecentTransactionClick: (TransactionItem) -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -7732,7 +7785,7 @@ fun GenelBakisContent(
             }
 
             item(key = "spending_suggestion", span = { GridItemSpan(maxLineSpan) }) {
-                SpendingSuggestionPagerCard(snapshot)
+                SpendingSuggestionPagerCard(snapshot, onClick = { onOpenBudget(null) })
             }
 
             items(
@@ -7827,18 +7880,23 @@ fun GenelBakisContent(
                             onHideCard(id)
                         },
                         onTap = {
-                            if (card.type == DashboardCardType.BUDGET) {
-                                onBudgetCardClick()
-                            } else if (card.type == DashboardCardType.ACCOUNTS && selectedId == null) {
-                                onAccountsCardClick()
-                            } else if (card.type == DashboardCardType.INVESTMENTS && selectedId == null) {
-                                onInvestmentsCardClick()
-                            } else if (card.type == DashboardCardType.SAVINGS && selectedId == null) {
-                                onSavingsCardClick()
-                            } else {
+                            if (selectedId != null) {
+                                // Düzenleme modunda dokunuş yalnızca seçimi kaldırır.
                                 if (selectedId != id) {
                                     selectedId = null
                                     resetDrag()
+                                }
+                            } else {
+                                // Her kart, gösterdiği verinin yönetildiği ekranı açar.
+                                when (card.type) {
+                                    DashboardCardType.BUDGET -> onBudgetCardClick()
+                                    DashboardCardType.ACCOUNTS -> onAccountsCardClick()
+                                    DashboardCardType.INVESTMENTS -> onInvestmentsCardClick()
+                                    DashboardCardType.SAVINGS,
+                                    DashboardCardType.GOALS -> onOpenBudget(BudgetFocus.SAVINGS)
+                                    DashboardCardType.LIMITS -> onOpenBudget(BudgetFocus.LIMITS)
+                                    DashboardCardType.PAYMENTS -> onOpenBudget(BudgetFocus.RECURRING)
+                                    DashboardCardType.CARDS -> onCreditCardsClick()
                                 }
                             }
                         }
@@ -7849,7 +7907,8 @@ fun GenelBakisContent(
             item(key = "bottom_transactions", span = { GridItemSpan(maxLineSpan) }) {
                 RecentTransactionsCard(
                     recentItems = transactions.sortedByDescending { it.timestampMillis }.take(3),
-                    onSeeAllClick = onSeeAllTransactionsClick
+                    onSeeAllClick = onSeeAllTransactionsClick,
+                    onItemClick = onRecentTransactionClick
                 )
             }
         }
@@ -8187,7 +8246,7 @@ private fun CompactCardContent(title: String, value: String, subtitle: String, v
 // -----------------------------------------------------------------------------
 
 @Composable
-private fun SpendingSuggestionPagerCard(snapshot: MonthBudgetSnapshot) {
+private fun SpendingSuggestionPagerCard(snapshot: MonthBudgetSnapshot, onClick: () -> Unit) {
     val pages = when {
         snapshot.income <= 0.0 -> listOf(
             Triple(txt(R.string.gunluk_harcama_onerisi), "—", txt(R.string.oneri_icin_bu_aya)),
@@ -8222,7 +8281,9 @@ private fun SpendingSuggestionPagerCard(snapshot: MonthBudgetSnapshot) {
     }
     val pagerState = rememberPagerState(pageCount = { pages.size })
 
+    // Dokununca önerinin hesaplandığı Bütçe ekranı açılır; kaydırma sayfa değiştirir.
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card)
@@ -8262,7 +8323,8 @@ private fun SpendingSuggestionPagerCard(snapshot: MonthBudgetSnapshot) {
 @Composable
 fun RecentTransactionsCard(
     recentItems: List<TransactionItem>,
-    onSeeAllClick: () -> Unit
+    onSeeAllClick: () -> Unit,
+    onItemClick: (TransactionItem) -> Unit = {}
 ) {
     // Kart tam genişlikte ve içeriği kadar yüksektir; işlemler başlığın hemen altında listelenir.
     Card(
@@ -8280,12 +8342,16 @@ fun RecentTransactionsCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(txt(R.string.son_islemler), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                // Dokunma alanı yazının kendisinden geniş tutulur.
                 Text(
                     text = txt(R.string.tumu_2),
                     color = GoFlowsColors.green,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable(onClick = onSeeAllClick)
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onSeeAllClick)
+                        .padding(horizontal = 8.dp, vertical = 6.dp)
                 )
             }
 
@@ -8297,7 +8363,8 @@ fun RecentTransactionsCard(
                     TransactionMiniRow(
                         title = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
                         amount = signedAmountText(item),
-                        color = amountColorOf(item.type)
+                        color = amountColorOf(item.type),
+                        onClick = { onItemClick(item) }
                     )
                 }
             }
@@ -8306,8 +8373,19 @@ fun RecentTransactionsCard(
 }
 
 @Composable
-private fun TransactionMiniRow(title: String, amount: String, color: Color) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+private fun TransactionMiniRow(title: String, amount: String, color: Color, onClick: (() -> Unit)? = null) {
+    // Son işlemlerde satıra dokununca işlem, İşlemler ekranındaki gibi düzenleyicide açılır.
+    Row(
+        if (onClick != null) {
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onClick)
+                .padding(vertical = 4.dp)
+        } else {
+            Modifier.fillMaxWidth()
+        },
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
             color = Color(0xFFCBD5E1),

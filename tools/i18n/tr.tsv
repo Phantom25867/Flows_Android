@@ -559,6 +559,7 @@ inv_trade_buy	Alım
 inv_trade_sell	Satış
 inv_delete_asset	Varlığı sil
 inv_delete_asset_confirm	%1$s ve tüm alım/satım kayıtları silinsin mi?
+inv_delete_trade_confirm	%1$s kaydı silinsin mi? Portföy ve bağlı hesap bakiyesi buna göre güncellenir.
 inv_kind_gold	Altın
 inv_kind_silver	Gümüş
 inv_kind_crypto	Kripto para

@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">Venta</string>
     <string name="inv_delete_asset">Eliminar activo</string>
     <string name="inv_delete_asset_confirm">¿Eliminar %1$s y todas sus compras y ventas?</string>
+    <string name="inv_delete_trade_confirm">¿Eliminar el registro %1$s? La cartera y el saldo de la cuenta vinculada se actualizarán.</string>
     <string name="inv_kind_gold">Oro</string>
     <string name="inv_kind_silver">Plata</string>
     <string name="inv_kind_crypto">Criptomoneda</string>

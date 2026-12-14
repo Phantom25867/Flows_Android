@@ -587,6 +587,7 @@ inv_trade_buy	Kupno
 inv_trade_sell	Sprzedaż
 inv_delete_asset	Usuń aktywo
 inv_delete_asset_confirm	Usunąć %1$s i wszystkie transakcje kupna/sprzedaży?
+inv_delete_trade_confirm	Usunąć wpis %1$s? Portfel i saldo powiązanego konta zostaną zaktualizowane.
 inv_kind_gold	Złoto
 inv_kind_silver	Srebro
 inv_kind_crypto	Kryptowaluta

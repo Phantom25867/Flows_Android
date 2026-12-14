@@ -559,6 +559,7 @@ inv_trade_buy	Buy
 inv_trade_sell	Sell
 inv_delete_asset	Delete asset
 inv_delete_asset_confirm	Delete %1$s and all its buy/sell records?
+inv_delete_trade_confirm	Delete the %1$s record? The portfolio and the linked account balance will be updated.
 inv_kind_gold	Gold
 inv_kind_silver	Silver
 inv_kind_crypto	Cryptocurrency

@@ -573,6 +573,7 @@ inv_trade_buy	Compra
 inv_trade_sell	Venda
 inv_delete_asset	Excluir ativo
 inv_delete_asset_confirm	Excluir %1$s e todas as compras e vendas?
+inv_delete_trade_confirm	Excluir o registro %1$s? A carteira e o saldo da conta vinculada serão atualizados.
 inv_kind_gold	Ouro
 inv_kind_silver	Prata
 inv_kind_crypto	Criptomoeda

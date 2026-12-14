@@ -1162,6 +1162,7 @@ private fun AssetDetailDialog(
     val code = asset.currencyCode
     val position = holding.position
     var confirmDelete by remember { mutableStateOf(false) }
+    var tradePendingDelete by remember { mutableStateOf<AssetTradeEntity?>(null) }
     val accountsById = accounts.associateBy { it.id }
 
     KeyboardAwareDialog(
@@ -1250,7 +1251,8 @@ private fun AssetDetailDialog(
                                     )
                                 }
                             }
-                            IconButton(onClick = { onDeleteTrade(trade) }) {
+                            // Silme geri alınamadığı için varlık silmede olduğu gibi önce onay istenir.
+                            IconButton(onClick = { tradePendingDelete = trade }) {
                                 Icon(Icons.Default.Delete, contentDescription = txt(R.string.sil), tint = GoFlowsColors.textSecondary, modifier = Modifier.size(20.dp))
                             }
                         }
@@ -1282,6 +1284,30 @@ private fun AssetDetailDialog(
             }
         }
     )
+
+    tradePendingDelete?.let { trade ->
+        val label = txt(if (trade.side == TradeSide.SELL.name) R.string.inv_trade_sell else R.string.inv_trade_buy) +
+            " · " + formatLocalized("dMMMy", trade.timestamp)
+        AlertDialog(
+            onDismissRequest = { tradePendingDelete = null },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.islemi_sil), color = Color.White, fontWeight = FontWeight.Bold) },
+            text = { Text(txt(R.string.inv_delete_trade_confirm, label), color = GoFlowsColors.textSecondary) },
+            confirmButton = {
+                TextButton(onClick = {
+                    tradePendingDelete = null
+                    onDeleteTrade(trade)
+                }) {
+                    Text(txt(R.string.sil), color = GoFlowsColors.red, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { tradePendingDelete = null }) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
 
     if (confirmDelete) {
         AlertDialog(

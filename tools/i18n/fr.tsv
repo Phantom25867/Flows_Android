@@ -573,6 +573,7 @@ inv_trade_buy	Achat
 inv_trade_sell	Vente
 inv_delete_asset	Supprimer l’actif
 inv_delete_asset_confirm	Supprimer %1$s et tous ses achats/ventes ?
+inv_delete_trade_confirm	Supprimer l’opération %1$s ? Le portefeuille et le solde du compte lié seront mis à jour.
 inv_kind_gold	Or
 inv_kind_silver	Argent
 inv_kind_crypto	Cryptomonnaie

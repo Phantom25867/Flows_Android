@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">売却</string>
     <string name="inv_delete_asset">銘柄を削除</string>
     <string name="inv_delete_asset_confirm">%1$sとすべての売買記録を削除しますか？</string>
+    <string name="inv_delete_trade_confirm">%1$sの記録を削除しますか？ポートフォリオと連携口座の残高が更新されます。</string>
     <string name="inv_kind_gold">金</string>
     <string name="inv_kind_silver">銀</string>
     <string name="inv_kind_crypto">暗号資産</string>

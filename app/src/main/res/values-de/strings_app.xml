@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">Verkauf</string>
     <string name="inv_delete_asset">Position löschen</string>
     <string name="inv_delete_asset_confirm">%1$s und alle Kauf-/Verkaufsbuchungen löschen?</string>
+    <string name="inv_delete_trade_confirm">Den Eintrag %1$s löschen? Portfolio und verknüpfter Kontostand werden angepasst.</string>
     <string name="inv_kind_gold">Gold</string>
     <string name="inv_kind_silver">Silber</string>
     <string name="inv_kind_crypto">Kryptowährung</string>

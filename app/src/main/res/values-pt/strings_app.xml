@@ -534,6 +534,7 @@
     <string name="inv_trade_sell">Venda</string>
     <string name="inv_delete_asset">Excluir ativo</string>
     <string name="inv_delete_asset_confirm">Excluir %1$s e todas as compras e vendas?</string>
+    <string name="inv_delete_trade_confirm">Excluir o registro %1$s? A carteira e o saldo da conta vinculada serão atualizados.</string>
     <string name="inv_kind_gold">Ouro</string>
     <string name="inv_kind_silver">Prata</string>
     <string name="inv_kind_crypto">Criptomoeda</string>
