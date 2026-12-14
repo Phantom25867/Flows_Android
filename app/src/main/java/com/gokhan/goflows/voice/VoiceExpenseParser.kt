@@ -23,7 +23,9 @@ object VoiceExpenseParser {
     private class Rule(
         val subCategoryId: String,
         val keywords: Map<String, List<String>>,
-        val brands: List<String> = emptyList()
+        val brands: List<String> = emptyList(),
+        /** Genel kural (ör. "üyelik"): yalnızca başka bir kural eşleşmezse kazanır ("gym membership" → spor). */
+        val generic: Boolean = false
     ) {
         val categoryId: String get() = subCategoryId.split('_').take(2).joinToString("_")
     }
@@ -65,13 +67,13 @@ object VoiceExpenseParser {
         Rule(
             "exp_dining_restaurants",
             mapOf(
-                "tr" to listOf("restoran", "lokanta", "yemek"), "en" to listOf("restaurant", "dinner", "lunch", "breakfast"),
+                "tr" to listOf("restoran", "lokanta", "yemek"), "en" to listOf("restaurant", "dinner", "lunch", "breakfast", "dining"),
                 "de" to listOf("restaurant", "essen", "mittagessen", "abendessen"), "fr" to listOf("restaurant", "dîner", "déjeuner"),
                 "es" to listOf("restaurante", "cena", "comida", "almuerzo"), "pt" to listOf("restaurante", "jantar", "almoço"),
                 "it" to listOf("ristorante", "cena", "pranzo", "pizzeria"), "pl" to listOf("restauracja", "obiad", "kolacja"),
                 "ja" to listOf("レストラン", "外食", "ランチ", "ディナー"), "ko" to listOf("식당", "외식", "점심", "저녁")
             ),
-            brands = listOf("mcdonald", "burger king", "kfc", "domino", "pizza hut", "subway", "popeyes", "five guys")
+            brands = listOf("mcdonald", "burger king", "kfc", "domino", "pizza hut", "subway", "popeyes", "five guys", "chipotle", "taco bell", "wendy", "chick-fil-a")
         ),
         Rule(
             "exp_housing_rent_mortgage",
@@ -119,7 +121,7 @@ object VoiceExpenseParser {
         Rule(
             "exp_housing_water_waste",
             mapOf(
-                "tr" to listOf("su faturası", "su"), "en" to listOf("water bill", "water"), "de" to listOf("wasser"), "fr" to listOf("eau"),
+                "tr" to listOf("su faturası"), "en" to listOf("water bill", "water utility"), "de" to listOf("wasser"), "fr" to listOf("eau"),
                 "es" to listOf("agua"), "pt" to listOf("água", "agua"), "it" to listOf("acqua"), "pl" to listOf("woda"), "ja" to listOf("水道"), "ko" to listOf("수도")
             )
         ),
@@ -138,7 +140,7 @@ object VoiceExpenseParser {
                 "fr" to listOf("forfait", "téléphone"), "es" to listOf("móvil", "teléfono"), "pt" to listOf("celular", "telemóvel"),
                 "it" to listOf("telefono", "cellulare"), "pl" to listOf("telefon", "abonament"), "ja" to listOf("携帯", "スマホ代"), "ko" to listOf("통신비", "휴대폰")
             ),
-            brands = listOf("turkcell", "vodafone", "türk telekom", "verizon", "at&t", "t-mobile", "orange", "movistar")
+            brands = listOf("turkcell", "vodafone", "türk telekom", "verizon", "at&t", "t-mobile", "movistar")
         ),
         Rule(
             "exp_housing_renovation_furniture",
@@ -236,15 +238,17 @@ object VoiceExpenseParser {
                 "tr" to listOf("üyelik", "abonelik"), "en" to listOf("membership", "subscription"), "de" to listOf("abo", "abonnement", "mitgliedschaft"),
                 "fr" to listOf("abonnement"), "es" to listOf("suscripción", "membresía"), "pt" to listOf("assinatura"), "it" to listOf("abbonamento"),
                 "pl" to listOf("subskrypcja"), "ja" to listOf("サブスク", "会費"), "ko" to listOf("구독", "멤버십")
-            )
+            ),
+            generic = true
         ),
         Rule(
             "exp_health_pharmacy_medicine",
             mapOf(
-                "tr" to listOf("eczane", "ilaç"), "en" to listOf("pharmacy", "medicine", "drugstore"), "de" to listOf("apotheke", "medikament"),
+                "tr" to listOf("eczane", "ilaç"), "en" to listOf("pharmacy", "medicine", "drugstore", "prescription"), "de" to listOf("apotheke", "medikament"),
                 "fr" to listOf("pharmacie", "médicament"), "es" to listOf("farmacia", "medicamento"), "pt" to listOf("farmácia", "remédio", "medicamento"),
                 "it" to listOf("farmacia", "medicina"), "pl" to listOf("apteka", "leki"), "ja" to listOf("薬局", "薬"), "ko" to listOf("약국", "약")
-            )
+            ),
+            brands = listOf("walgreens", "cvs", "rite aid")
         ),
         Rule(
             "exp_health_doctor_dentist",
@@ -292,7 +296,7 @@ object VoiceExpenseParser {
         Rule(
             "exp_lifestyle_hobbies_games",
             mapOf(
-                "tr" to listOf("oyun", "hobi"), "en" to listOf("game", "hobby"), "de" to listOf("spiel", "hobby"), "fr" to listOf("jeu", "loisir"),
+                "tr" to listOf("oyun", "hobi"), "en" to listOf("game", "gaming", "hobby"), "de" to listOf("spiel", "hobby"), "fr" to listOf("jeu", "loisir"),
                 "es" to listOf("juego", "hobby"), "pt" to listOf("jogo"), "it" to listOf("gioco", "hobby"), "pl" to listOf("gra", "hobby"),
                 "ja" to listOf("ゲーム", "趣味"), "ko" to listOf("게임", "취미")
             ),
@@ -333,7 +337,7 @@ object VoiceExpenseParser {
         Rule(
             "exp_family_education_courses",
             mapOf(
-                "tr" to listOf("okul", "kurs", "eğitim", "dershane"), "en" to listOf("school", "course", "tuition"), "de" to listOf("schule", "kurs", "studium"),
+                "tr" to listOf("okul", "kurs", "eğitim", "dershane"), "en" to listOf("school", "courses", "online course", "tuition"), "de" to listOf("schule", "kurs", "studium"),
                 "fr" to listOf("école", "cours", "formation"), "es" to listOf("colegio", "escuela", "curso", "matrícula"), "pt" to listOf("escola", "curso", "faculdade"),
                 "it" to listOf("scuola", "corso", "università"), "pl" to listOf("szkoła", "kurs", "studia"), "ja" to listOf("学費", "塾"), "ko" to listOf("학원", "학비")
             )
@@ -387,32 +391,136 @@ object VoiceExpenseParser {
         "ko" to setOf("원", "에서", "에", "을", "를", "의", "은", "는", "오늘", "어제")
     )
 
-    private val NUMBER = Regex("""\d+(?:[.,]\d+)*""")
+    // Fransızca/Lehçe tanıma binlikleri bölünmez boşlukla yazabilir ("1 250"); normal boşluk ayrı sayı sayılır.
+    private val NUMBER = Regex("""\d{1,3}(?:[  ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)*""")
+
+    /** Tutarın para tutarı olduğunu gösteren kelimeler (sayıdan hemen sonra gelir). */
+    private val CURRENCY_WORDS = setOf(
+        "dollar", "dollars", "bucks", "euro", "euros", "pound", "pounds", "quid", "lira", "liras", "tl", "yen", "won",
+        "franc", "francs", "franken", "real", "reais", "peso", "pesos", "zł", "złotych", "złote", "zloty", "usd", "eur", "gbp", "try",
+        "円", "원", "엔"
+    )
+
+    /** Ondalık kısmı ayrı söylenen birimler: "12 dollars and 50 cents". */
+    private val CENT_WORDS = setOf("cent", "cents", "kuruş", "centime", "centimes", "céntimo", "céntimos", "centavo", "centavos", "centesimi", "groszy", "grosze")
+
+    private val CURRENCY_SYMBOLS = "$€£¥₺₩₹"
 
     fun parse(spokenText: String, languageCode: String): Result {
         val language = languageCode.substringBefore('-').lowercase(Locale.ROOT)
         val locale = Locale.forLanguageTag(languageCode)
         val lower = spokenText.lowercase(locale)
-        val amount = NUMBER.find(spokenText)?.value
 
         val brandHit = RULES.firstNotNullOfOrNull { rule -> rule.brands.firstOrNull { matches(lower, it, language) }?.let { rule to it } }
-        val rule = brandHit?.first ?: RULES.firstOrNull { r ->
-            r.keywords[language].orEmpty().any { matches(lower, it, language) }
-        }
+        val rule = brandHit?.first ?: bestKeywordRule(lower, language)
 
         val title = brandHit?.second?.let { brand -> titleCase(brand, locale) } ?: extractTitle(spokenText, language, locale)
 
         return Result(
-            amountText = amount,
+            amountText = extractAmount(spokenText, lower, brandHit?.second),
             title = title,
             categoryId = rule?.categoryId,
             subCategoryId = rule?.subCategoryId
         )
     }
 
+    /**
+     * En özel eşleşme kazanır: daha uzun anahtar kelime ("gas bill") kısa olanı ("gas") yener; eşitlikte
+     * listedeki sıra geçerlidir. Genel kurallar ("membership") yalnızca başka kural yoksa seçilir.
+     */
+    private fun bestKeywordRule(lower: String, language: String): Rule? {
+        val hits = RULES.mapNotNull { r ->
+            r.keywords[language].orEmpty().filter { matches(lower, it, language) }.maxOfOrNull { it.length }?.let { r to it }
+        }
+        val specific = hits.filterNot { it.first.generic }.ifEmpty { hits }
+        return specific.maxByOrNull { it.second }?.first
+    }
+
+    /**
+     * Tutarı bulur. Marka adındaki sayılar ("Microsoft 365", "A101") ve harfe bitişik sayılar atlanır;
+     * para birimi işaretiyle ($20) ya da kelimesiyle (20 dollars) gelen sayı adetten ("3 coffees") önce gelir.
+     * Sonuç noktalı ondalıkla düz yazılır ("1250.50"): virgül/nokta binlik mi ondalık mı, burada çözülür.
+     */
+    private fun extractAmount(spokenText: String, lower: String, brand: String?): String? {
+        val brandRange = brand?.let { b -> lower.indexOf(b.lowercase(Locale.ROOT)).takeIf { it >= 0 }?.let { it until it + b.length } }
+        val candidates = NUMBER.findAll(spokenText).filter { m ->
+            // Yalnızca alfabe harflerine bitişik sayılar (A101, 3G) tutar değildir; Japonca/Korece boşluksuz yazılır.
+            val glued = (m.range.first > 0 && isAlphabetLetter(spokenText[m.range.first - 1])) ||
+                (m.range.last + 1 < spokenText.length && isAlphabetLetter(spokenText[m.range.last + 1]))
+            val inBrand = brandRange != null && m.range.first in brandRange
+            !glued && !inBrand
+        }.toList()
+        if (candidates.isEmpty()) return null
+
+        fun nextWord(from: Int): Pair<String, Int>? {
+            val m = Regex("""^[\s ]*([\p{L}$CURRENCY_SYMBOLS]+)""").find(lower.substring(from)) ?: return null
+            return m.groupValues[1] to (from + m.range.last + 1)
+        }
+        fun hasCurrency(m: MatchResult): Boolean {
+            val before = spokenText.substring(0, m.range.first).trimEnd()
+            if (before.isNotEmpty() && before.last() in CURRENCY_SYMBOLS) return true
+            val after = spokenText.substring(m.range.last + 1).trimStart()
+            if (after.isNotEmpty() && after.first() in CURRENCY_SYMBOLS) return true
+            val word = nextWord(m.range.last + 1)?.first ?: return false
+            return word in CURRENCY_WORDS || CURRENCY_WORDS.any { isCjkChar(it.first()) && word.startsWith(it) }
+        }
+
+        val chosen = candidates.firstOrNull(::hasCurrency) ?: candidates.first()
+        var amount = normalizeNumber(chosen.value) ?: return null
+
+        // "12 dollars and 50 cents": ondalık kısım ayrı söylenmişse eklenir.
+        if (!amount.contains('.')) {
+            var cursor = chosen.range.last + 1
+            nextWord(cursor)?.takeIf { it.first in CURRENCY_WORDS }?.let { cursor = it.second }
+            nextWord(cursor)?.takeIf { it.first in setOf("and", "und", "et", "y", "e", "i", "ve") }?.let { cursor = it.second }
+            val centMatch = Regex("""^[\s ]*(\d{1,2})[\s ]+(\p{L}+)""").find(lower.substring(cursor))
+            if (centMatch != null && centMatch.groupValues[2] in CENT_WORDS) {
+                amount += "." + centMatch.groupValues[1].padStart(2, '0')
+            }
+        }
+        return amount
+    }
+
+    /**
+     * "1,250" / "1.250" / "1,250.50" / "1.250,50" / "12,50" / "1 250" → noktalı düz sayı.
+     * Tek ayırıcı ve ardından tam 3 hane varsa binliktir (konuşulan tutarlarda 3 haneli kuruş olmaz);
+     * aksi halde ondalıktır. İki farklı ayırıcı varsa sondaki ondalıktır.
+     */
+    internal fun normalizeNumber(raw: String): String? {
+        val text = raw.replace(" ", "").replace(" ", "")
+        val lastComma = text.lastIndexOf(',')
+        val lastDot = text.lastIndexOf('.')
+        val result = when {
+            lastComma >= 0 && lastDot >= 0 -> {
+                val decimalSep = if (lastComma > lastDot) ',' else '.'
+                val groupSep = if (decimalSep == ',') '.' else ','
+                text.replace(groupSep.toString(), "").replace(decimalSep, '.')
+            }
+            lastComma >= 0 || lastDot >= 0 -> {
+                val sep = if (lastComma >= 0) ',' else '.'
+                val parts = text.split(sep)
+                if (parts.size > 2 || parts.last().length == 3) parts.joinToString("") else parts.joinToString(".")
+            }
+            else -> text
+        }
+        return result.takeIf { it.toBigDecimalOrNull() != null }
+    }
+
     private fun isCjk(language: String) = language == "ja" || language == "ko" || language == "zh"
 
-    /** Kelime başı eşleşmesi; kısa kelimelerde tam kelime, CJK dillerde alt metin. */
+    private fun isCjkChar(c: Char) = Character.UnicodeScript.of(c.code) in CJK_SCRIPTS
+
+    private fun isAlphabetLetter(c: Char) = c.isLetter() &&
+        Character.UnicodeScript.of(c.code) in setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.CYRILLIC, Character.UnicodeScript.GREEK)
+
+    /** İngilizcede kelimeye eklenebilecek çekim ekleri: "train" → "trains" olur ama "training" olmaz. */
+    private val ENGLISH_SUFFIXES = setOf("s", "es")
+
+    /**
+     * Kelime başı eşleşmesi; kısa kelimelerde tam kelime, CJK dillerde alt metin. Eklemeli dillerde
+     * (Türkçe vb.) uzun kelimeler ek alabilir ("marketten"); İngilizcede yalnızca çoğul eki kabul edilir,
+     * yoksa "rent" → "rental", "train" → "training" gibi yanlış eşleşmeler olur.
+     */
     internal fun matches(lowerText: String, keyword: String, language: String): Boolean {
         val key = keyword.lowercase(Locale.ROOT)
         if (isCjk(language) || key.any { Character.UnicodeScript.of(it.code) in CJK_SCRIPTS }) return lowerText.contains(key)
@@ -421,7 +529,11 @@ object VoiceExpenseParser {
             val startOk = index == 0 || !lowerText[index - 1].isLetterOrDigit()
             val end = index + key.length
             val endOk = end >= lowerText.length || !lowerText[end].isLetterOrDigit()
-            if (startOk && (endOk || key.length > 3)) return true
+            val suffixOk = if (language == "en") {
+                val suffix = lowerText.substring(end).takeWhile { it.isLetterOrDigit() }
+                suffix in ENGLISH_SUFFIXES
+            } else key.length > 3
+            if (startOk && (endOk || suffixOk)) return true
             index = lowerText.indexOf(key, index + 1)
         }
         return false

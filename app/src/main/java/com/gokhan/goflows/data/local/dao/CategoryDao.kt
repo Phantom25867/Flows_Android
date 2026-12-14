@@ -54,4 +54,11 @@ interface CategoryDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCustomSubCategory(subCategory: SubCategoryEntity)
+
+    /** İşlem yazılmadan önce yabancı anahtar doğrulaması için mevcut kimlikler. */
+    @Query("SELECT id FROM categories")
+    suspend fun allCategoryIds(): List<String>
+
+    @Query("SELECT id FROM subcategories")
+    suspend fun allSubCategoryIds(): List<String>
 }

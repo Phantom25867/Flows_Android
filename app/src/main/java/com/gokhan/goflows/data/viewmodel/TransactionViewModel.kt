@@ -91,10 +91,29 @@ class TransactionViewModel(
      * Bellekteki işlem listesini veritabanına eşitler: yalnızca eklenen/değişen satırlar yazılır,
      * listede olmayanlar silinir. Mutex, art arda gelen eşitlemelerin sırasını korur.
      */
+    /** Kategorisi bulunamayan kayıt için türüne uygun yerleşik kategori. */
+    private fun fallbackCategoryId(type: TransactionType): String = when (type) {
+        TransactionType.INCOME -> "inc_other"
+        TransactionType.TRANSFER -> "transfer"
+        else -> "exp_general"
+    }
+
     suspend fun syncTransactions(transactions: List<TransactionEntity>) =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
-                val target = transactions.associateBy { it.id }
+                // Var olmayan kategori/alt kategori kimliği (ör. silinmiş özel kategori, eski yedek)
+                // yabancı anahtar hatasıyla tüm yazımı düşürüp uygulamayı çökertiyordu; kayıt da
+                // Room'a hiç girmediği için yeniden açılışta kayboluyordu. Yazmadan önce düzeltilir.
+                val categoryIds = categoryDao.allCategoryIds().toHashSet()
+                val subCategoryIds = categoryDao.allSubCategoryIds().toHashSet()
+                val target = transactions.map { entity ->
+                    val safeCategory = entity.categoryId.takeIf { it in categoryIds }
+                        ?: fallbackCategoryId(entity.type).takeIf { it in categoryIds }
+                        ?: entity.categoryId
+                    val safeSub = entity.subCategoryId?.takeIf { it in subCategoryIds }
+                    if (safeCategory == entity.categoryId && safeSub == entity.subCategoryId) entity
+                    else entity.copy(categoryId = safeCategory, subCategoryId = safeSub)
+                }.associateBy { it.id }
                 val upserts = target.values.filter { lastSynced[it.id] != it }
                 val deletedIds = lastSynced.keys.filter { it !in target }
                 if (upserts.isNotEmpty() || deletedIds.isNotEmpty()) {
