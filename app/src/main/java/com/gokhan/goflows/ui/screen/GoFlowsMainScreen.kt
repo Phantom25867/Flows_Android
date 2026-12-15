@@ -328,9 +328,12 @@ fun GoFlowsMainScreen(
 
     // Firestore ile anlık eşitleme (telefon ↔ web ↔ iOS). Hesap silinirken durdurulur.
     var cloudSyncEnabled by remember { mutableStateOf(true) }
+    // Hesap silme yarıda kalınca artırılır: eşitleme baştan (ilk eşitleme gibi) kurulur.
+    var cloudSyncGeneration by remember { mutableIntStateOf(0) }
     CloudSyncEffects(
         viewModel = transactionViewModel,
         enabled = cloudSyncEnabled,
+        generation = cloudSyncGeneration,
         roomInitialized = roomInitialized,
         transactions = transactions,
         categoryLimits = categoryLimits,
@@ -365,21 +368,37 @@ fun GoFlowsMainScreen(
     // ---- Hesap silme (Ayarlar → Hesap → Hesabı sil) ----
     val accountAuth = remember { AuthUserManager() }
 
+    /**
+     * Silme yarıda kaldığında: buluttan silinmiş olabilecek koleksiyonlar yerelden de silinmesin diye
+     * eşitleme ilk eşitleme gibi yeniden kurulur. İlk eşitlemede hiçbir şey silinmez, yalnızca yerelde
+     * olan kayıtlar buluta geri yüklenir; böylece telefondaki veri buluta geri döner.
+     */
+    fun restoreCloudSyncAfterFailedDeletion() {
+        transactionViewModel.resetCloudSyncState()
+        cloudSyncGeneration++
+        cloudSyncEnabled = true
+    }
+
     /** Yeniden doğrulamadan sonra: buluttaki veri, Firebase kullanıcısı ve bu cihazdaki veri silinir. */
     fun finishAccountDeletion(onResult: (String?) -> Unit) {
         coroutineScope.launch {
             cloudSyncEnabled = false
+            // Ekran durumundaki dinleyiciler bir sonraki karede kaldırılır; silme başlamadan önce
+            // kaldırılmış olsunlar ki buluttaki silmeler ekrana (ve oradan Room'a) yansımasın.
+            repeat(2) { withFrameNanos { } }
             val cloudResult = runCatching { transactionViewModel.deleteCloudData() }
                 .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
             if (cloudResult.isFailure) {
                 Log.w("AccountDeletion", "Bulut verisi silinemedi", cloudResult.exceptionOrNull())
-                cloudSyncEnabled = true
+                restoreCloudSyncAfterFailedDeletion()
                 onResult(txt(R.string.hesap_silinemedi))
                 return@launch
             }
             val authResult = accountAuth.deleteCurrentUser()
             if (authResult.isFailure) {
+                // Bulut verisi silindi ama hesap duruyor: telefondaki veri buluta geri yüklenir.
                 Log.w("AccountDeletion", "Firebase kullanıcısı silinemedi", authResult.exceptionOrNull())
+                restoreCloudSyncAfterFailedDeletion()
                 onResult(AuthUserManager.errorMessage(authResult.exceptionOrNull()!!))
                 return@launch
             }
@@ -389,6 +408,12 @@ fun GoFlowsMainScreen(
             Toast.makeText(context, txt(R.string.hesap_silindi), Toast.LENGTH_LONG).show()
             onLogout()
         }
+    }
+
+    // Bulut eşitlemesi durduysa (izin hatası, kurallar vb.) kullanıcıya oturum başına bir kez söylenir.
+    val cloudSyncError by transactionViewModel.cloud.syncError.collectAsState()
+    LaunchedEffect(cloudSyncError) {
+        if (cloudSyncError) snackbarHostState.showSnackbar(txt(R.string.bulut_esitleme_hatasi), withDismissAction = true)
     }
 
     val accountUsesPassword = remember(userId) { "password" in accountAuth.currentProviders() }

@@ -656,6 +656,7 @@
     <string name="hesap_silme_google">Aby potwierdzić, musisz ponownie zalogować się kontem Google.</string>
     <string name="kalici_olarak_sil">Usuń trwale</string>
     <string name="hesap_silinemedi">Nie udało się usunąć konta. Sprawdź połączenie z internetem i spróbuj ponownie.</string>
+    <string name="bulut_esitleme_hatasi">Synchronizacja z chmurą została zatrzymana; zmiany są na razie tylko na tym urządzeniu. Otwórz aplikację ponownie.</string>
     <string name="hesap_silindi">Twoje konto zostało usunięte.</string>
     <string name="google_giris_yapilandirilmadi">Logowanie przez Google nie jest jeszcze skonfigurowane w tej wersji.</string>
     <string name="google_giris_basarisiz">Logowanie przez Google nie powiodło się. Spróbuj ponownie.</string>

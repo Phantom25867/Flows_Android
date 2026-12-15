@@ -685,6 +685,7 @@ hesap_silme_sifre	Dein Passwort zur Bestätigung
 hesap_silme_google	Zur Bestätigung wirst du gebeten, dich erneut mit deinem Google-Konto anzumelden.
 kalici_olarak_sil	Endgültig löschen
 hesap_silinemedi	Das Konto konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.
+bulut_esitleme_hatasi	Die Cloud-Synchronisierung wurde angehalten; deine Änderungen sind vorerst nur auf diesem Gerät. Öffne die App erneut.
 hesap_silindi	Dein Konto wurde gelöscht.
 google_giris_yapilandirilmadi	Die Anmeldung mit Google ist in dieser Version noch nicht eingerichtet.
 google_giris_basarisiz	Anmeldung mit Google fehlgeschlagen. Bitte versuche es erneut.

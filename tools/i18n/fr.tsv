@@ -701,6 +701,7 @@ hesap_silme_sifre	Votre mot de passe pour confirmer
 hesap_silme_google	Pour confirmer, vous devrez vous reconnecter avec votre compte Google.
 kalici_olarak_sil	Supprimer définitivement
 hesap_silinemedi	Impossible de supprimer le compte. Vérifiez votre connexion Internet et réessayez.
+bulut_esitleme_hatasi	La synchronisation cloud s'est arrêtée ; vos modifications ne sont pour l'instant que sur cet appareil. Rouvrez l'appli.
 hesap_silindi	Votre compte a été supprimé.
 google_giris_yapilandirilmadi	La connexion avec Google n'est pas encore configurée dans cette version.
 google_giris_basarisiz	La connexion avec Google a échoué. Veuillez réessayer.
