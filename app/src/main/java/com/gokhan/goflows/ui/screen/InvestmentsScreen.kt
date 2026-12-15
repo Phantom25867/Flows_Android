@@ -348,6 +348,14 @@ internal fun parseDecimalInput(raw: String): Double? {
     return value.setScale(8, RoundingMode.HALF_UP).toDouble().takeIf { it.isFinite() && it > 0.0 }
 }
 
+/** Tutarı düzenleme alanına yazar: en fazla 2 ondalık, binlik ayırıcısız (görsel biçim alanda uygulanır). */
+private fun formatAmountInput(value: Double): String =
+    NumberFormat.getNumberInstance(CurrencyPreference.locale).apply {
+        isGroupingUsed = false
+        minimumFractionDigits = 0
+        maximumFractionDigits = 2
+    }.format(value)
+
 /** Fiyatı düzenleme alanına yazar: 1'in altındaki fiyatlarda 8 ondalığa kadar. */
 private fun formatDecimalInput(value: Double): String =
     NumberFormat.getNumberInstance(CurrencyPreference.locale).apply {
@@ -986,6 +994,9 @@ private fun TradeEditorDialog(
     var quantityText by remember { mutableStateOf(existing?.let { formatDecimalInput(it.quantity) } ?: "") }
     var priceText by remember { mutableStateOf(existing?.let { formatDecimalInput(it.unitPrice) } ?: "") }
     var priceEdited by remember { mutableStateOf(existing != null) }
+    var amountText by remember { mutableStateOf(existing?.let { formatAmountInput(it.quantity * it.unitPrice) } ?: "") }
+    // Son düzenlenen alan tutarsa miktar, miktarsa tutar hesaplanır.
+    var amountDriven by remember { mutableStateOf(false) }
     var linkAccount by remember { mutableStateOf(existing?.accountId != null) }
     var accountId by remember { mutableStateOf(existing?.accountId ?: accounts.firstOrNull()?.id) }
 
@@ -1001,6 +1012,30 @@ private fun TradeEditorDialog(
     val suggested = unitPriceOf(asset, currency, rates, useAsk = side == TradeSide.BUY)
     LaunchedEffect(suggested) {
         if (!priceEdited && suggested != null) priceText = formatDecimalInput(suggested)
+    }
+
+    fun onQuantityChange(v: String) {
+        quantityText = v.take(20)
+        amountDriven = false
+        val q = parseDecimalInput(v)
+        val p = parseDecimalInput(priceText)
+        amountText = if (q != null && p != null) formatAmountInput(q * p) else ""
+    }
+    fun onAmountChange(v: String) {
+        amountText = MoneyInput.sanitize(v, 2, CurrencyPreference.locale)
+        amountDriven = true
+        val a = parseDecimalInput(amountText)
+        val p = parseDecimalInput(priceText)
+        quantityText = if (a != null && p != null) formatDecimalInput(a / p) else ""
+    }
+    // Fiyat her değiştiğinde (elle ya da öneriyle) diğer alan yeniden hesaplanır.
+    LaunchedEffect(priceText) {
+        val p = parseDecimalInput(priceText) ?: return@LaunchedEffect
+        if (amountDriven) {
+            parseDecimalInput(amountText)?.let { quantityText = formatDecimalInput(it / p) }
+        } else {
+            parseDecimalInput(quantityText)?.let { amountText = formatAmountInput(it * p) }
+        }
     }
 
     val quantity = parseDecimalInput(quantityText)
@@ -1053,7 +1088,7 @@ private fun TradeEditorDialog(
                 }
                 OutlinedTextField(
                     value = quantityText,
-                    onValueChange = { quantityText = it.take(20) },
+                    onValueChange = { onQuantityChange(it) },
                     singleLine = true,
                     label = {
                         Text(
@@ -1091,6 +1126,17 @@ private fun TradeEditorDialog(
                     label = { Text(txt(R.string.inv_unit_price)) },
                     suffix = { Text(currency, color = GoFlowsColors.textSecondary) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                    colors = dialogFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { onAmountChange(it) },
+                    visualTransformation = MoneyVisualTransformation(CurrencyPreference.locale, 0),
+                    singleLine = true,
+                    label = { Text(txt(R.string.inv_amount)) },
+                    suffix = { Text(currency, color = GoFlowsColors.textSecondary) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
                     colors = dialogFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )

@@ -517,6 +517,7 @@
     <string name="inv_sell_title">Venda: %1$s</string>
     <string name="inv_quantity">Quantidade</string>
     <string name="inv_unit_price">Preço unitário</string>
+    <string name="inv_amount">Valor</string>
     <string name="inv_total_amount">Total: %1$s</string>
     <string name="inv_current_price">Cotação atual: %1$s</string>
     <string name="inv_price_loading">Obtendo a cotação atual…</string>

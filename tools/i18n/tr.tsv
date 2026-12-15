@@ -542,6 +542,7 @@ inv_buy_title	Alım: %1$s
 inv_sell_title	Satış: %1$s
 inv_quantity	Miktar
 inv_unit_price	Birim fiyat
+inv_amount	Tutar
 inv_total_amount	Toplam: %1$s
 inv_current_price	Güncel fiyat: %1$s
 inv_price_loading	Güncel fiyat alınıyor…

@@ -517,6 +517,7 @@
     <string name="inv_sell_title">売却: %1$s</string>
     <string name="inv_quantity">数量</string>
     <string name="inv_unit_price">単価</string>
+    <string name="inv_amount">金額</string>
     <string name="inv_total_amount">合計: %1$s</string>
     <string name="inv_current_price">現在値: %1$s</string>
     <string name="inv_price_loading">現在値を取得しています…</string>

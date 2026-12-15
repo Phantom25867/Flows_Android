@@ -528,6 +528,7 @@ inv_buy_title	매수: %1$s
 inv_sell_title	매도: %1$s
 inv_quantity	수량
 inv_unit_price	단가
+inv_amount	금액
 inv_total_amount	합계: %1$s
 inv_current_price	현재가: %1$s
 inv_price_loading	현재가를 가져오는 중…

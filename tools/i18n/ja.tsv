@@ -528,6 +528,7 @@ inv_buy_title	購入: %1$s
 inv_sell_title	売却: %1$s
 inv_quantity	数量
 inv_unit_price	単価
+inv_amount	金額
 inv_total_amount	合計: %1$s
 inv_current_price	現在値: %1$s
 inv_price_loading	現在値を取得しています…

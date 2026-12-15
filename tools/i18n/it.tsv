@@ -556,6 +556,7 @@ inv_buy_title	Acquisto: %1$s
 inv_sell_title	Vendita: %1$s
 inv_quantity	Quantità
 inv_unit_price	Prezzo unitario
+inv_amount	Importo
 inv_total_amount	Totale: %1$s
 inv_current_price	Prezzo attuale: %1$s
 inv_price_loading	Recupero del prezzo attuale…

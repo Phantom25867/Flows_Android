@@ -570,6 +570,7 @@ inv_buy_title	Kupno: %1$s
 inv_sell_title	Sprzedaż: %1$s
 inv_quantity	Ilość
 inv_unit_price	Cena jednostkowa
+inv_amount	Kwota
 inv_total_amount	Razem: %1$s
 inv_current_price	Aktualna cena: %1$s
 inv_price_loading	Pobieranie aktualnej ceny…

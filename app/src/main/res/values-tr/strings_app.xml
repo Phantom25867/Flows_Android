@@ -517,6 +517,7 @@
     <string name="inv_sell_title">Satış: %1$s</string>
     <string name="inv_quantity">Miktar</string>
     <string name="inv_unit_price">Birim fiyat</string>
+    <string name="inv_amount">Tutar</string>
     <string name="inv_total_amount">Toplam: %1$s</string>
     <string name="inv_current_price">Güncel fiyat: %1$s</string>
     <string name="inv_price_loading">Güncel fiyat alınıyor…</string>

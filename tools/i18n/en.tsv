@@ -542,6 +542,7 @@ inv_buy_title	Buy: %1$s
 inv_sell_title	Sell: %1$s
 inv_quantity	Quantity
 inv_unit_price	Unit price
+inv_amount	Amount
 inv_total_amount	Total: %1$s
 inv_current_price	Current price: %1$s
 inv_price_loading	Getting the current price…

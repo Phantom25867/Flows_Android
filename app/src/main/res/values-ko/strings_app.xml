@@ -517,6 +517,7 @@
     <string name="inv_sell_title">매도: %1$s</string>
     <string name="inv_quantity">수량</string>
     <string name="inv_unit_price">단가</string>
+    <string name="inv_amount">금액</string>
     <string name="inv_total_amount">합계: %1$s</string>
     <string name="inv_current_price">현재가: %1$s</string>
     <string name="inv_price_loading">현재가를 가져오는 중…</string>

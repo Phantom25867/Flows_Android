@@ -517,6 +517,7 @@
     <string name="inv_sell_title">Sell: %1$s</string>
     <string name="inv_quantity">Quantity</string>
     <string name="inv_unit_price">Unit price</string>
+    <string name="inv_amount">Amount</string>
     <string name="inv_total_amount">Total: %1$s</string>
     <string name="inv_current_price">Current price: %1$s</string>
     <string name="inv_price_loading">Getting the current price…</string>
