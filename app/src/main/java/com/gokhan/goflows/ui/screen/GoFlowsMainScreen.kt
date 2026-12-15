@@ -8492,9 +8492,10 @@ fun RecentTransactionsCard(
     onSeeAllClick: () -> Unit,
     onItemClick: (TransactionItem) -> Unit = {}
 ) {
-    // Kart tam genişlikte ve içeriği kadar yüksektir; işlemler başlığın hemen altında listelenir.
+    // Kart tam genişlikte ve içeriği kadar yüksektir; tüm karta dokunmak tüm kayıtları açar (diğer kartlar gibi).
     Card(
-        Modifier.fillMaxWidth(),
+        onClick = onSeeAllClick,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card)
     ) {
@@ -8502,24 +8503,7 @@ fun RecentTransactionsCard(
             Modifier.fillMaxWidth().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(txt(R.string.son_islemler), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                // Dokunma alanı yazının kendisinden geniş tutulur.
-                Text(
-                    text = txt(R.string.tumu_2),
-                    color = GoFlowsColors.green,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onSeeAllClick)
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                )
-            }
+            Text(txt(R.string.son_islemler), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
 
             if (recentItems.isEmpty()) {
                 Text(txt(R.string.henuz_islem_kaydi_bulunmuyor), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
