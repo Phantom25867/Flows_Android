@@ -559,6 +559,15 @@
     <string name="metal_gold_ounce">金（トロイオンス）</string>
     <string name="metal_silver_ounce">銀（トロイオンス）</string>
     <string name="restore_confirm_text">現在の取引、口座、上限、貯蓄、投資はバックアップのデータに置き換えられます。この操作は元に戻せません。</string>
+    <string name="hesabi_sil">アカウントを削除</string>
+    <string name="hesabi_sil_aciklama">アカウントとすべてのデータを完全に削除します</string>
+    <string name="hesap_silme_uyari">アカウントとすべてのデータ（取引、口座、投資、プロフィール）が完全に削除されます。元に戻せません。確認のためパスワードを入力してください。</string>
+    <string name="hesap_silme_sifre">パスワード</string>
+    <string name="hesap_silme_onay">アカウントを完全に削除</string>
+    <string name="yedek_onay_baslik">バックアップを復元しますか？</string>
+    <string name="yedek_onizleme">バックアップ内: 取引 %1$d件、口座 %2$d件、投資資産 %3$d件、売買 %4$d件、積立 %5$d件。現在のデータは置き換えられ、その前に自動バックアップが作成されます。</string>
+    <string name="yedek_bozuk_iptal">バックアップファイルが破損しています。%1$d件中 %2$d件しか読み取れませんでした。復元を中止しました。データは変更されていません。</string>
+    <string name="yedek_geri_yukleme_iptal">復元を中止しました: 現在のデータの自動バックアップを保存できませんでした。</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

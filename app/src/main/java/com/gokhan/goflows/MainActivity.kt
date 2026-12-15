@@ -17,7 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.gokhan.goflows.data.auth.AuthUserManager
+import com.gokhan.goflows.data.backup.ExportCache
 import com.gokhan.goflows.data.local.UserDataStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.ui.screen.GoFlowsMainScreen
@@ -35,6 +38,8 @@ class MainActivity : ComponentActivity() {
         // Sistem açılış ekranı (Theme.GoFlows.Starting) super.onCreate'ten önce kurulmalı.
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Önceki oturumdan kalan düz metin dışa aktarımları (CSV / JSON) açılışta silinir.
+        ExportCache.clear(this)
         Strings.bind(this)
         enableEdgeToEdge()
         setContent {
@@ -42,6 +47,15 @@ class MainActivity : ComponentActivity() {
             GoFlowsTheme(darkTheme = true, dynamicColor = false) {
                 GoFlowsApp()
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Paylaşım sayfasından dönüldüğünde paylaşılan dosya artık gerekli değildir.
+        if (ExportCache.sharePending) {
+            ExportCache.sharePending = false
+            ExportCache.clear(this)
         }
     }
 }
@@ -92,6 +106,15 @@ private fun GoFlowsApp() {
                         onLogout = {
                             authManager.signOut()
                             stage = AppStage.Login
+                        },
+                        onDeleteAccount = { password ->
+                            val result = authManager.deleteCurrentAccount(password)
+                            if (result.isSuccess) {
+                                // Hesap Firebase'de silindi; bu kullanıcının yerel verisi de temizlenir.
+                                withContext(Dispatchers.IO) { UserDataStore.deleteLocalData(context, userId) }
+                                stage = AppStage.Login
+                            }
+                            result
                         }
                     )
                 }

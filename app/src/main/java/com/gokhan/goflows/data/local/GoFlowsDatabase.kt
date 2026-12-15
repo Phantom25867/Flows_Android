@@ -84,6 +84,11 @@ abstract class GoFlowsDatabase : RoomDatabase() {
 
         val ALL_MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 
+        /** Hesap silinirken açık veritabanı kapatılır ve önbellekten çıkarılır. */
+        fun close(userId: String) {
+            instances.remove(UserDataStore.databaseName(userId))?.close()
+        }
+
         fun getInstance(context: Context, userId: String): GoFlowsDatabase {
             val name = UserDataStore.databaseName(userId)
             return instances[name] ?: synchronized(this) {

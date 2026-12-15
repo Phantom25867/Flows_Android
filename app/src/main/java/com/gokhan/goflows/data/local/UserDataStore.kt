@@ -3,6 +3,8 @@ package com.gokhan.goflows.data.local
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.gokhan.goflows.data.backup.AutoBackup
+import com.gokhan.goflows.data.backup.ExportCache
 import java.io.File
 
 /**
@@ -22,6 +24,24 @@ object UserDataStore {
 
     fun userPrefs(context: Context, userId: String): SharedPreferences =
         context.getSharedPreferences(prefsName(userId), Context.MODE_PRIVATE)
+
+    /**
+     * Hesap silindikten sonra kullanıcıya ait yerel veriyi temizler: Room dosyası (WAL/SHM dahil),
+     * SharedPreferences, profil fotoğrafı, otomatik yedekler ve paylaşım önbelleği.
+     * Ortak ayarlar (DataStore: para birimi, dil vb.) cihaz genelinde olduğu için silinmez.
+     */
+    fun deleteLocalData(context: Context, userId: String) {
+        GoFlowsDatabase.close(userId)
+        context.deleteDatabase(databaseName(userId))
+
+        val prefs = userPrefs(context, userId)
+        prefs.getString("profile_photo_path", null)?.let { File(it).delete() }
+        prefs.edit(commit = true) { clear() }
+        context.deleteSharedPreferences(prefsName(userId))
+
+        AutoBackup.deleteAll(context, userId)
+        ExportCache.clear(context)
+    }
 
     /**
      * Kullanıcı ayrımından önceki sürümlerde tutulan ortak veriyi, bu sürümde giriş yapan

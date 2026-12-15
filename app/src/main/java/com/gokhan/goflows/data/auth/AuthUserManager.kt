@@ -3,6 +3,7 @@ package com.gokhan.goflows.data.auth
 import android.util.Log
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -18,6 +19,7 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import com.gokhan.goflows.R
 import com.gokhan.goflows.i18n.txt
 
@@ -148,6 +150,30 @@ class AuthUserManager(
         auth.signOut()
     }
 
+    /**
+     * Hesabı kalıcı olarak siler (Play'in hesap silme zorunluluğu).
+     *
+     * Sıra önemlidir: önce şifre ile yeniden doğrulama (Firebase, hassas işlemler için yakın zamanda
+     * giriş ister), sonra Firestore'daki users/{uid} belgesi, en son Firebase Auth kullanıcısı.
+     * Auth silindikten sonra Firestore'a yetkili erişim kalmayacağı için belge önce silinir.
+     * Yerel veri temizliği çağıran tarafta yapılır (bkz. UserDataStore.deleteLocalData).
+     */
+    suspend fun deleteCurrentAccount(password: String): Result<Unit> = runAuthCatching {
+        val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        val email = user.email ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+
+        // Firestore çevrimdışıyken silme onayı gelmez; sonsuza kadar beklememek için zaman aşımı konur.
+        val deleted = withTimeoutOrNull(DELETE_TIMEOUT_MS) {
+            firestore.collection("users").document(user.uid).delete().await()
+            true
+        }
+        if (deleted == null) throw FirebaseNetworkException(NETWORK_TIMEOUT_MESSAGE)
+
+        user.delete().await()
+        Unit
+    }
+
     /** Coroutine iptalini yutmadan diğer hataları Result.failure'a çevirir. */
     private inline fun <T> runAuthCatching(block: () -> T): Result<T> = try {
         Result.success(block())
@@ -159,6 +185,8 @@ class AuthUserManager(
 
     companion object {
         private const val TAG = "AuthUserManager"
+        private const val DELETE_TIMEOUT_MS = 20_000L
+        private const val NETWORK_TIMEOUT_MESSAGE = "Firestore silme işlemi zaman aşımına uğradı."
 
         /** Firebase hatalarını kullanıcıya gösterilecek Türkçe mesaja çevirir. */
         fun errorMessage(error: Throwable): String = when (error) {

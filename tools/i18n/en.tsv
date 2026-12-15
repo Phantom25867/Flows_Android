@@ -586,3 +586,12 @@ metal_silver_gram	Silver (gram)
 metal_gold_ounce	Gold (troy ounce)
 metal_silver_ounce	Silver (troy ounce)
 restore_confirm_text	Your current transactions, accounts, limits, savings and investments will be replaced with the data in the backup. This cannot be undone.
+hesabi_sil	Delete account
+hesabi_sil_aciklama	Permanently deletes your account and all data
+hesap_silme_uyari	Your account and all data (transactions, accounts, investments, profile) will be permanently deleted. This cannot be undone. Enter your password to confirm.
+hesap_silme_sifre	Password
+hesap_silme_onay	Permanently delete my account
+yedek_onay_baslik	Restore backup?
+yedek_onizleme	The backup contains %1$d transactions, %2$d accounts, %3$d investment assets, %4$d trades and %5$d savings contributions. Current data will be replaced; an automatic backup of the current data is made first.
+yedek_bozuk_iptal	The backup file is corrupt: only %2$d of %1$d records could be read. Restore cancelled, your data was not changed.
+yedek_geri_yukleme_iptal	Restore cancelled: the automatic backup of the current data could not be saved.

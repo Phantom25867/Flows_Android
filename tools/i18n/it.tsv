@@ -601,3 +601,12 @@ metal_silver_gram	Argento (grammo)
 metal_gold_ounce	Oro (oncia troy)
 metal_silver_ounce	Argento (oncia troy)
 restore_confirm_text	Le tue transazioni, i conti, i limiti, i risparmi e gli investimenti attuali verranno sostituiti con i dati del backup. Questa azione non può essere annullata.
+hesabi_sil	Elimina account
+hesabi_sil_aciklama	Elimina definitivamente l'account e tutti i dati
+hesap_silme_uyari	Il tuo account e tutti i dati (movimenti, conti, investimenti, profilo) verranno eliminati definitivamente. Non è reversibile. Inserisci la password per confermare.
+hesap_silme_sifre	Password
+hesap_silme_onay	Elimina definitivamente il mio account
+yedek_onay_baslik	Ripristinare il backup?
+yedek_onizleme	Il backup contiene %1$d movimenti, %2$d conti, %3$d asset di investimento, %4$d operazioni e %5$d contributi di risparmio. I dati attuali verranno sostituiti; prima viene creato un backup automatico di questi dati.
+yedek_bozuk_iptal	Il file di backup è danneggiato: sono stati letti solo %2$d record su %1$d. Ripristino annullato, i tuoi dati non sono stati modificati.
+yedek_geri_yukleme_iptal	Ripristino annullato: non è stato possibile salvare il backup automatico dei dati attuali.

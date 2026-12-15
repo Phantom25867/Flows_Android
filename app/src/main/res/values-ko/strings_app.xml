@@ -559,6 +559,15 @@
     <string name="metal_gold_ounce">금 (트로이온스)</string>
     <string name="metal_silver_ounce">은 (트로이온스)</string>
     <string name="restore_confirm_text">현재 거래, 계좌, 한도, 저축 및 투자가 백업 데이터로 대체됩니다. 이 작업은 되돌릴 수 없습니다.</string>
+    <string name="hesabi_sil">계정 삭제</string>
+    <string name="hesabi_sil_aciklama">계정과 모든 데이터를 영구적으로 삭제합니다</string>
+    <string name="hesap_silme_uyari">계정과 모든 데이터(거래, 계좌, 투자, 프로필)가 영구적으로 삭제됩니다. 되돌릴 수 없습니다. 확인하려면 비밀번호를 입력하세요.</string>
+    <string name="hesap_silme_sifre">비밀번호</string>
+    <string name="hesap_silme_onay">계정을 영구적으로 삭제</string>
+    <string name="yedek_onay_baslik">백업을 복원할까요?</string>
+    <string name="yedek_onizleme">백업에 거래 %1$d건, 계좌 %2$d개, 투자 자산 %3$d개, 매매 %4$d건, 저축 납입 %5$d건이 있습니다. 현재 데이터는 교체되며, 먼저 현재 데이터의 자동 백업이 만들어집니다.</string>
+    <string name="yedek_bozuk_iptal">백업 파일이 손상되었습니다. %1$d건 중 %2$d건만 읽을 수 있었습니다. 복원을 취소했으며 데이터는 변경되지 않았습니다.</string>
+    <string name="yedek_geri_yukleme_iptal">복원 취소: 현재 데이터의 자동 백업을 저장하지 못했습니다.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>

@@ -138,7 +138,11 @@ import com.gokhan.goflows.data.reminders.RecurringRecord
 import com.gokhan.goflows.notifications.GoFlowsNotifications
 import com.gokhan.goflows.notifications.ReminderWorker
 import com.gokhan.goflows.data.reminders.UpcomingPayments
+import com.gokhan.goflows.data.local.entity.AccountEntity
+import com.gokhan.goflows.data.local.entity.AssetEntity
+import com.gokhan.goflows.data.local.entity.AssetTradeEntity
 import com.gokhan.goflows.data.local.entity.TransactionEntity
+import com.gokhan.goflows.data.backup.AutoBackup
 import com.gokhan.goflows.data.model.TransactionType
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gokhan.goflows.data.viewmodel.TransactionViewModel
@@ -1008,8 +1012,11 @@ private fun encodeTransactions(items: List<TransactionItem>): String = JSONArray
     }
 }.toString()
 
-private fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem> {
-    val raw = prefs.getString("transactions_json", null) ?: return emptyList()
+private fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem> =
+    decodeTransactionsJson(prefs.getString("transactions_json", null))
+
+private fun decodeTransactionsJson(raw: String?): List<TransactionItem> {
+    if (raw == null) return emptyList()
     return runCatching {
         val json = JSONArray(raw)
         buildList {
@@ -1109,8 +1116,11 @@ private fun encodeSavingsContributions(items: List<SavingsContribution>): String
     }
 }.toString()
 
-private fun decodeSavingsContributions(prefs: SharedPreferences): List<SavingsContribution> {
-    val raw = prefs.getString("savings_contributions_json", null) ?: return emptyList()
+private fun decodeSavingsContributions(prefs: SharedPreferences): List<SavingsContribution> =
+    decodeSavingsContributionsJson(prefs.getString("savings_contributions_json", null))
+
+private fun decodeSavingsContributionsJson(raw: String?): List<SavingsContribution> {
+    if (raw == null) return emptyList()
     return runCatching {
         val json = JSONArray(raw)
         buildList {
@@ -1124,6 +1134,106 @@ private fun decodeSavingsContributions(prefs: SharedPreferences): List<SavingsCo
             }
         }
     }.getOrDefault(emptyList())
+}
+
+/** Yedekteki kayıt sayıları; geri yükleme öncesi ön izlemede gösterilir. */
+data class BackupCounts(
+    val transactions: Int,
+    val accounts: Int,
+    val assets: Int,
+    val trades: Int,
+    val contributions: Int,
+)
+
+/** Yedek dosyasının incelemesi. Hiçbir veri yazılmadan üretilir. */
+sealed interface BackupInspection {
+    /** GoFlows yedeği değil ya da JSON olarak okunamıyor. */
+    data object Invalid : BackupInspection
+
+    /** Dosyadaki kayıtların bir kısmı çözülemiyor: geri yükleme yapılmaz. */
+    data class Corrupt(val expected: Int, val readable: Int) : BackupInspection
+
+    data class Valid(val counts: BackupCounts) : BackupInspection
+}
+
+private class BrokenBackupException(val expected: Int, val readable: Int) : Exception()
+
+/** Geri yüklemeye hazır, henüz hiçbir yere yazılmamış yedek içeriği. */
+private class BackupContent(
+    val json: JSONObject,
+    val transactionsRaw: String,
+    val transactions: List<TransactionItem>,
+    val contributionsRaw: String?,
+    val contributions: List<SavingsContribution>,
+    val accounts: List<AccountEntity>?,
+    val investments: Pair<List<AssetEntity>, List<AssetTradeEntity>>?,
+    val counts: BackupCounts,
+)
+
+/**
+ * Yedeği tamamen çözer ve her bölümde dosyadaki kayıt sayısını çözülen sayıyla karşılaştırır.
+ * Bozuk bir kayıt sessizce atlanırsa eksik veriyle geri yükleme mevcut verinin silinmesine yol açardı;
+ * bu yüzden sayı tutmazsa [BrokenBackupException] fırlatılır. Bu fonksiyon hiçbir şey yazmaz.
+ */
+private fun readBackup(raw: String): BackupContent {
+    val obj = JSONObject(raw)
+    if (!obj.has("transactions_json")) throw IllegalArgumentException("GoFlows yedeği değil")
+
+    val txRaw = obj.getString("transactions_json")
+    val txExpected = JSONArray(txRaw).length()
+    val transactions = decodeTransactionsJson(txRaw)
+
+    // Eski sürüm yedeklerinde bu alanlar olmayabilir: yoksa mevcut veriye dokunulmaz.
+    val contribRaw = obj.optString("savings_contributions_json", "").takeIf { it.isNotBlank() }
+    val contribExpected = contribRaw?.let { JSONArray(it).length() } ?: 0
+    val contributions = decodeSavingsContributionsJson(contribRaw)
+
+    val accountsRaw = obj.optString("accounts_json", "").takeIf { it.isNotBlank() }
+    val accountsExpected = accountsRaw?.let { JSONArray(it).length() } ?: 0
+    val accounts = accountsRaw?.let { decodeAccounts(it) }
+
+    val invRaw = obj.optString("investments_json", "").takeIf { it.isNotBlank() }
+    val invRoot = invRaw?.let { JSONObject(it) }
+    val assetsExpected = invRoot?.optJSONArray("assets")?.length() ?: 0
+    val tradesExpected = invRoot?.optJSONArray("trades")?.length() ?: 0
+    val investments = invRaw?.let { decodeInvestments(it) }
+    if (invRaw != null && investments == null) throw BrokenBackupException(assetsExpected + tradesExpected, 0)
+
+    val checks = listOf(
+        txExpected to transactions.size,
+        contribExpected to contributions.size,
+        accountsExpected to (accounts?.size ?: 0),
+        assetsExpected to (investments?.first?.size ?: 0),
+        tradesExpected to (investments?.second?.size ?: 0),
+    )
+    if (checks.any { (expected, readable) -> expected != readable }) {
+        throw BrokenBackupException(checks.sumOf { it.first }, checks.sumOf { it.second })
+    }
+
+    return BackupContent(
+        json = obj,
+        transactionsRaw = txRaw,
+        transactions = transactions,
+        contributionsRaw = contribRaw,
+        contributions = contributions,
+        accounts = accounts,
+        investments = investments,
+        counts = BackupCounts(
+            transactions = transactions.size,
+            accounts = accounts?.size ?: 0,
+            assets = investments?.first?.size ?: 0,
+            trades = investments?.second?.size ?: 0,
+            contributions = contributions.size,
+        ),
+    )
+}
+
+internal fun inspectBackup(raw: String): BackupInspection = try {
+    BackupInspection.Valid(readBackup(raw).counts)
+} catch (e: BrokenBackupException) {
+    BackupInspection.Corrupt(e.expected, e.readable)
+} catch (e: Exception) {
+    BackupInspection.Invalid
 }
 
 private fun formatSignedCurrency(amount: Double, type: TransactionType, showDecimals: Boolean = true): String {
@@ -1362,7 +1472,9 @@ private val DashboardCardsSaver = listSaver<List<DashboardCardItem>, String>(
 @Composable
 fun GoFlowsMainScreen(
     userId: String,
-    onLogout: () -> Unit = {}
+    onLogout: () -> Unit = {},
+    /** Hesabı siler (şifre ile). Başarılıysa yerel veriyi çağıran taraf temizler ve girişe döner. */
+    onDeleteAccount: suspend (password: String) -> Result<Unit> = { Result.failure(IllegalStateException()) }
 ) {
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showCardManagerSheet by remember { mutableStateOf(false) }
@@ -2363,6 +2475,21 @@ fun GoFlowsMainScreen(
             }
         }
 
+        // Yedek JSON'u: hem "yedekle" hem de geri yüklemeden önceki otomatik yedek bunu kullanır.
+        val buildBackupJson: () -> String = {
+            JSONObject().apply {
+                put("transactions_json", encodeTransactions(transactions))
+                put("category_limits_json", encodeCategoryLimits(categoryLimits))
+                put("savings_contributions_json", encodeSavingsContributions(savingsContributions))
+                put("savings_target", savingsTarget)
+                put("savings_current", savingsCurrent)
+                // Limitler ve birikim ana para biriminde tutulduğu için birimi de yedeklenir.
+                put("main_currency", mainCurrency.code)
+                put("accounts_json", encodeAccounts(accountEntities))
+                put("investments_json", encodeInvestments(assetEntities, tradeEntities))
+            }.toString()
+        }
+
         // Profil ikonu ile açılan sadeleştirilmiş Ayarlar ekranı (tam ekran overlay).
         if (showSettings) {
             SettingsScreen(
@@ -2385,53 +2512,44 @@ fun GoFlowsMainScreen(
                 ratesStatus = exchangeRatesStatusText(exchangeRates, ExchangeRateRepository.isRefreshing, ExchangeRateRepository.lastRefreshFailed),
                 onRefreshRates = { coroutineScope.launch { ExchangeRateRepository.refresh(context, force = true) } },
                 transactions = transactions,
-                onCreateBackup = {
-                    JSONObject().apply {
-                        put("transactions_json", encodeTransactions(transactions))
-                        put("category_limits_json", encodeCategoryLimits(categoryLimits))
-                        put("savings_contributions_json", encodeSavingsContributions(savingsContributions))
-                        put("savings_target", savingsTarget)
-                        put("savings_current", savingsCurrent)
-                        // Limitler ve birikim ana para biriminde tutulduğu için birimi de yedeklenir.
-                        put("main_currency", mainCurrency.code)
-                        put("accounts_json", encodeAccounts(accountEntities))
-                        put("investments_json", encodeInvestments(assetEntities, tradeEntities))
-                    }.toString()
-                },
+                onCreateBackup = buildBackupJson,
+                onInspectBackup = ::inspectBackup,
                 onRestoreBackup = { json ->
                     try {
-                        val obj = JSONObject(json)
-                        // GoFlows yedeği olmayan bir JSON dosyası "başarılı" sayılıp hiçbir şey yüklemeden geçmesin.
-                        if (!obj.has("transactions_json")) return@SettingsScreen false
-                        val txRaw = obj.optString("transactions_json", "")
-                        val limitsRaw = obj.optString("category_limits_json", "")
-                        val contribRaw = obj.optString("savings_contributions_json", "")
+                        // Önce tüm yedek çözülüp sayılar doğrulanır; bozuk yedekte hiçbir şey yazılmaz.
+                        val backup = readBackup(json)
+                        // Geri yüklemeden önce mevcut veri otomatik yedeklenir. Yedek yazılamazsa iptal edilir.
+                        if (AutoBackup.save(context, userId, buildBackupJson()) == null) return@SettingsScreen false
+
+                        val obj = backup.json
                         prefs.edit {
-                            if (txRaw.isNotBlank()) putString("transactions_json", txRaw)
+                            putString("transactions_json", backup.transactionsRaw)
+                            val limitsRaw = obj.optString("category_limits_json", "")
                             if (limitsRaw.isNotBlank()) putString("category_limits_json", limitsRaw)
-                            if (contribRaw.isNotBlank()) putString("savings_contributions_json", contribRaw)
+                            backup.contributionsRaw?.let { putString("savings_contributions_json", it) }
                             if (obj.has("savings_target")) putString("savings_target", obj.getDouble("savings_target").toString())
                             if (obj.has("savings_current")) putString("savings_current", obj.getDouble("savings_current").toString())
                         }
                         transactions.clear()
-                        transactions.addAll(decodeTransactions(prefs))
+                        transactions.addAll(backup.transactions)
                         categoryLimits.clear()
                         categoryLimits.putAll(decodeCategoryLimits(prefs).filterKeys { it.canHaveLimit })
-                        savingsContributions.clear()
-                        savingsContributions.addAll(decodeSavingsContributions(prefs))
+                        // Birikim katkıları yedekte yoksa (eski sürüm) mevcut liste korunur.
+                        if (backup.contributionsRaw != null) {
+                            savingsContributions.clear()
+                            savingsContributions.addAll(backup.contributions)
+                        }
                         savingsTarget = readSavedMoney(prefs, "savings_target", savingsTarget)
                         savingsCurrent = readSavedMoney(prefs, "savings_current", savingsCurrent)
                         val restoredMain = AppCurrency.fromCode(obj.optString("main_currency"))
                         restoredMain?.let { currency = it.displayLabel }
                         // Hesapları olmayan (eski sürüm) yedekte mevcut hesaplar korunur.
-                        val accountsRaw = obj.optString("accounts_json", "")
-                        if (accountsRaw.isNotBlank()) {
-                            val restoredAccounts = decodeAccounts(accountsRaw)
+                        backup.accounts?.let { restoredAccounts ->
                             coroutineScope.launch {
                                 transactionViewModel.replaceAccounts(restoredAccounts, (restoredMain ?: mainCurrency).code)
                             }
                         }
-                        obj.optString("investments_json", "").takeIf { it.isNotBlank() }?.let(::decodeInvestments)?.let { (assets, trades) ->
+                        backup.investments?.let { (assets, trades) ->
                             coroutineScope.launch { transactionViewModel.replaceInvestments(assets, trades) }
                         }
                         true
@@ -2440,6 +2558,7 @@ fun GoFlowsMainScreen(
                         false
                     }
                 },
+                onDeleteAccount = onDeleteAccount,
                 onClearAllData = {
                     // "Tüm işlemleri, limitleri ve birikimleri temizle": birikim hedefi ve
                     // katkılar dahil hiçbir finansal veri geride kalmaz.

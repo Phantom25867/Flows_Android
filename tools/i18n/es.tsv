@@ -601,3 +601,12 @@ metal_silver_gram	Plata (gramo)
 metal_gold_ounce	Oro (onza troy)
 metal_silver_ounce	Plata (onza troy)
 restore_confirm_text	Tus transacciones, cuentas, límites, ahorros e inversiones actuales se reemplazarán con los datos de la copia de seguridad. Esta acción no se puede deshacer.
+hesabi_sil	Eliminar cuenta
+hesabi_sil_aciklama	Elimina la cuenta y todos los datos de forma permanente
+hesap_silme_uyari	Tu cuenta y todos tus datos (movimientos, cuentas, inversiones, perfil) se eliminarán de forma permanente. No se puede deshacer. Introduce tu contraseña para confirmar.
+hesap_silme_sifre	Contraseña
+hesap_silme_onay	Eliminar mi cuenta de forma permanente
+yedek_onay_baslik	¿Restaurar la copia de seguridad?
+yedek_onizleme	La copia contiene %1$d movimientos, %2$d cuentas, %3$d activos de inversión, %4$d operaciones y %5$d aportaciones de ahorro. Los datos actuales se reemplazarán; antes se hará una copia automática de ellos.
+yedek_bozuk_iptal	El archivo de copia está dañado: solo se pudieron leer %2$d de %1$d registros. Restauración cancelada, tus datos no han cambiado.
+yedek_geri_yukleme_iptal	Restauración cancelada: no se pudo guardar la copia automática de los datos actuales.

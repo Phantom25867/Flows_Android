@@ -103,6 +103,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CloudDownload
 
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.PersonRemove
 
 import androidx.compose.material.icons.filled.Edit
 
@@ -212,6 +213,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import com.gokhan.goflows.data.auth.AuthUserManager
+import com.gokhan.goflows.data.backup.ExportCache
 
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -297,10 +301,12 @@ fun SettingsScreen(
     onRefreshRates: () -> Unit = {},
     transactions: List<TransactionItem>,
     onCreateBackup: () -> String,
+    onInspectBackup: (String) -> BackupInspection,
     onRestoreBackup: (String) -> Boolean,
     onClearAllData: () -> Unit,
     onNavigateToTab: (Int) -> Unit,
-    onLogout: () -> Unit = {}
+    onLogout: () -> Unit = {},
+    onDeleteAccount: suspend (String) -> Result<Unit> = { Result.failure(IllegalStateException()) }
 ) {
 
     BackHandler(onBack = onBack)
@@ -374,6 +380,7 @@ fun SettingsScreen(
     var showCountryDialog by remember { mutableStateOf(false) }
     var isNotificationsExpanded by remember { mutableStateOf(false) }
     var resetStep by remember { mutableIntStateOf(0) }
+    var showDeleteAccount by remember { mutableStateOf(false) }
 
 
 
@@ -513,6 +520,8 @@ fun SettingsScreen(
 
     // Geri yükleme mevcut verinin tamamının üzerine yazar; dosya seçilmeden önce onay alınır.
     var showRestoreConfirm by remember { mutableStateOf(false) }
+    // Doğrulanmış yedek ve kayıt sayıları; kullanıcı onaylayana kadar hiçbir şey yazılmaz.
+    var restorePreview by remember { mutableStateOf<Pair<String, BackupCounts>?>(null) }
     val restoreLauncher = rememberLauncherForActivityResult(
 
         ActivityResultContracts.OpenDocument()
@@ -541,18 +550,62 @@ fun SettingsScreen(
 
                 Toast.makeText(context, txt(R.string.dosya_okunamadi), Toast.LENGTH_SHORT).show()
 
-            } else if (onRestoreBackup(json)) {
-
-                Toast.makeText(context, txt(R.string.yedek_geri_yuklendi), Toast.LENGTH_LONG).show()
-
             } else {
 
-                Toast.makeText(context, txt(R.string.gecersiz_yedek_dosyasi), Toast.LENGTH_LONG).show()
+                // Dosya yazmadan incelenir; sayılar tutmazsa geri yükleme hiç başlamaz.
+                when (val inspection = onInspectBackup(json)) {
+                    is BackupInspection.Valid -> restorePreview = json to inspection.counts
+                    is BackupInspection.Corrupt -> Toast.makeText(
+                        context,
+                        txt(R.string.yedek_bozuk_iptal, inspection.expected, inspection.readable),
+                        Toast.LENGTH_LONG
+                    ).show()
+                    BackupInspection.Invalid -> Toast.makeText(context, txt(R.string.gecersiz_yedek_dosyasi), Toast.LENGTH_LONG).show()
+                }
 
             }
 
         }
 
+    }
+
+    // Dosya doğrulandıktan sonra, içeriğiyle birlikte son onay: kaç kayıt geleceği gösterilir.
+    restorePreview?.let { (json, counts) ->
+        AlertDialog(
+            onDismissRequest = { restorePreview = null },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.yedek_onay_baslik), color = Color.White, fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    txt(
+                        R.string.yedek_onizleme,
+                        counts.transactions, counts.accounts, counts.assets, counts.trades, counts.contributions
+                    ),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        restorePreview = null
+                        if (onRestoreBackup(json)) {
+                            Toast.makeText(context, txt(R.string.yedek_geri_yuklendi), Toast.LENGTH_LONG).show()
+                        } else {
+                            Toast.makeText(context, txt(R.string.yedek_geri_yukleme_iptal), Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.red)
+                ) {
+                    Text(txt(R.string.yedekten_geri_yukle), color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { restorePreview = null }) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
     }
 
     if (showRestoreConfirm) {
@@ -1102,6 +1155,14 @@ fun SettingsScreen(
                                 titleColor = GoFlowsColors.red,
                                 onClick = onLogout
                             )
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.PersonRemove,
+                                title = txt(R.string.hesabi_sil),
+                                subtitle = txt(R.string.hesabi_sil_aciklama),
+                                titleColor = GoFlowsColors.red,
+                                onClick = { showDeleteAccount = true }
+                            )
                         }
                     }
                 }
@@ -1537,6 +1598,13 @@ fun SettingsScreen(
     }
 
 
+
+    if (showDeleteAccount) {
+        DeleteAccountDialog(
+            onDismiss = { showDeleteAccount = false },
+            onDelete = onDeleteAccount
+        )
+    }
 
     if (resetStep == 1) {
 
@@ -2608,13 +2676,92 @@ private fun buildTransactionsCsv(transactions: List<TransactionItem>): String {
 
 
 
+/**
+ * Hesap silme onayı. Firebase hassas işlemler için yakın zamanda giriş ister, bu yüzden şifre tekrar sorulur.
+ * Hata (ör. yanlış şifre) diyalog içinde gösterilir; başarıda çağıran taraf oturumu kapatıp girişe döner.
+ */
+@Composable
+private fun DeleteAccountDialog(
+    onDismiss: () -> Unit,
+    onDelete: suspend (String) -> Result<Unit>
+) {
+    var password by remember { mutableStateOf("") }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    var isDeleting by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = GoFlowsColors.red,
+        unfocusedBorderColor = GoFlowsColors.divider,
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        cursorColor = GoFlowsColors.red,
+        focusedLabelColor = GoFlowsColors.red,
+        unfocusedLabelColor = GoFlowsColors.textSecondary,
+        focusedContainerColor = GoFlowsColors.surface,
+        unfocusedContainerColor = GoFlowsColors.surface
+    )
+
+    KeyboardAwareDialog(
+        onDismissRequest = { if (!isDeleting) onDismiss() },
+        containerColor = GoFlowsColors.card,
+        title = {
+            Text(txt(R.string.hesabi_sil), color = GoFlowsColors.red, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(txt(R.string.hesap_silme_uyari), color = GoFlowsColors.textSecondary, fontSize = 14.sp)
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = {
+                        password = it
+                        errorText = null
+                    },
+                    label = { Text(txt(R.string.hesap_silme_sifre)) },
+                    singleLine = true,
+                    enabled = !isDeleting,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    colors = fieldColors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                errorText?.let { Text(it, color = GoFlowsColors.red, fontSize = 13.sp) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    isDeleting = true
+                    scope.launch {
+                        onDelete(password).onFailure {
+                            errorText = AuthUserManager.errorMessage(it)
+                            isDeleting = false
+                        }
+                    }
+                },
+                enabled = password.isNotBlank() && !isDeleting,
+                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.red)
+            ) {
+                Text(txt(R.string.hesap_silme_onay), color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isDeleting) {
+                Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+            }
+        }
+    )
+}
+
 /** Metni önbelleğe yazar ve sistem paylaşım sayfası üzerinden gönderir. */
 
 private fun shareTextFile(context: Context, fileName: String, mime: String, content: String): Boolean =
 
     try {
 
-        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        // Önceki paylaşımların dosyaları kalmasın; yeni dosya yalnızca bu paylaşım için yazılır.
+        ExportCache.clear(context)
+        val exportDir = ExportCache.dir(context).apply { mkdirs() }
 
         val file = File(exportDir, fileName)
 
@@ -2632,6 +2779,8 @@ private fun shareTextFile(context: Context, fileName: String, mime: String, cont
 
         }
 
+        // Paylaşım bitince (uygulama tekrar öne gelince) dosya MainActivity tarafından silinir.
+        ExportCache.sharePending = true
         context.startActivity(Intent.createChooser(send, fileName))
 
         true

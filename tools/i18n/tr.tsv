@@ -586,3 +586,12 @@ metal_silver_gram	Gram gümüş
 metal_gold_ounce	Altın (ons)
 metal_silver_ounce	Gümüş (ons)
 restore_confirm_text	Mevcut işlemlerin, hesapların, limitlerin, birikimin ve yatırımların yedekteki verilerle değiştirilecek. Bu işlem geri alınamaz.
+hesabi_sil	Hesabı sil
+hesabi_sil_aciklama	Hesabın ve tüm verilerin kalıcı olarak silinir
+hesap_silme_uyari	Hesabın ve tüm verilerin (işlemler, hesaplar, yatırımlar, profil) kalıcı olarak silinir. Bu işlem geri alınamaz. Onaylamak için şifreni gir.
+hesap_silme_sifre	Şifre
+hesap_silme_onay	Hesabımı kalıcı olarak sil
+yedek_onay_baslik	Yedek geri yüklensin mi?
+yedek_onizleme	Yedekte %1$d işlem, %2$d hesap, %3$d yatırım varlığı, %4$d alım/satım ve %5$d birikim katkısı bulundu. Mevcut veriler bu yedekle değiştirilecek; önce mevcut verilerin otomatik yedeği alınacak.
+yedek_bozuk_iptal	Yedek dosyası bozuk: %1$d kayıttan yalnızca %2$d tanesi okunabildi. Geri yükleme iptal edildi, verilerin değişmedi.
+yedek_geri_yukleme_iptal	Geri yükleme iptal edildi: mevcut verilerin otomatik yedeği kaydedilemedi.

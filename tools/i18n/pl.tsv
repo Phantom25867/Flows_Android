@@ -616,3 +616,12 @@ metal_silver_gram	Srebro (gram)
 metal_gold_ounce	Złoto (uncja trojańska)
 metal_silver_ounce	Srebro (uncja trojańska)
 restore_confirm_text	Twoje obecne transakcje, konta, limity, oszczędności i inwestycje zostaną zastąpione danymi z kopii zapasowej. Tej operacji nie można cofnąć.
+hesabi_sil	Usuń konto
+hesabi_sil_aciklama	Trwale usuwa konto i wszystkie dane
+hesap_silme_uyari	Twoje konto i wszystkie dane (transakcje, konta, inwestycje, profil) zostaną trwale usunięte. Tej operacji nie można cofnąć. Wpisz hasło, aby potwierdzić.
+hesap_silme_sifre	Hasło
+hesap_silme_onay	Trwale usuń moje konto
+yedek_onay_baslik	Przywrócić kopię zapasową?
+yedek_onizleme	Kopia zawiera: %1$d transakcji, %2$d kont, %3$d aktywów inwestycyjnych, %4$d transakcji giełdowych i %5$d wpłat na oszczędności. Bieżące dane zostaną zastąpione; najpierw wykonana zostanie ich automatyczna kopia.
+yedek_bozuk_iptal	Plik kopii jest uszkodzony: odczytano tylko %2$d z %1$d rekordów. Przywracanie anulowane, Twoje dane nie zostały zmienione.
+yedek_geri_yukleme_iptal	Przywracanie anulowane: nie udało się zapisać automatycznej kopii bieżących danych.

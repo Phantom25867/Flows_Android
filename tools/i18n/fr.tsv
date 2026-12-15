@@ -601,3 +601,12 @@ metal_silver_gram	Argent (gramme)
 metal_gold_ounce	Or (once troy)
 metal_silver_ounce	Argent (once troy)
 restore_confirm_text	Vos transactions, comptes, limites, épargne et investissements actuels seront remplacés par les données de la sauvegarde. Cette action est irréversible.
+hesabi_sil	Supprimer le compte
+hesabi_sil_aciklama	Supprime définitivement le compte et toutes les données
+hesap_silme_uyari	Votre compte et toutes vos données (opérations, comptes, investissements, profil) seront supprimés définitivement. Action irréversible. Saisissez votre mot de passe pour confirmer.
+hesap_silme_sifre	Mot de passe
+hesap_silme_onay	Supprimer définitivement mon compte
+yedek_onay_baslik	Restaurer la sauvegarde ?
+yedek_onizleme	La sauvegarde contient %1$d opérations, %2$d comptes, %3$d actifs d'investissement, %4$d transactions et %5$d versements d'épargne. Les données actuelles seront remplacées ; une sauvegarde automatique de celles-ci est créée au préalable.
+yedek_bozuk_iptal	Le fichier de sauvegarde est corrompu : seuls %2$d enregistrements sur %1$d ont pu être lus. Restauration annulée, vos données n'ont pas été modifiées.
+yedek_geri_yukleme_iptal	Restauration annulée : la sauvegarde automatique des données actuelles n'a pas pu être enregistrée.

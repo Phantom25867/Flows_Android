@@ -586,3 +586,12 @@ metal_silver_gram	Silber (Gramm)
 metal_gold_ounce	Gold (Feinunze)
 metal_silver_ounce	Silber (Feinunze)
 restore_confirm_text	Deine aktuellen Buchungen, Konten, Limits, Ersparnisse und Investments werden durch die Daten aus der Sicherung ersetzt. Dies kann nicht rückgängig gemacht werden.
+hesabi_sil	Konto löschen
+hesabi_sil_aciklama	Konto und alle Daten werden dauerhaft gelöscht
+hesap_silme_uyari	Dein Konto und alle Daten (Buchungen, Konten, Investments, Profil) werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden. Zum Bestätigen gib dein Passwort ein.
+hesap_silme_sifre	Passwort
+hesap_silme_onay	Mein Konto endgültig löschen
+yedek_onay_baslik	Backup wiederherstellen?
+yedek_onizleme	Im Backup gefunden: %1$d Buchungen, %2$d Konten, %3$d Investment-Positionen, %4$d Trades und %5$d Sparbeiträge. Die aktuellen Daten werden ersetzt; vorher wird automatisch ein Backup davon erstellt.
+yedek_bozuk_iptal	Die Backup-Datei ist beschädigt: Nur %2$d von %1$d Einträgen konnten gelesen werden. Wiederherstellung abgebrochen, deine Daten wurden nicht verändert.
+yedek_geri_yukleme_iptal	Wiederherstellung abgebrochen: Das automatische Backup der aktuellen Daten konnte nicht gespeichert werden.
