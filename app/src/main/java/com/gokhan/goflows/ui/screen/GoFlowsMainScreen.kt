@@ -195,13 +195,13 @@ enum class DashboardCardType(
     val defaultVisible: Boolean
 ) {
     BUDGET("budget", R.string.butce, R.string.aylik_gelir_gider_ve, true, true),
-    SAVINGS("savings", R.string.birikim, R.string.hedeflenen_birikim_ve_kumbara, false, true),
-    PAYMENTS("payments", R.string.odemeler, R.string.yaklasan_faturalar_ve_sabit, false, true),
-    ACCOUNTS("accounts", R.string.acc_title, R.string.acc_card_desc, false, true),
-    INVESTMENTS("investments", R.string.inv_title, R.string.inv_card_desc, false, true),
-    CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, false, false),
+    SAVINGS("savings", R.string.birikim, R.string.hedeflenen_birikim_ve_kumbara, true, true),
+    PAYMENTS("payments", R.string.odemeler, R.string.yaklasan_faturalar_ve_sabit, true, true),
+    ACCOUNTS("accounts", R.string.acc_title, R.string.acc_card_desc, true, true),
+    INVESTMENTS("investments", R.string.inv_title, R.string.inv_card_desc, true, true),
+    CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, true, false),
     LIMITS("limits", R.string.kategori_limitleri, R.string.market_yakit_ve_fatura, true, false),
-    GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, false);
+    GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, true, false);
 
     val title: String get() = txt(titleRes)
     val description: String get() = txt(descriptionRes)
