@@ -645,6 +645,7 @@
     <string name="drive_yedek_bulunamadi">Aún no hay copias en Drive</string>
     <string name="yedek_geri_yuklensin_mi">¿Restaurar esta copia?</string>
     <string name="yedek_geri_yukle_uyari">Tus datos actuales se sustituirán por la copia del %1$s.</string>
+    <string name="yedek_dosyadan_geri_yukle_uyari">Tus datos actuales se sustituirán por la copia del archivo seleccionado.</string>
     <string name="geri_yukle">Restaurar</string>
     <string name="drive_baglanti_kesilsin_mi">¿Desconectar Google Drive?</string>
     <string name="drive_baglanti_kes_uyari">Tus copias en Drive se conservan; puedes volver a conectar cuando quieras.</string>

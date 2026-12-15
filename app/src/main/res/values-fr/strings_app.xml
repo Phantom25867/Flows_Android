@@ -645,6 +645,7 @@
     <string name="drive_yedek_bulunamadi">Aucune sauvegarde sur Drive</string>
     <string name="yedek_geri_yuklensin_mi">Restaurer cette sauvegarde ?</string>
     <string name="yedek_geri_yukle_uyari">Vos données actuelles seront remplacées par la sauvegarde du %1$s.</string>
+    <string name="yedek_dosyadan_geri_yukle_uyari">Vos données actuelles seront remplacées par la sauvegarde du fichier choisi.</string>
     <string name="geri_yukle">Restaurer</string>
     <string name="drive_baglanti_kesilsin_mi">Déconnecter Google Drive ?</string>
     <string name="drive_baglanti_kes_uyari">Vos sauvegardes sur Drive sont conservées ; vous pouvez vous reconnecter à tout moment.</string>

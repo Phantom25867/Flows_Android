@@ -2,6 +2,8 @@ package com.gokhan.goflows.ui.screen
 
 import android.app.Activity
 import android.app.Application
+import com.gokhan.goflows.data.backup.BackupValidation
+import android.util.Log
 import android.content.Intent
 import android.net.Uri
 import android.speech.RecognizerIntent
@@ -1128,12 +1130,31 @@ fun GoFlowsMainScreen(
                         categoryGroups = expenseCategoryGroups + incomeCategoryGroups
                     )
                 },
-                onRestoreBackup = { json ->
+                onRestoreBackup = restore@{ json ->
                     try {
+                        // Önce bütün yedek bellekte ayrıştırılır ve denetlenir; bir sorun varsa mevcut
+                        // veriye hiç dokunulmaz. Eskiden bozuk bir dosya bütün işlemleri siliyordu.
+                        BackupValidation.problemOf(json)?.let { problem ->
+                            Log.w("BackupRestore", "Yedek geri yüklenmedi: $problem")
+                            return@restore false
+                        }
                         val obj = JSONObject(json)
                         val txRaw = obj.optString("transactions_json", "")
                         val limitsRaw = obj.optString("category_limits_json", "")
                         val contribRaw = obj.optString("savings_contributions_json", "")
+                        val restoredTransactions = if (txRaw.isNotBlank()) {
+                            decodeTransactionsJson(txRaw) ?: return@restore false
+                        } else null
+                        val accountsRaw = obj.optString("accounts_json", "")
+                        val restoredAccounts = accountsRaw.takeIf { it.isNotBlank() }?.let(::decodeAccounts)
+                        val restoredCategories = obj.optString("custom_categories_json", "")
+                            .takeIf { it.isNotBlank() }?.let(::decodeCustomCategories)
+                        val investmentsRaw = obj.optString("investments_json", "")
+                        val restoredInvestments = if (investmentsRaw.isNotBlank()) {
+                            decodeInvestments(investmentsRaw) ?: return@restore false
+                        } else null
+                        val restoredMain = AppCurrency.fromCode(obj.optString("main_currency"))
+
                         prefs.edit {
                             if (txRaw.isNotBlank()) putString("transactions_json", txRaw)
                             if (limitsRaw.isNotBlank()) putString("category_limits_json", limitsRaw)
@@ -1141,34 +1162,35 @@ fun GoFlowsMainScreen(
                             if (obj.has("savings_target")) putString("savings_target", obj.getDouble("savings_target").toString())
                             if (obj.has("savings_current")) putString("savings_current", obj.getDouble("savings_current").toString())
                         }
-                        transactions.clear()
-                        transactions.addAll(decodeTransactions(prefs))
                         categoryLimits.clear()
                         categoryLimits.putAll(decodeCategoryLimits(prefs).filterKeys { it.canHaveLimit })
                         savingsContributions.clear()
                         savingsContributions.addAll(decodeSavingsContributions(prefs))
                         savingsTarget = readSavedMoney(prefs, "savings_target", savingsTarget)
                         savingsCurrent = readSavedMoney(prefs, "savings_current", savingsCurrent)
-                        val restoredMain = AppCurrency.fromCode(obj.optString("main_currency"))
                         restoredMain?.let { currency = it.displayLabel }
-                        // Hesapları olmayan (eski sürüm) yedekte mevcut hesaplar korunur.
-                        val accountsRaw = obj.optString("accounts_json", "")
-                        if (accountsRaw.isNotBlank()) {
-                            val restoredAccounts = decodeAccounts(accountsRaw)
-                            coroutineScope.launch {
-                                transactionViewModel.replaceAccounts(restoredAccounts, (restoredMain ?: mainCurrency).code)
+
+                        // Room yazımları tek coroutine'de sırayla yapılır: özel kategoriler işlemlerden
+                        // önce yazılmalıdır (yabancı anahtar). İşlem listesi en son değişir; onu Room'a
+                        // işlem eşitlemesi yazar. Hesapları olmayan (eski sürüm) yedekte mevcut hesaplar korunur.
+                        coroutineScope.launch {
+                            try {
+                                restoredCategories?.let { (cats, subs) -> transactionViewModel.restoreCustomCategories(cats, subs) }
+                                restoredAccounts?.let { transactionViewModel.replaceAccounts(it, (restoredMain ?: mainCurrency).code) }
+                                restoredInvestments?.let { (assets, trades) -> transactionViewModel.replaceInvestments(assets, trades) }
+                            } catch (e: kotlinx.coroutines.CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                Log.w("BackupRestore", "Yedeğin bir kısmı veritabanına yazılamadı", e)
                             }
-                        }
-                        // Özel kategoriler, işlemlerden önce yazılmalıdır (yabancı anahtar).
-                        obj.optString("custom_categories_json", "").takeIf { it.isNotBlank() }?.let(::decodeCustomCategories)?.let { (cats, subs) ->
-                            coroutineScope.launch { transactionViewModel.restoreCustomCategories(cats, subs) }
-                        }
-                        obj.optString("investments_json", "").takeIf { it.isNotBlank() }?.let(::decodeInvestments)?.let { (assets, trades) ->
-                            coroutineScope.launch { transactionViewModel.replaceInvestments(assets, trades) }
+                            restoredTransactions?.let {
+                                transactions.clear()
+                                transactions.addAll(it)
+                            }
                         }
                         true
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Log.w("BackupRestore", "Yedek geri yüklenemedi", e)
                         false
                     }
                 },

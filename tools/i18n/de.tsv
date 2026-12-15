@@ -674,6 +674,7 @@ drive_yedekler	Drive-Sicherungen
 drive_yedek_bulunamadi	Noch keine Sicherungen in Drive
 yedek_geri_yuklensin_mi	Diese Sicherung wiederherstellen?
 yedek_geri_yukle_uyari	Deine aktuellen Daten werden durch die Sicherung vom %1$s ersetzt.
+yedek_dosyadan_geri_yukle_uyari	Deine aktuellen Daten werden durch die Sicherung in der ausgewählten Datei ersetzt.
 geri_yukle	Wiederherstellen
 drive_baglanti_kesilsin_mi	Google Drive trennen?
 drive_baglanti_kes_uyari	Deine Sicherungen in Drive bleiben erhalten; du kannst dich jederzeit neu verbinden.

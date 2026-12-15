@@ -690,6 +690,7 @@ drive_yedekler	Copias en Drive
 drive_yedek_bulunamadi	Aún no hay copias en Drive
 yedek_geri_yuklensin_mi	¿Restaurar esta copia?
 yedek_geri_yukle_uyari	Tus datos actuales se sustituirán por la copia del %1$s.
+yedek_dosyadan_geri_yukle_uyari	Tus datos actuales se sustituirán por la copia del archivo seleccionado.
 geri_yukle	Restaurar
 drive_baglanti_kesilsin_mi	¿Desconectar Google Drive?
 drive_baglanti_kes_uyari	Tus copias en Drive se conservan; puedes volver a conectar cuando quieras.

@@ -645,6 +645,7 @@
     <string name="drive_yedek_bulunamadi">Brak kopii na Dysku</string>
     <string name="yedek_geri_yuklensin_mi">Przywrócić tę kopię?</string>
     <string name="yedek_geri_yukle_uyari">Obecne dane zostaną zastąpione kopią z %1$s.</string>
+    <string name="yedek_dosyadan_geri_yukle_uyari">Obecne dane zostaną zastąpione kopią z wybranego pliku.</string>
     <string name="geri_yukle">Przywróć</string>
     <string name="drive_baglanti_kesilsin_mi">Odłączyć Dysk Google?</string>
     <string name="drive_baglanti_kes_uyari">Kopie na Dysku zostaną zachowane; możesz połączyć się ponownie w każdej chwili.</string>

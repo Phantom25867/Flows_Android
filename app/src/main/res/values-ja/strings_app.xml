@@ -645,6 +645,7 @@
     <string name="drive_yedek_bulunamadi">ドライブにバックアップはまだありません</string>
     <string name="yedek_geri_yuklensin_mi">このバックアップを復元しますか？</string>
     <string name="yedek_geri_yukle_uyari">現在のデータは %1$s のバックアップに置き換えられます。</string>
+    <string name="yedek_dosyadan_geri_yukle_uyari">現在のデータは選択したファイルのバックアップに置き換えられます。</string>
     <string name="geri_yukle">復元</string>
     <string name="drive_baglanti_kesilsin_mi">Google ドライブの接続を解除しますか？</string>
     <string name="drive_baglanti_kes_uyari">ドライブのバックアップは削除されません。いつでも再接続できます。</string>
