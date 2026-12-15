@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gokhan.goflows.data.model.TransactionType
-import java.util.Calendar
 import kotlin.math.roundToInt
 import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.i18n.txtPlural
@@ -122,9 +121,10 @@ fun IslemlerContent(
 
     fun jumpToCurrentMonth() {
         selectedIds = emptySet()
-        val today = Calendar.getInstance()
-        selectedYear = today.get(Calendar.YEAR)
-        selectedMonth = today.get(Calendar.MONTH)
+        // Takvim ayı değil bütçe dönemi: başlangıç günü 15 iken 3'ünde bir önceki döneme gidilir.
+        val (year, month) = yearMonthOf(System.currentTimeMillis())
+        selectedYear = year
+        selectedMonth = month
     }
 
     val isCurrentMonth = selectedYear == currentPeriod.first && selectedMonth == currentPeriod.second

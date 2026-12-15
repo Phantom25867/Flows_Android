@@ -1836,7 +1836,11 @@ fun SettingsScreen(
             containerColor = GoFlowsColors.card,
             title = { Text(txt(R.string.uygulama_dili_secin), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // On dil küçük ekranda ya da yatayda sığmaz; liste kaydırılabilir.
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     AppLanguage.entries.forEach { lang ->
                         Row(
                             modifier = Modifier

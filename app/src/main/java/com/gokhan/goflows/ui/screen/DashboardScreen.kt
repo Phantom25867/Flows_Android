@@ -151,11 +151,12 @@ fun GenelBakisContent(
     val latestCards by rememberUpdatedState(visibleCards)
 
     val currentYm = yearMonthOf(System.currentTimeMillis())
-    val currentMonthTransactions = remember(transactions.toList()) {
+    // currentYm de anahtardır: uygulama ay dönümünde açık kalırsa kartlar yeni aya geçer.
+    val currentMonthTransactions = remember(transactions.toList(), currentYm) {
         transactions.filter { yearMonthOf(it.timestampMillis) == currentYm }
     }
     // Kartlar ve harcama önerisi Bütçe ekranıyla aynı hesaptan beslenir.
-    val snapshot = remember(transactions.toList(), savingsContributions.toList()) {
+    val snapshot = remember(transactions.toList(), savingsContributions.toList(), currentYm) {
         computeMonthBudgetSnapshot(transactions, savingsContributions, currentYm.first, currentYm.second)
     }
     // Ayarlar → Üst Ödeme Halkaları: kaç gün içindeki ödemelerin "yaklaşan" sayılacağı.

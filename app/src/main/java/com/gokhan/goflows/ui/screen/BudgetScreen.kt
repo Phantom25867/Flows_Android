@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gokhan.goflows.data.currency.AppCurrency
 import com.gokhan.goflows.data.model.TransactionType
-import java.util.Calendar
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.gokhan.goflows.i18n.txt
@@ -119,9 +118,10 @@ fun ButceContent(
     }
 
     fun jumpToCurrentMonth() {
-        val today = Calendar.getInstance()
-        selectedYear = today.get(Calendar.YEAR)
-        selectedMonth = today.get(Calendar.MONTH)
+        // Takvim ayı değil bütçe dönemi: başlangıç günü 15 iken 3'ünde bir önceki döneme gidilir.
+        val (year, month) = yearMonthOf(System.currentTimeMillis())
+        selectedYear = year
+        selectedMonth = month
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -1094,21 +1094,14 @@ internal fun BudgetMonthlyChartDialog(
     transactions: List<TransactionItem>,
     onDismiss: () -> Unit
 ) {
-    val monthlyPoints = remember(transactions.toList()) {
+    val monthlyPoints = remember(transactions.toList(), BudgetPeriod.startDay) {
+        // Raporlar ekranıyla aynı kural: aylar bütçe dönemine göre gruplanır.
+        val (currentYear, currentMonth) = yearMonthOf(System.currentTimeMillis())
         (5 downTo 0).map { monthsAgo ->
-            val cal = Calendar.getInstance().apply {
-                timeInMillis = System.currentTimeMillis()
-                add(Calendar.MONTH, -monthsAgo)
-            }
-            val year = cal.get(Calendar.YEAR)
-            val month = cal.get(Calendar.MONTH)
-            
+            val (year, month) = shiftYearMonth(currentYear, currentMonth, -monthsAgo)
             val label = formatShortMonth(month)
 
-            val monthTxs = transactions.filter { tx ->
-                val txCal = Calendar.getInstance().apply { timeInMillis = tx.timestampMillis }
-                txCal.get(Calendar.YEAR) == year && txCal.get(Calendar.MONTH) == month
-            }
+            val monthTxs = transactions.filter { tx -> yearMonthOf(tx.timestampMillis) == (year to month) }
             val inc = monthTxs.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
             val exp = monthTxs.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
             Triple(label, inc, exp)
