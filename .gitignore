@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Release imzası: anahtar ve parolalar git'e girmez
+keystore.properties
+*.jks
+*.keystore
