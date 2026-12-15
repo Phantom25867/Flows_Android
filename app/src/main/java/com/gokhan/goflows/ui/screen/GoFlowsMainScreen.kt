@@ -8501,9 +8501,10 @@ fun RecentTransactionsCard(
     ) {
         Column(
             Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Text(txt(R.string.son_islemler), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Spacer(Modifier.height(5.dp))
 
             if (recentItems.isEmpty()) {
                 Text(txt(R.string.henuz_islem_kaydi_bulunmuyor), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
@@ -8531,7 +8532,7 @@ private fun TransactionMiniRow(title: String, amount: String, color: Color, onCl
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
                 .clickable(onClick = onClick)
-                .padding(vertical = 4.dp)
+                .padding(vertical = 1.dp)
         } else {
             Modifier.fillMaxWidth()
         },
