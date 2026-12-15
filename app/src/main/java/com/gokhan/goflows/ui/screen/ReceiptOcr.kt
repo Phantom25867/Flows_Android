@@ -1378,10 +1378,18 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
 fun parseReceiptText(rawText: String): ReceiptScanResult =
     ReceiptTextAnalyzer().analyze(rawText)
 
+/**
+ * Fişten okunan toplamı tutar alanına yazılacak metne çevirir.
+ *
+ * Alan, [parseMoneyInput] ile ülke tercihinin ayıracına göre okunur. Bu yüzden çağıranlar
+ * `CurrencyPreference.locale` ve `grouping = false` verir: binlik ayıracı olmayan "1500" ya da
+ * "1234,56" her ülkede tek anlamlıdır (eskiden JPY'de "1.500" tutar alanında 1,5 oluyordu).
+ */
 fun formatDetectedAmount(
     amount: Double?,
     fractionDigits: Int = 2,
-    locale: Locale = Locale.forLanguageTag("tr-TR")
+    locale: Locale = Locale.forLanguageTag("tr-TR"),
+    grouping: Boolean = true
 ): String? {
     val value = amount ?: return null
     val digits = fractionDigits.coerceIn(0, 4)
@@ -1389,6 +1397,7 @@ fun formatDetectedAmount(
     val symbols = DecimalFormatSymbols(locale)
     return DecimalFormat(pattern, symbols).apply {
         roundingMode = RoundingMode.HALF_UP
+        isGroupingUsed = grouping
     }.format(value)
 }
 
@@ -1722,7 +1731,9 @@ suspend fun analyzeReceiptUri(
 
     val formattedTotal = formatDetectedAmount(
         amount = scanResult?.totalAmount,
-        fractionDigits = digits
+        fractionDigits = digits,
+        locale = CurrencyPreference.locale,
+        grouping = false
     )
 
     return Pair(file, formattedTotal)
@@ -1772,9 +1783,28 @@ private fun ReceiptScanScreenContent(
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
     var cameraProvider by remember { mutableStateOf<ProcessCameraProvider?>(null) }
 
+    // "Bir daha sorma" seçildiyse izin penceresi artık açılmaz; düğme uygulama ayarlarını açar.
+    var cameraPermissionBlocked by remember { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { granted -> hasPermission = granted }
+    ) { granted ->
+        hasPermission = granted
+        cameraPermissionBlocked = !granted && activity != null &&
+            !androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.CAMERA)
+    }
+    // Ayarlardan izin verilip geri dönülünce kamera kendiliğinden açılır.
+    DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && !hasPermission &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            ) {
+                hasPermission = true
+                cameraPermissionBlocked = false
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val processReceiptFile: (File) -> Unit = remember(context, onCaptured, coroutineScope) {
         { file ->
@@ -1793,7 +1823,9 @@ private fun ReceiptScanScreenContent(
 
                     val formattedTotal = formatDetectedAmount(
                         amount = scanResult?.totalAmount,
-                        fractionDigits = digits
+                        fractionDigits = digits,
+                        locale = CurrencyPreference.locale,
+                        grouping = false
                     )
 
                     isAnalyzing = false
@@ -2060,10 +2092,25 @@ private fun ReceiptScanScreenContent(
                         }
                     } else {
                         Button(
-                            onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                            onClick = {
+                                if (cameraPermissionBlocked) {
+                                    runCatching {
+                                        context.startActivity(
+                                            android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                                .setData(Uri.fromParts("package", context.packageName, null))
+                                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    }
+                                } else {
+                                    permissionLauncher.launch(Manifest.permission.CAMERA)
+                                }
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
                         ) {
-                            Text(txt(R.string.izin_ver_2), fontWeight = FontWeight.Bold)
+                            Text(
+                                txt(if (cameraPermissionBlocked) R.string.voice_open_settings else R.string.izin_ver_2),
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }

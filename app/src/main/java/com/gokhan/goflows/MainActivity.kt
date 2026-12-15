@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.edit
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -64,7 +67,15 @@ class MainActivity : FragmentActivity() {
                 // Kilit açıkken son uygulamalar ekranında içerik önizlemesi gösterilmez.
                 val lockEnabled = AppLock.enabled
                 LaunchedEffect(lockEnabled) {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!lockEnabled)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        setRecentsScreenshotEnabled(!lockEnabled)
+                    } else if (lockEnabled) {
+                        // Android 12 ve öncesinde önizlemeyi gizlemenin tek yolu FLAG_SECURE'dur
+                        // (bu sürümlerde kilit açıkken ekran görüntüsü de alınamaz).
+                        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
                 }
                 GoFlowsApp()
             }
@@ -150,7 +161,21 @@ private fun GoFlowsApp() {
                             )
                         }
                     }
-                    if (locked) AppLockScreen()
+                    // Kilit ekranı kendi penceresinde açılır; böylece kilitlenmeden önce açık kalan
+                    // iletişim kutularının (işlem düzenleyici, ayar pencereleri) da üstünü örter.
+                    if (locked) {
+                        Dialog(
+                            onDismissRequest = {},
+                            properties = DialogProperties(
+                                dismissOnBackPress = false,
+                                dismissOnClickOutside = false,
+                                usePlatformDefaultWidth = false,
+                                decorFitsSystemWindows = false
+                            )
+                        ) {
+                            AppLockScreen()
+                        }
+                    }
                 }
             }
         }

@@ -122,7 +122,14 @@ fun GoFlowsMainScreen(
     }
 
     var dashboardCards by rememberSaveable(stateSaver = DashboardCardsSaver) {
-        mutableStateOf(DashboardCardType.entries.map { DashboardCardItem(it) })
+        mutableStateOf(
+            decodeDashboardCards(prefs.getString(DASHBOARD_CARDS_KEY, null))
+                ?: DashboardCardType.entries.map { DashboardCardItem(it) }
+        )
+    }
+    // Kart düzeni her değişiklikte kaydedilir; uygulama yeniden açılınca aynı düzen gelir.
+    LaunchedEffect(dashboardCards) {
+        prefs.edit { putString(DASHBOARD_CARDS_KEY, encodeDashboardCards(dashboardCards)) }
     }
 
     // Finansal kayıtlar demo veriden değil, cihazda saklanan gerçek kullanıcı verisinden yüklenir.
@@ -1050,7 +1057,12 @@ fun GoFlowsMainScreen(
                         }
                         voiceLauncher.launch(intent)
                     }.onFailure {
-                        // fallback
+                        // Cihazda ses tanıma uygulaması yoksa sessizce hiçbir şey olmuyordu.
+                        android.widget.Toast.makeText(
+                            context,
+                            txt(R.string.voice_error_generic),
+                            android.widget.Toast.LENGTH_LONG
+                        ).show()
                     }
                 },
                 onManualEntry = { openNewDraft(TransactionType.EXPENSE) },

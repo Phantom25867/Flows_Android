@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,8 +56,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -127,6 +131,8 @@ fun GoFlowsTopBar(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
+                        // Profil resmi ayarları açar; ekran okuyucu bunu söyleyebilsin.
+                        .semantics { contentDescription = txt(R.string.ayarlar) }
                 ) {
                     ProfileAvatarImage(
                         photoPath = profilePhotoPath,
@@ -508,13 +514,22 @@ internal fun BottomNavItem(label: String, glyph: NavGlyph, selected: Boolean, on
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            // Sekme rolü ve seçili durumu ekran okuyucuya da bildirilir.
+            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         NavGlyphIcon(glyph = glyph, tint = tint, selected = selected)
         Spacer(Modifier.height(2.dp))
-        Text(label, color = tint, fontSize = 10.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+        // Uzun çeviriler (ör. Almanca) ve büyük yazı tipinde etiket tek satırda kalır.
+        Text(
+            label,
+            color = tint,
+            fontSize = 10.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

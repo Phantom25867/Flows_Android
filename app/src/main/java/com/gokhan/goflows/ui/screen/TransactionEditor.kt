@@ -467,6 +467,9 @@ internal fun TransactionEditorSheet(
             .background(GoFlowsColors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
+            // Kenardan kenara çizimde adjustResize pencereyi küçültmez; klavye açılınca alt
+            // alanlar ve Kaydet düğmesi klavyenin üstüne itilir.
+            .imePadding()
     ) {
         // Üst Başlık ve Kapat/Sil Butonları
         // Üstteki uygulama çubuğunun altında kalmasın diye 60dp + nefes payı bırakılır.
