@@ -12,7 +12,16 @@
           "package_name": "com.gokhan.goflows"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "151874442608-nkllt15rvkuen63v2n1fci4rb6489spq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gokhan.goflows",
+            "certificate_hash": "faa0a5d1175ec7b9ea7961dc3c55ca22345c3f8c"
+          }
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB6vw_iQ8N1vfNGi7CqrnhpP67mPtE0flE"
@@ -24,6 +33,13 @@
             {
               "client_id": "151874442608-uo3obtd7a3nhqluloaqivdf82c7lrmt7.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "151874442608-e2s8l8u0as479huq12e88uiin4odqeql.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.gokhan.goflows"
+              }
             }
           ]
         }
