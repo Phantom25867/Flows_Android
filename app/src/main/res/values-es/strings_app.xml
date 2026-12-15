@@ -656,6 +656,7 @@
     <string name="hesap_silme_google">Para confirmar, se te pedirá que vuelvas a iniciar sesión con tu cuenta de Google.</string>
     <string name="kalici_olarak_sil">Eliminar definitivamente</string>
     <string name="hesap_silinemedi">No se pudo eliminar la cuenta. Revisa tu conexión a Internet e inténtalo de nuevo.</string>
+    <string name="bulut_esitleme_hatasi">La sincronización en la nube se detuvo; por ahora tus cambios solo están en este dispositivo. Vuelve a abrir la app.</string>
     <string name="hesap_silindi">Tu cuenta se ha eliminado.</string>
     <string name="google_giris_yapilandirilmadi">El inicio de sesión con Google aún no está configurado en esta versión.</string>
     <string name="google_giris_basarisiz">No se pudo iniciar sesión con Google. Inténtalo de nuevo.</string>

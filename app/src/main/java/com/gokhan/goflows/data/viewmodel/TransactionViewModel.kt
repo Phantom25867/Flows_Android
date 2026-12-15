@@ -386,6 +386,18 @@ class TransactionViewModel(
         )
     }
 
+    /**
+     * Hesap silme yarıda kaldığında: bütün koleksiyonlar bu cihazda "ilk eşitleme yapılmadı" sayılır.
+     * Sonraki eşitleme buluttan hiçbir şeyi yerelde silmez, yalnızca yerelde olanları buluta geri yükler.
+     */
+    fun resetCloudSyncState() {
+        stopCloudSync()
+        userPrefs.edit {
+            CloudSyncRepository.ALL_COLLECTIONS.forEach { remove(cloudSyncedKey(it)) }
+        }
+        cloud.clearDeletionMark()
+    }
+
     /** Dinleyicileri durdurur (çıkışta ve hesap silinirken). */
     fun stopCloudSync() {
         cloudListeners.forEach { it.remove() }

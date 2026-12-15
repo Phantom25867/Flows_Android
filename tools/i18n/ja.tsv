@@ -669,6 +669,7 @@ hesap_silme_sifre	確認のためのパスワード
 hesap_silme_google	確認のため、Google アカウントでもう一度ログインするよう求められます。
 kalici_olarak_sil	完全に削除
 hesap_silinemedi	アカウントを削除できませんでした。インターネット接続を確認して、もう一度お試しください。
+bulut_esitleme_hatasi	クラウド同期が停止しました。変更は今のところこの端末にのみ保存されています。アプリを開き直してください。
 hesap_silindi	アカウントを削除しました。
 google_giris_yapilandirilmadi	このバージョンでは Google ログインがまだ設定されていません。
 google_giris_basarisiz	Google でログインできませんでした。もう一度お試しください。

@@ -9,6 +9,9 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -31,6 +34,19 @@ class CloudSyncRepository(
     private val budgetDoc get() = col(BUDGET).document("current")
     private val settingsDoc get() = col(SETTINGS).document("preferences")
 
+    private val _syncError = MutableStateFlow(false)
+
+    /**
+     * Bir dinleyici ya da yazım hata verdiyse true olur (ör. güvenlik kuralı reddi). Firestore hata veren
+     * dinleyiciyi kapatır; kullanıcı eşitlemenin durduğunu bilsin diye arayüz bunu gösterir.
+     */
+    val syncError: StateFlow<Boolean> = _syncError.asStateFlow()
+
+    private fun reportError(message: String, error: Exception) {
+        Log.w(TAG, message, error)
+        _syncError.value = true
+    }
+
     private fun withMeta(data: Map<String, Any?>): Map<String, Any?> =
         data + ("updatedAt" to FieldValue.serverTimestamp())
 
@@ -46,7 +62,7 @@ class CloudSyncRepository(
         onUpdate: (docs: Map<String, T>, fromCache: Boolean) -> Unit
     ): ListenerRegistration =
         col(collection).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
-            if (error != null) { Log.w(TAG, "$collection dinleyicisi hatası", error); return@addSnapshotListener }
+            if (error != null) { reportError("$collection dinleyicisi hatası", error); return@addSnapshotListener }
             snap ?: return@addSnapshotListener
             val docs = snap.documents.mapNotNull { d -> parse(d.id, d.data ?: emptyMap())?.let { d.id to it } }.toMap()
             onUpdate(docs, snap.metadata.isFromCache)
@@ -59,7 +75,7 @@ class CloudSyncRepository(
         onUpdate: (data: Map<String, Any?>?, fromCache: Boolean) -> Unit
     ): ListenerRegistration =
         ref.addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
-            if (error != null) { Log.w(TAG, "$label dinleyicisi hatası", error); return@addSnapshotListener }
+            if (error != null) { reportError("$label dinleyicisi hatası", error); return@addSnapshotListener }
             snap ?: return@addSnapshotListener
             onUpdate(snap.takeIf { it.exists() }?.data, snap.metadata.isFromCache)
         }
@@ -83,12 +99,12 @@ class CloudSyncRepository(
 
     fun pushBudget(budget: CloudModels.Budget) {
         budgetDoc.set(withMeta(CloudModels.budgetToMap(budget)))
-            .addOnFailureListener { Log.w(TAG, "Bütçe yazılamadı", it) }
+            .addOnFailureListener { reportError("Bütçe yazılamadı", it) }
     }
 
     fun pushSettings(settings: CloudModels.SharedSettings) {
         settingsDoc.set(withMeta(CloudModels.settingsToMap(settings)), SetOptions.merge())
-            .addOnFailureListener { Log.w(TAG, "Ayarlar yazılamadı", it) }
+            .addOnFailureListener { reportError("Ayarlar yazılamadı", it) }
     }
 
     /** Bu cihazın yerel verisi buluta ilk kez yüklendiğinde profilde işaretlenir (bilgi amaçlı). */
@@ -115,6 +131,12 @@ class CloudSyncRepository(
         userDoc.delete().await()
     }
 
+    /** Silme yarıda kaldıysa profildeki `deletingAt` işareti kaldırılır (en iyi çaba). */
+    fun clearDeletionMark() {
+        userDoc.set(mapOf("uid" to uid, "deletingAt" to FieldValue.delete()), SetOptions.merge())
+            .addOnFailureListener { Log.w(TAG, "Silme işareti kaldırılamadı", it) }
+    }
+
     /** Toplu yazımın bir adımı: [data] null ise belge silinir. */
     private class WriteOp(val ref: DocumentReference, val data: Map<String, Any?>?)
 
@@ -124,7 +146,7 @@ class CloudSyncRepository(
             chunk.forEach { op ->
                 if (op.data == null) batch.delete(op.ref) else batch.set(op.ref, withMeta(op.data))
             }
-            batch.commit().addOnFailureListener { Log.w(TAG, "Bulut yazımı başarısız ($label)", it) }
+            batch.commit().addOnFailureListener { reportError("Bulut yazımı başarısız ($label)", it) }
         }
     }
 

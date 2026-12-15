@@ -656,6 +656,7 @@
     <string name="hesap_silme_google">Pour confirmer, vous devrez vous reconnecter avec votre compte Google.</string>
     <string name="kalici_olarak_sil">Supprimer définitivement</string>
     <string name="hesap_silinemedi">Impossible de supprimer le compte. Vérifiez votre connexion Internet et réessayez.</string>
+    <string name="bulut_esitleme_hatasi">La synchronisation cloud s\'est arrêtée ; vos modifications ne sont pour l\'instant que sur cet appareil. Rouvrez l\'appli.</string>
     <string name="hesap_silindi">Votre compte a été supprimé.</string>
     <string name="google_giris_yapilandirilmadi">La connexion avec Google n\'est pas encore configurée dans cette version.</string>
     <string name="google_giris_basarisiz">La connexion avec Google a échoué. Veuillez réessayer.</string>

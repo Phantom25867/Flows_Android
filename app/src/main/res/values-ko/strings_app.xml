@@ -656,6 +656,7 @@
     <string name="hesap_silme_google">확인을 위해 Google 계정으로 다시 로그인하라는 요청이 표시됩니다.</string>
     <string name="kalici_olarak_sil">영구 삭제</string>
     <string name="hesap_silinemedi">계정을 삭제하지 못했습니다. 인터넷 연결을 확인하고 다시 시도하세요.</string>
+    <string name="bulut_esitleme_hatasi">클라우드 동기화가 중지되었습니다. 변경 사항은 현재 이 기기에만 있습니다. 앱을 다시 열어 보세요.</string>
     <string name="hesap_silindi">계정이 삭제되었습니다.</string>
     <string name="google_giris_yapilandirilmadi">이 버전에서는 아직 Google 로그인이 설정되지 않았습니다.</string>
     <string name="google_giris_basarisiz">Google로 로그인하지 못했습니다. 다시 시도하세요.</string>

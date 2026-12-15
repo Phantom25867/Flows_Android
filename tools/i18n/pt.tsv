@@ -701,6 +701,7 @@ hesap_silme_sifre	Sua senha para confirmar
 hesap_silme_google	Para confirmar, você precisará entrar novamente com sua conta Google.
 kalici_olarak_sil	Excluir permanentemente
 hesap_silinemedi	Não foi possível excluir a conta. Verifique sua conexão com a internet e tente novamente.
+bulut_esitleme_hatasi	A sincronização na nuvem parou; por enquanto suas alterações estão só neste dispositivo. Abra o app novamente.
 hesap_silindi	Sua conta foi excluída.
 google_giris_yapilandirilmadi	O login com Google ainda não está configurado nesta versão.
 google_giris_basarisiz	Não foi possível entrar com o Google. Tente novamente.

@@ -685,6 +685,7 @@ hesap_silme_sifre	Your password to confirm
 hesap_silme_google	You will be asked to sign in with your Google account again to confirm.
 kalici_olarak_sil	Delete permanently
 hesap_silinemedi	The account could not be deleted. Check your internet connection and try again.
+bulut_esitleme_hatasi	Cloud sync stopped; your changes are only on this device for now. Try reopening the app.
 hesap_silindi	Your account has been deleted.
 google_giris_yapilandirilmadi	Google sign-in is not configured in this version yet.
 google_giris_basarisiz	Google sign-in failed. Please try again.
