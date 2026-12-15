@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import androidx.room.Transaction
 import com.gokhan.goflows.data.local.entity.AssetEntity
 import com.gokhan.goflows.data.local.entity.AssetTradeEntity
@@ -66,4 +67,11 @@ interface InvestmentDao {
         val valid = trades.filter { it.assetId in known }
         if (valid.isNotEmpty()) upsertTrades(valid)
     }
+
+    /**
+     * Buluttan gelen varlıklar için gerçek upsert (satır yerinde güncellenir). REPLACE satırı silip
+     * yeniden eklediği için CASCADE ile varlığın bütün alım/satımlarını da silerdi.
+     */
+    @Upsert
+    suspend fun upsertAssetsInPlace(assets: List<AssetEntity>)
 }

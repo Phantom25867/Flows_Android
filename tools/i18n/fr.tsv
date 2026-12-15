@@ -695,3 +695,13 @@ geri_yukle	Restaurer
 drive_baglanti_kesilsin_mi	Déconnecter Google Drive ?
 drive_baglanti_kes_uyari	Vos sauvegardes sur Drive sont conservées ; vous pouvez vous reconnecter à tout moment.
 baglantiyi_kes	Déconnecter
+hesabi_sil	Supprimer le compte
+hesabi_sil_aciklama	Supprime définitivement votre compte et toutes vos données dans le cloud
+hesabi_sil_uyari	Votre compte et toutes vos données dans le cloud (transactions, catégories, budget, comptes, investissements, réglages) seront définitivement supprimés. Les données de cet appareil seront aussi supprimées. Vos sauvegardes Google Drive ne sont pas supprimées. Cette action est irréversible.
+hesap_silme_sifre	Votre mot de passe pour confirmer
+hesap_silme_google	Pour confirmer, vous devrez vous reconnecter avec votre compte Google.
+kalici_olarak_sil	Supprimer définitivement
+hesap_silinemedi	Impossible de supprimer le compte. Vérifiez votre connexion Internet et réessayez.
+hesap_silindi	Votre compte a été supprimé.
+google_giris_yapilandirilmadi	La connexion avec Google n'est pas encore configurée dans cette version.
+google_giris_basarisiz	La connexion avec Google a échoué. Veuillez réessayer.

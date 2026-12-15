@@ -1,0 +1,229 @@
+package com.gokhan.goflows.ui.screen
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import com.gokhan.goflows.data.cloud.CloudModels
+import com.gokhan.goflows.data.cloud.CloudSyncRepository
+import com.gokhan.goflows.data.cloud.CollectionMirror
+import com.gokhan.goflows.data.cloud.DocMirror
+import com.gokhan.goflows.data.currency.AppCountry
+import com.gokhan.goflows.data.currency.AppCurrency
+import com.gokhan.goflows.data.local.entity.TransactionEntity
+import com.gokhan.goflows.data.viewmodel.TransactionViewModel
+import com.gokhan.goflows.settings.SettingsPreferences
+import com.gokhan.goflows.settings.SettingsUiState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Bütçe ve ayar yazımları için kısa bekleme: yazarken her tuşta buluta gitmesin. */
+private const val CLOUD_PUSH_DEBOUNCE_MS = 800L
+
+/**
+ * Ekran durumunda tutulan verilerin Firestore ile eşitlenmesi (telefon ↔ web ↔ iOS):
+ * işlemler, bütçe (limitler + birikim), birikim katkıları ve ortak ayarlar. Room'da duran
+ * veriler (özel kategoriler, hesaplar, yatırımlar) [TransactionViewModel.startCloudSync] ile eşitlenir.
+ *
+ * Firestore asıl kaynaktır; buradaki durum ve SharedPreferences yerel kopyadır. Buluttan gelen
+ * değişiklik doğrudan ekran durumuna yazılır, mevcut kalıcılık efektleri de onu Room'a ve
+ * tercihlere kaydeder. Ayrıntılar: Flows_Web `docs/veri-modeli.md`.
+ */
+@Composable
+internal fun CloudSyncEffects(
+    viewModel: TransactionViewModel,
+    /** Hesap silinirken false yapılır: dinleyiciler durur, hiçbir şey buluta yazılmaz. */
+    enabled: Boolean,
+    roomInitialized: Boolean,
+    transactions: SnapshotStateList<TransactionItem>,
+    categoryLimits: SnapshotStateMap<TransactionCategory, Double>,
+    savingsTarget: Double,
+    onSavingsTargetChange: (Double) -> Unit,
+    savingsCurrent: Double,
+    onSavingsCurrentChange: (Double) -> Unit,
+    savingsContributions: SnapshotStateList<SavingsContribution>,
+    currency: String,
+    onCurrencyChange: (String) -> Unit,
+    country: String,
+    onCountryChange: (String) -> Unit,
+    settingsPrefs: SettingsPreferences,
+    settingsState: SettingsUiState
+) {
+    val scope = rememberCoroutineScope()
+    val cloud = viewModel.cloud
+
+    // Geri çağrılar uzun yaşar; her zaman en güncel değeri okusunlar.
+    val latestTarget by rememberUpdatedState(savingsTarget)
+    val latestCurrent by rememberUpdatedState(savingsCurrent)
+    val latestCurrency by rememberUpdatedState(currency)
+    val latestCountry by rememberUpdatedState(country)
+    val latestSettings by rememberUpdatedState(settingsState)
+    val setTarget by rememberUpdatedState(onSavingsTargetChange)
+    val setCurrent by rememberUpdatedState(onSavingsCurrentChange)
+    val setCurrency by rememberUpdatedState(onCurrencyChange)
+    val setCountry by rememberUpdatedState(onCountryChange)
+
+    fun localBudget() = CloudModels.Budget(
+        categoryLimits = categoryLimits.toMap().mapKeys { it.key.id },
+        savingsTarget = latestTarget,
+        savingsCurrent = latestCurrent
+    )
+
+    fun localContributions() = savingsContributions.map { CloudModels.Contribution(it.id, it.amount, it.timestampMillis) }
+
+    fun localSettings() = CloudModels.SharedSettings(
+        mainCurrency = AppCurrency.fromSetting(latestCurrency).code,
+        country = AppCountry.fromName(latestCountry).localeTag,
+        budgetStartDay = latestSettings.budgetStartDay,
+        storyHorizonDays = latestSettings.storyHorizonDays,
+        budgetAlertsEnabled = latestSettings.budgetAlertsEnabled,
+        paymentRemindersEnabled = latestSettings.paymentRemindersEnabled
+    )
+
+    val transactionMirror = remember(viewModel) {
+        CollectionMirror<TransactionEntity>(
+            label = CloudSyncRepository.TRANSACTIONS,
+            scope = scope,
+            dispatcher = Dispatchers.Main.immediate,
+            idOf = { it.id },
+            same = CloudModels::sameInCloud,
+            alreadySynced = viewModel.isCloudSynced(CloudSyncRepository.TRANSACTIONS),
+            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.TRANSACTIONS) },
+            readLocal = { transactions.map { it.toRoomEntity() } },
+            applyLocal = { upserts, deletes ->
+                val byId = transactions.associateBy { it.id }
+                // Fiş görseli bu cihaza özeldir; bulut kaydı gelince yerel yol korunur.
+                val incoming = upserts.map { e -> e.copy(receiptUri = byId[e.id]?.receiptUri).toUiItem() }
+                val replaced = incoming.map { it.id }.toSet() + deletes
+                val merged = transactions.filter { it.id !in replaced } + incoming
+                transactions.clear()
+                transactions.addAll(merged.sortedByDescending { it.timestampMillis })
+                emptySet()
+            },
+            push = { upserts, deletes ->
+                cloud.pushChanges(
+                    CloudSyncRepository.TRANSACTIONS,
+                    upserts.associate { it.id to CloudModels.transactionToMap(it) },
+                    deletes
+                )
+            }
+        )
+    }
+
+    val contributionMirror = remember(viewModel) {
+        CollectionMirror<CloudModels.Contribution>(
+            label = CloudSyncRepository.CONTRIBUTIONS,
+            scope = scope,
+            dispatcher = Dispatchers.Main.immediate,
+            idOf = { it.id },
+            same = { a, b -> CloudModels.contributionToMap(a) == CloudModels.contributionToMap(b) },
+            alreadySynced = viewModel.isCloudSynced(CloudSyncRepository.CONTRIBUTIONS),
+            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.CONTRIBUTIONS) },
+            readLocal = { localContributions() },
+            applyLocal = { upserts, deletes ->
+                val replaced = upserts.map { it.id }.toSet() + deletes
+                val merged = savingsContributions.filter { it.id !in replaced } +
+                    upserts.map { SavingsContribution(id = it.id, amount = it.amount, timestampMillis = it.timestampMillis) }
+                savingsContributions.clear()
+                savingsContributions.addAll(merged.sortedBy { it.timestampMillis })
+                emptySet()
+            },
+            push = { upserts, deletes ->
+                cloud.pushChanges(
+                    CloudSyncRepository.CONTRIBUTIONS,
+                    upserts.associate { it.id to CloudModels.contributionToMap(it) },
+                    deletes
+                )
+            }
+        )
+    }
+
+    val budgetMirror = remember(viewModel) {
+        DocMirror<CloudModels.Budget>(
+            alreadySynced = viewModel.isCloudSynced(CloudSyncRepository.BUDGET),
+            readLocal = { localBudget() },
+            isEmpty = { it.isEmpty },
+            applyLocal = { remote ->
+                // Telefonda limit konamayan (özel ya da bilinmeyen) kategorilerin limitleri atlanır.
+                val limits = remote.categoryLimits.mapNotNull { (id, amount) ->
+                    TransactionCategory.fromId(id)?.takeIf { it.canHaveLimit }?.let { it to amount }
+                }.toMap()
+                if (categoryLimits.toMap() != limits) {
+                    categoryLimits.clear()
+                    categoryLimits.putAll(limits)
+                }
+                setTarget(remote.savingsTarget)
+                setCurrent(remote.savingsCurrent)
+            },
+            push = { cloud.pushBudget(it) },
+            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.BUDGET) }
+        )
+    }
+
+    val settingsMirror = remember(viewModel) {
+        DocMirror<CloudModels.SharedSettings>(
+            alreadySynced = viewModel.isCloudSynced(CloudSyncRepository.SETTINGS),
+            readLocal = { localSettings() },
+            isEmpty = { false },
+            applyLocal = { remote ->
+                // Ana birim başka cihazda değiştiyse limitler ve birikim orada zaten çevrilmiştir;
+                // burada yalnızca gösterim birimi güncellenir.
+                AppCurrency.fromCode(remote.mainCurrency)?.let { setCurrency(it.displayLabel) }
+                AppCountry.entries.firstOrNull { it.localeTag == remote.country }?.let { setCountry(it.storageName) }
+                val local = latestSettings
+                scope.launch {
+                    if (local.budgetStartDay != remote.budgetStartDay) settingsPrefs.setBudgetStartDay(remote.budgetStartDay)
+                    if (local.storyHorizonDays != remote.storyHorizonDays) settingsPrefs.setStoryHorizonDays(remote.storyHorizonDays)
+                    if (local.budgetAlertsEnabled != remote.budgetAlertsEnabled) settingsPrefs.setBudgetAlertsEnabled(remote.budgetAlertsEnabled)
+                    if (local.paymentRemindersEnabled != remote.paymentRemindersEnabled) settingsPrefs.setPaymentRemindersEnabled(remote.paymentRemindersEnabled)
+                }
+            },
+            push = { cloud.pushSettings(it) },
+            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.SETTINGS) }
+        )
+    }
+
+    // Dinleyiciler, yerel veri yüklendikten sonra başlar (yoksa boş liste buluttakini silerdi).
+    val active = roomInitialized && enabled
+    DisposableEffect(viewModel, active) {
+        if (!active) return@DisposableEffect onDispose { }
+        viewModel.startCloudSync()
+        val registrations = listOf(
+            cloud.listen(
+                CloudSyncRepository.TRANSACTIONS,
+                { id, data -> CloudModels.transactionFromMap(id, data) },
+                transactionMirror::onRemote
+            ),
+            cloud.listen(CloudSyncRepository.CONTRIBUTIONS, CloudModels::contributionFromMap, contributionMirror::onRemote),
+            cloud.listenBudget { remote, fromCache -> budgetMirror.onRemote(remote, fromCache) },
+            cloud.listenSettings { raw, fromCache ->
+                settingsMirror.onRemote(raw?.let { CloudModels.settingsFromMap(it, localSettings()) }, fromCache)
+            }
+        )
+        onDispose { registrations.forEach { it.remove() } }
+    }
+
+    // Yerel değişiklikleri buluta yaz. İşlemler ve katkılar hemen; bütçe ve ayarlar kısa bir beklemeyle.
+    LaunchedEffect(active, transactions.toList()) {
+        if (active) transactionMirror.onLocal(transactions.map { it.toRoomEntity() })
+    }
+    LaunchedEffect(active, savingsContributions.toList()) {
+        if (active) contributionMirror.onLocal(localContributions())
+    }
+    LaunchedEffect(active, categoryLimits.toMap(), savingsTarget, savingsCurrent) {
+        if (!active) return@LaunchedEffect
+        delay(CLOUD_PUSH_DEBOUNCE_MS)
+        budgetMirror.onLocal(localBudget())
+    }
+    LaunchedEffect(active, currency, country, settingsState) {
+        if (!active) return@LaunchedEffect
+        delay(CLOUD_PUSH_DEBOUNCE_MS)
+        settingsMirror.onLocal(localSettings())
+    }
+}

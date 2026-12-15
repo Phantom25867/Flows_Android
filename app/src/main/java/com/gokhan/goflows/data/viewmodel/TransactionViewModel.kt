@@ -6,7 +6,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.core.content.edit
+import com.gokhan.goflows.data.cloud.CloudModels
+import com.gokhan.goflows.data.cloud.CloudSyncRepository
+import com.gokhan.goflows.data.cloud.CollectionMirror
 import com.gokhan.goflows.data.local.DefaultCategoriesSeeder
+import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.data.accounts.AccountBalances
 import com.gokhan.goflows.data.accounts.AccountType
 import com.gokhan.goflows.data.local.GoFlowsDatabase
@@ -17,8 +22,12 @@ import com.gokhan.goflows.data.local.entity.CategoryEntity
 import com.gokhan.goflows.data.local.entity.SubCategoryEntity
 import com.gokhan.goflows.data.local.entity.TransactionEntity
 import com.gokhan.goflows.data.model.TransactionType
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +43,16 @@ class TransactionViewModel(
     private val transactionDao = database.transactionDao()
     private val accountDao = database.accountDao()
     private val investmentDao = database.investmentDao()
+    private val userPrefs = UserDataStore.userPrefs(application, userId)
+
+    /**
+     * Firestore eşitlemesi (telefon ↔ web ↔ iOS). Room'da duran veriler (özel kategoriler, hesaplar,
+     * yatırımlar) burada; ekran durumunda duranlar (işlemler, bütçe, katkılar, ayarlar)
+     * [com.gokhan.goflows.ui.screen.CloudSyncEffects] içinde eşitlenir.
+     */
+    val cloud = CloudSyncRepository(userId)
+    private var cloudListeners: List<ListenerRegistration> = emptyList()
+    private val cloudJobs = mutableListOf<Job>()
 
     /** Yatırım varlıkları ve alım/satım işlemleri. */
     val assets = investmentDao.observeAssets().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -98,7 +117,9 @@ class TransactionViewModel(
                 val upserts = target.values.filter { lastSynced[it.id] != it }
                 val deletedIds = lastSynced.keys.filter { it !in target }
                 if (upserts.isNotEmpty() || deletedIds.isNotEmpty()) {
+                    ensureReferencedCategories(upserts)
                     transactionDao.applyChanges(upserts, deletedIds)
+                    removeUnusedPlaceholders()
                 }
                 lastSynced = target
             }
@@ -176,7 +197,9 @@ class TransactionViewModel(
     suspend fun replaceTransactions(transactions: List<TransactionEntity>) =
         withContext(Dispatchers.IO) {
             syncMutex.withLock {
+                ensureReferencedCategories(transactions)
                 transactionDao.replaceAll(transactions)
+                removeUnusedPlaceholders()
                 lastSynced = transactions.associateBy { it.id }
             }
         }
@@ -247,7 +270,208 @@ class TransactionViewModel(
         transactionDao.getTransactionCount()
     }
 
+    // ---- Bulut eşitlemesi ----
+
+    /** Bu cihazda [collection] için ilk eşitleme (bulutla birleştirme) yapıldı mı? */
+    fun isCloudSynced(collection: String): Boolean = userPrefs.getBoolean(cloudSyncedKey(collection), false)
+
+    fun markCloudSynced(collection: String) {
+        userPrefs.edit { putBoolean(cloudSyncedKey(collection), true) }
+        if (!userPrefs.getBoolean(KEY_CLOUD_MIGRATED, false)) {
+            userPrefs.edit { putBoolean(KEY_CLOUD_MIGRATED, true) }
+            cloud.markMigrated()
+        }
+    }
+
+    /** Room'daki verilerin bulut dinleyicilerini başlatır (bir kez). */
+    fun startCloudSync() {
+        if (cloudListeners.isNotEmpty()) return
+
+        lateinit var subMirror: CollectionMirror<SubCategoryEntity>
+        lateinit var tradeMirror: CollectionMirror<AssetTradeEntity>
+
+        val categoryMirror = roomMirror<CategoryEntity>(
+            collection = CloudSyncRepository.CATEGORIES,
+            idOf = { it.id },
+            toMap = CloudModels::categoryToMap,
+            readLocal = { categoryDao.getCustomCategories().filter { it.nameKey != CloudModels.PLACEHOLDER_NAME } },
+            applyLocal = { upserts, deletes ->
+                syncMutex.withLock {
+                    if (upserts.isNotEmpty()) categoryDao.upsertCategories(upserts.map { it.copy(isCustom = true) })
+                    deletes.forEach { id ->
+                        val type = categoryDao.getCategory(id)?.type ?: return@forEach
+                        categoryDao.deleteCustomCategory(id, if (type == TransactionType.INCOME) "inc_other" else "exp_general")
+                    }
+                }
+                subMirror.retry()
+                emptySet()
+            }
+        )
+        subMirror = roomMirror<SubCategoryEntity>(
+            collection = CloudSyncRepository.SUBCATEGORIES,
+            idOf = { it.id },
+            toMap = CloudModels::subCategoryToMap,
+            readLocal = { categoryDao.getCustomSubCategories().filter { it.nameKey != CloudModels.PLACEHOLDER_NAME } },
+            applyLocal = { upserts, deletes ->
+                syncMutex.withLock {
+                    // Üst kategorisi henüz gelmemiş alt kategori atlanır; kategori gelince yeniden denenir.
+                    val parents = categoryDao.getAllCategoryIds().toSet()
+                    val (ready, waiting) = upserts.partition { it.parentCategoryId in parents }
+                    if (ready.isNotEmpty()) categoryDao.upsertSubCategories(ready.map { it.copy(isCustom = true) })
+                    deletes.forEach { categoryDao.deleteCustomSubCategory(it) }
+                    waiting.map { it.id }.toSet()
+                }
+            }
+        )
+        val accountMirror = roomMirror<AccountEntity>(
+            collection = CloudSyncRepository.ACCOUNTS,
+            idOf = { it.id },
+            toMap = CloudModels::accountToMap,
+            readLocal = { accountDao.getAccounts() },
+            applyLocal = { upserts, deletes ->
+                if (upserts.isNotEmpty()) accountDao.upsertAll(upserts)
+                deletes.filter { it != AccountBalances.DEFAULT_ACCOUNT_ID }.forEach { accountDao.delete(it) }
+                emptySet()
+            }
+        )
+        val assetMirror = roomMirror<AssetEntity>(
+            collection = CloudSyncRepository.ASSETS,
+            idOf = { it.id },
+            toMap = CloudModels::assetToMap,
+            readLocal = { investmentDao.getAssets() },
+            applyLocal = { upserts, deletes ->
+                // Aynı kaynak + sembol + birimde başka kimlikli bir varlık bu cihazda zaten varsa
+                // (iki cihaz aynı varlığı ayrı ayrı eklediyse) gelen kayıt atlanır.
+                val conflicts = upserts.filter { a ->
+                    investmentDao.findAsset(a.source, a.symbol, a.currencyCode)?.let { it.id != a.id } ?: false
+                }
+                val ready = upserts - conflicts.toSet()
+                if (ready.isNotEmpty()) investmentDao.upsertAssetsInPlace(ready)
+                deletes.forEach { investmentDao.deleteAsset(it) }
+                tradeMirror.retry()
+                conflicts.map { it.id }.toSet()
+            }
+        )
+        tradeMirror = roomMirror<AssetTradeEntity>(
+            collection = CloudSyncRepository.TRADES,
+            idOf = { it.id },
+            toMap = CloudModels::tradeToMap,
+            readLocal = { investmentDao.getTrades() },
+            applyLocal = { upserts, deletes ->
+                val assetIds = investmentDao.getAssets().map { it.id }.toSet()
+                val (ready, waiting) = upserts.partition { it.assetId in assetIds }
+                if (ready.isNotEmpty()) investmentDao.upsertTrades(ready)
+                deletes.forEach { investmentDao.deleteTrade(it) }
+                waiting.map { it.id }.toSet()
+            }
+        )
+
+        // Yerel değişiklikler (Room akışları) buluta gider.
+        observeLocal(categoryDao.observeCustomCategories()) { list ->
+            categoryMirror.onLocal(list.filter { it.nameKey != CloudModels.PLACEHOLDER_NAME })
+        }
+        observeLocal(categoryDao.observeCustomSubCategories()) { list ->
+            subMirror.onLocal(list.filter { it.nameKey != CloudModels.PLACEHOLDER_NAME })
+        }
+        observeLocal(accountDao.observeAccounts()) { accountMirror.onLocal(it) }
+        observeLocal(investmentDao.observeAssets()) { assetMirror.onLocal(it) }
+        observeLocal(investmentDao.observeTrades()) { tradeMirror.onLocal(it) }
+
+        cloudListeners = listOf(
+            cloud.listen(CloudSyncRepository.CATEGORIES, CloudModels::categoryFromMap, categoryMirror::onRemote),
+            cloud.listen(CloudSyncRepository.SUBCATEGORIES, CloudModels::subCategoryFromMap, subMirror::onRemote),
+            cloud.listen(CloudSyncRepository.ACCOUNTS, CloudModels::accountFromMap, accountMirror::onRemote),
+            cloud.listen(CloudSyncRepository.ASSETS, CloudModels::assetFromMap, assetMirror::onRemote),
+            cloud.listen(CloudSyncRepository.TRADES, CloudModels::tradeFromMap, tradeMirror::onRemote)
+        )
+    }
+
+    /** Dinleyicileri durdurur (çıkışta ve hesap silinirken). */
+    fun stopCloudSync() {
+        cloudListeners.forEach { it.remove() }
+        cloudListeners = emptyList()
+        cloudJobs.forEach { it.cancel() }
+        cloudJobs.clear()
+    }
+
+    /**
+     * Hesap silme: eşitlemeyi durdurur, Firestore'daki bütün veriyi siler. Hata fırlatırsa
+     * hiçbir yerel veri silinmemiştir; kullanıcı tekrar deneyebilir.
+     */
+    suspend fun deleteCloudData() = withContext(Dispatchers.IO) {
+        stopCloudSync()
+        cloud.deleteAllUserData()
+    }
+
+    private fun <T> observeLocal(flow: Flow<List<T>>, onEach: (List<T>) -> Unit) {
+        cloudJobs += viewModelScope.launch { flow.collect { onEach(it) } }
+    }
+
+    private fun <T> roomMirror(
+        collection: String,
+        idOf: (T) -> String,
+        toMap: (T) -> Map<String, Any?>,
+        readLocal: suspend () -> List<T>,
+        applyLocal: suspend (List<T>, List<String>) -> Set<String>
+    ) = CollectionMirror(
+        label = collection,
+        scope = viewModelScope,
+        dispatcher = Dispatchers.IO,
+        idOf = idOf,
+        // Buluta giden biçimde karşılaştırılır; yuvarlanan alanlar yazım döngüsü yaratmaz.
+        same = { a, b -> toMap(a) == toMap(b) },
+        alreadySynced = isCloudSynced(collection),
+        onFirstSyncDone = { markCloudSynced(collection) },
+        readLocal = readLocal,
+        applyLocal = applyLocal,
+        push = { upserts, deletes ->
+            cloud.pushChanges(collection, upserts.associate { idOf(it) to toMap(it) }, deletes)
+        }
+    )
+
+    /**
+     * Başka cihazdan gelen bir işlem, bu cihaza henüz ulaşmamış özel bir kategoriye bağlı olabilir.
+     * Yabancı anahtar hatası olmasın diye geçici bir kayıt açılır; gerçek ad ve renk kategori
+     * dinleyicisinden gelince üzerine yazılır. Geçici kayıtlar buluta yazılmaz.
+     */
+    private suspend fun ensureReferencedCategories(upserts: Collection<TransactionEntity>) {
+        if (upserts.isEmpty()) return
+        val categoryIds = categoryDao.getAllCategoryIds().toSet()
+        val missingCategories = upserts.filter { it.categoryId !in categoryIds }
+            .distinctBy { it.categoryId }
+            .map {
+                CategoryEntity(
+                    id = it.categoryId, type = it.type, nameKey = CloudModels.PLACEHOLDER_NAME, iconName = "category",
+                    colorHex = "#FF84918D", isCustom = true, sortOrder = 999
+                )
+            }
+        if (missingCategories.isNotEmpty()) categoryDao.upsertCategories(missingCategories)
+        val subIds = categoryDao.getAllSubCategoryIds().toSet()
+        val missingSubs = upserts.filter { it.subCategoryId != null && it.subCategoryId !in subIds }
+            .distinctBy { it.subCategoryId }
+            .map {
+                SubCategoryEntity(
+                    id = it.subCategoryId!!, parentCategoryId = it.categoryId, nameKey = CloudModels.PLACEHOLDER_NAME,
+                    iconName = "category", isCustom = true, sortOrder = 999
+                )
+            }
+        if (missingSubs.isNotEmpty()) categoryDao.upsertSubCategories(missingSubs)
+    }
+
+    private suspend fun removeUnusedPlaceholders() {
+        categoryDao.deleteUnusedPlaceholderSubCategories(CloudModels.PLACEHOLDER_NAME)
+        categoryDao.deleteUnusedPlaceholderCategories(CloudModels.PLACEHOLDER_NAME)
+    }
+
+    override fun onCleared() {
+        stopCloudSync()
+        super.onCleared()
+    }
+
     companion object {
+        private const val KEY_CLOUD_MIGRATED = "cloud_migrated_v1"
+        private fun cloudSyncedKey(collection: String) = "cloud_synced_$collection"
+
         /** Kullanıcıya özel veritabanını açan ViewModel fabrikası. */
         fun factory(application: Application, userId: String): ViewModelProvider.Factory =
             viewModelFactory {

@@ -3,12 +3,14 @@ package com.gokhan.goflows.data.auth
 import android.util.Log
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -76,6 +78,41 @@ class AuthUserManager(
             }.onFailure { if (it is CancellationException) throw it }
         }
         syncUserProfileToFirestore(user = user, isNewUser = true, customDisplayName = name)
+    }
+
+    /**
+     * Google hesabının kimlik belirteciyle (ID token) Firebase'e giriş yapar. Aynı e-postayla web'de
+     * Google ile açılmış hesap varsa ona girilir; böylece telefon ve web aynı veriyi görür.
+     */
+    suspend fun signInWithGoogle(idToken: String): Result<UserProfile> = runAuthCatching {
+        val result = auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
+        val user = result.user ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        syncUserProfileToFirestore(user, isNewUser = result.additionalUserInfo?.isNewUser == true)
+    }
+
+    /** Oturumdaki kullanıcının giriş yöntemleri ("password", "google.com"). */
+    fun currentProviders(): Set<String> =
+        auth.currentUser?.providerData?.map { it.providerId }?.toSet().orEmpty()
+
+    /** Hesap silme gibi hassas işlemlerden önce şifreyle yeniden doğrular. */
+    suspend fun reauthenticateWithPassword(password: String): Result<Unit> = runAuthCatching {
+        val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        user.reauthenticate(EmailAuthProvider.getCredential(user.email.orEmpty(), password)).await()
+        Unit
+    }
+
+    /** Hesap silme gibi hassas işlemlerden önce Google ile yeniden doğrular. */
+    suspend fun reauthenticateWithGoogle(idToken: String): Result<Unit> = runAuthCatching {
+        val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        user.reauthenticate(GoogleAuthProvider.getCredential(idToken, null)).await()
+        Unit
+    }
+
+    /** Firebase Auth kullanıcısını kalıcı olarak siler (önce Firestore verisi silinmiş olmalı). */
+    suspend fun deleteCurrentUser(): Result<Unit> = runAuthCatching {
+        val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        user.delete().await()
+        Unit
     }
 
     /**

@@ -695,3 +695,13 @@ geri_yukle	Ripristina
 drive_baglanti_kesilsin_mi	Scollegare Google Drive?
 drive_baglanti_kes_uyari	I backup su Drive restano; puoi ricollegarti quando vuoi.
 baglantiyi_kes	Scollega
+hesabi_sil	Elimina account
+hesabi_sil_aciklama	Elimina definitivamente il tuo account e tutti i tuoi dati nel cloud
+hesabi_sil_uyari	Il tuo account e tutti i tuoi dati nel cloud (transazioni, categorie, budget, conti, investimenti, impostazioni) verranno eliminati definitivamente. Verranno eliminati anche i dati su questo dispositivo. I backup su Google Drive non vengono eliminati. L'operazione non può essere annullata.
+hesap_silme_sifre	La tua password per confermare
+hesap_silme_google	Per confermare ti verrà chiesto di accedere di nuovo con il tuo account Google.
+kalici_olarak_sil	Elimina definitivamente
+hesap_silinemedi	Impossibile eliminare l'account. Controlla la connessione a Internet e riprova.
+hesap_silindi	Il tuo account è stato eliminato.
+google_giris_yapilandirilmadi	L'accesso con Google non è ancora configurato in questa versione.
+google_giris_basarisiz	Accesso con Google non riuscito. Riprova.

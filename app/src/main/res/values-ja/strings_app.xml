@@ -650,6 +650,16 @@
     <string name="drive_baglanti_kesilsin_mi">Google ドライブの接続を解除しますか？</string>
     <string name="drive_baglanti_kes_uyari">ドライブのバックアップは削除されません。いつでも再接続できます。</string>
     <string name="baglantiyi_kes">接続を解除</string>
+    <string name="hesabi_sil">アカウントを削除</string>
+    <string name="hesabi_sil_aciklama">アカウントとクラウド上のすべてのデータを完全に削除します</string>
+    <string name="hesabi_sil_uyari">アカウントとクラウド上のすべてのデータ（取引、カテゴリ、予算、口座、投資、設定）が完全に削除されます。この端末のデータも削除されます。Google ドライブのバックアップは削除されません。この操作は元に戻せません。</string>
+    <string name="hesap_silme_sifre">確認のためのパスワード</string>
+    <string name="hesap_silme_google">確認のため、Google アカウントでもう一度ログインするよう求められます。</string>
+    <string name="kalici_olarak_sil">完全に削除</string>
+    <string name="hesap_silinemedi">アカウントを削除できませんでした。インターネット接続を確認して、もう一度お試しください。</string>
+    <string name="hesap_silindi">アカウントを削除しました。</string>
+    <string name="google_giris_yapilandirilmadi">このバージョンでは Google ログインがまだ設定されていません。</string>
+    <string name="google_giris_basarisiz">Google でログインできませんでした。もう一度お試しください。</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

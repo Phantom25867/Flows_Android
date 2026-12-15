@@ -650,6 +650,16 @@
     <string name="drive_baglanti_kesilsin_mi">Desconectar o Google Drive?</string>
     <string name="drive_baglanti_kes_uyari">Seus backups no Drive são mantidos; você pode reconectar quando quiser.</string>
     <string name="baglantiyi_kes">Desconectar</string>
+    <string name="hesabi_sil">Excluir conta</string>
+    <string name="hesabi_sil_aciklama">Exclui permanentemente sua conta e todos os seus dados na nuvem</string>
+    <string name="hesabi_sil_uyari">Sua conta e todos os seus dados na nuvem (transações, categorias, orçamento, contas, investimentos, configurações) serão excluídos permanentemente. Os dados deste aparelho também serão excluídos. Seus backups no Google Drive não são excluídos. Esta ação não pode ser desfeita.</string>
+    <string name="hesap_silme_sifre">Sua senha para confirmar</string>
+    <string name="hesap_silme_google">Para confirmar, você precisará entrar novamente com sua conta Google.</string>
+    <string name="kalici_olarak_sil">Excluir permanentemente</string>
+    <string name="hesap_silinemedi">Não foi possível excluir a conta. Verifique sua conexão com a internet e tente novamente.</string>
+    <string name="hesap_silindi">Sua conta foi excluída.</string>
+    <string name="google_giris_yapilandirilmadi">O login com Google ainda não está configurado nesta versão.</string>
+    <string name="google_giris_basarisiz">Não foi possível entrar com o Google. Tente novamente.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Pagamentos fixos são lembrados %1$s dia antes do vencimento</item>
         <item quantity="other">Pagamentos fixos são lembrados %1$s dias antes do vencimento</item>

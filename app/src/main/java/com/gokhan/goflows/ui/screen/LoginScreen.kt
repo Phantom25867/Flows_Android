@@ -1,5 +1,6 @@
 package com.gokhan.goflows.ui.screen
 
+import android.util.Log
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -28,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gokhan.goflows.R
 import com.gokhan.goflows.data.auth.AuthUserManager
+import com.gokhan.goflows.data.auth.GoogleSignInHelper
 import kotlinx.coroutines.launch
 import com.gokhan.goflows.i18n.txt
 
@@ -44,6 +46,32 @@ fun LoginScreen(
     var password by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+
+    // Google ile giriş: hesap seçiciden dönen kimlik belirteci Firebase'e verilir. Web'de Google ile
+    // açılmış hesapla aynı Firebase kullanıcısına girilir, böylece veriler ortak olur.
+    fun signInWithGoogle(webClientId: String) {
+        scope.launch {
+            GoogleSignInHelper.requestIdToken(context, webClientId)
+                .onSuccess { token ->
+                    isLoading = true
+                    val signIn = authManager.signInWithGoogle(token)
+                    isLoading = false
+                    signIn
+                        .onSuccess { profile ->
+                            val name = profile.displayName.ifBlank { profile.email.substringBefore("@") }
+                            Toast.makeText(context, txt(R.string.basariyla_giris_yapildi), Toast.LENGTH_SHORT).show()
+                            onLoginSuccess(profile.email, name)
+                        }
+                        .onFailure { Toast.makeText(context, AuthUserManager.errorMessage(it), Toast.LENGTH_LONG).show() }
+                }
+                .onFailure {
+                    if (it !is GoogleSignInHelper.Cancelled) {
+                        Log.w("LoginScreen", "Google ile giriş başarısız", it)
+                        Toast.makeText(context, txt(R.string.google_giris_basarisiz), Toast.LENGTH_LONG).show()
+                    }
+                }
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -317,10 +345,15 @@ fun LoginScreen(
                 // Google Login Button
                 OutlinedButton(
                     onClick = {
-                        // Gerçek Google girişi (Credential Manager + Firebase) henüz kurulmadı;
-                        // sahte bir hesapla girişe izin vermek kimlik doğrulamayı atlatırdı.
-                        Toast.makeText(context, txt(R.string.google_ile_giris_yakinda), Toast.LENGTH_SHORT).show()
+                        val webClientId = GoogleSignInHelper.webClientId(context)
+                        if (webClientId == null) {
+                            // google-services.json'da web OAuth istemcisi yok (SHA-1 eklenmemiş).
+                            Toast.makeText(context, txt(R.string.google_giris_yapilandirilmadi), Toast.LENGTH_LONG).show()
+                        } else {
+                            signInWithGoogle(webClientId)
+                        }
                     },
+                    enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),

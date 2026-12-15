@@ -1,0 +1,52 @@
+package com.gokhan.goflows.data.auth
+
+import android.content.Context
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+
+/**
+ * Google ile giriş (Firebase Authentication). Hesap seçici Credential Manager'ın "Sign in with
+ * Google" akışıyla açılır (eski `GoogleSignIn` API'si play-services-auth 22'de kaldırıldı); dönen
+ * kimlik belirteci [AuthUserManager.signInWithGoogle] ile Firebase'e verilir.
+ *
+ * Belirteç Firebase projesinin web OAuth istemcisi için alınır. Kimliği google-services eklentisi
+ * `google-services.json` içindeki `oauth_client`tan `default_web_client_id` kaynağı olarak üretir;
+ * Firebase Console'da uygulamaya SHA-1 parmak izleri eklenip dosya yeniden indirilmeden bu kaynak
+ * oluşmaz. O durumda [webClientId] null döner ve arayüz Google girişini kapalı gösterir.
+ */
+object GoogleSignInHelper {
+
+    /** Kullanıcı hesap seçiciyi kapattı; hata mesajı gösterilmez. */
+    class Cancelled : Exception()
+
+    fun webClientId(context: Context): String? {
+        @Suppress("DiscouragedApi")
+        val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
+        return if (id == 0) null else context.getString(id).ifBlank { null }
+    }
+
+    /**
+     * Hesap seçiciyi açar ve kimlik belirtecini döndürür. [activityContext] bir Activity olmalı
+     * (Compose'da `LocalContext.current`).
+     */
+    suspend fun requestIdToken(activityContext: Context, webClientId: String): Result<String> = try {
+        val option = GetSignInWithGoogleOption.Builder(webClientId).build()
+        val request = GetCredentialRequest.Builder().addCredentialOption(option).build()
+        val credential = CredentialManager.create(activityContext).getCredential(activityContext, request).credential
+        if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+            Result.success(GoogleIdTokenCredential.createFrom(credential.data).idToken)
+        } else {
+            Result.failure(IllegalStateException("Beklenmeyen kimlik türü: ${credential.type}"))
+        }
+    } catch (e: GetCredentialCancellationException) {
+        Result.failure(Cancelled())
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+}

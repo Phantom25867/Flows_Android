@@ -679,3 +679,13 @@ geri_yukle	Wiederherstellen
 drive_baglanti_kesilsin_mi	Google Drive trennen?
 drive_baglanti_kes_uyari	Deine Sicherungen in Drive bleiben erhalten; du kannst dich jederzeit neu verbinden.
 baglantiyi_kes	Trennen
+hesabi_sil	Konto löschen
+hesabi_sil_aciklama	Löscht dein Konto und alle deine Cloud-Daten dauerhaft
+hesabi_sil_uyari	Dein Konto und alle deine Cloud-Daten (Buchungen, Kategorien, Budget, Konten, Investments, Einstellungen) werden dauerhaft gelöscht. Auch die Daten auf diesem Gerät werden gelöscht. Deine Google-Drive-Sicherungen bleiben erhalten. Dies kann nicht rückgängig gemacht werden.
+hesap_silme_sifre	Dein Passwort zur Bestätigung
+hesap_silme_google	Zur Bestätigung wirst du gebeten, dich erneut mit deinem Google-Konto anzumelden.
+kalici_olarak_sil	Endgültig löschen
+hesap_silinemedi	Das Konto konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.
+hesap_silindi	Dein Konto wurde gelöscht.
+google_giris_yapilandirilmadi	Die Anmeldung mit Google ist in dieser Version noch nicht eingerichtet.
+google_giris_basarisiz	Anmeldung mit Google fehlgeschlagen. Bitte versuche es erneut.
