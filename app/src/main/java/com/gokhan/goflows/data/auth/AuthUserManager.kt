@@ -11,9 +11,11 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.userProfileChangeRequest
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -154,8 +156,9 @@ class AuthUserManager(
      * Hesabı kalıcı olarak siler (Play'in hesap silme zorunluluğu).
      *
      * Sıra önemlidir: önce şifre ile yeniden doğrulama (Firebase, hassas işlemler için yakın zamanda
-     * giriş ister), sonra Firestore'daki users/{uid} belgesi, en son Firebase Auth kullanıcısı.
-     * Auth silindikten sonra Firestore'a yetkili erişim kalmayacağı için belge önce silinir.
+     * giriş ister); sonra users/{uid} belgesine deletingAt yazılır, alt koleksiyonlar silinir, profil
+     * belgesi silinir ve en son Firebase Auth kullanıcısı silinir. Auth silindikten sonra Firestore'a
+     * yetkili erişim kalmayacağı için Firestore işi önce bitirilir. Yarıda kalan adımlar tekrar denenebilir.
      * Yerel veri temizliği çağıran tarafta yapılır (bkz. UserDataStore.deleteLocalData).
      */
     suspend fun deleteCurrentAccount(password: String): Result<Unit> = runAuthCatching {
@@ -163,16 +166,46 @@ class AuthUserManager(
         val email = user.email ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
         user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
 
-        // Firestore çevrimdışıyken silme onayı gelmez; sonsuza kadar beklememek için zaman aşımı konur.
-        val deleted = withTimeoutOrNull(DELETE_TIMEOUT_MS) {
-            firestore.collection("users").document(user.uid).delete().await()
-            true
+        val userDoc = firestore.collection("users").document(user.uid)
+        // 1) deletingAt: kurallar, çocuk belgelerin (varsayılan hesap, budget, settings) silinmesine
+        //    ancak bu alan profilde varken izin verir. Olmadan PERMISSION_DENIED alınır.
+        firestoreStep {
+            userDoc.set(
+                mapOf("uid" to user.uid, "deletingAt" to FieldValue.serverTimestamp()),
+                SetOptions.merge()
+            ).await()
         }
-        if (deleted == null) throw FirebaseNetworkException(NETWORK_TIMEOUT_MESSAGE)
-
+        // 2) Alt koleksiyonlar: istemci koleksiyonları listeleyemediği için bilinen adlar silinir.
+        //    Sunucudan okunur (önbellek eksik kalabilir), 400'lük toplu silmelerle.
+        for (name in USER_COLLECTIONS) {
+            deleteCollection(userDoc.collection(name))
+        }
+        // 3) Profil belgesi, 4) Firebase Auth kullanıcısı. Yarıda kesilirse işlem baştan çalıştırılabilir.
+        firestoreStep { userDoc.delete().await() }
         user.delete().await()
         Unit
     }
+
+    /** Bir alt koleksiyondaki bütün belgeleri, sunucudan okuyarak 400'lük parçalarla siler. */
+    private suspend fun deleteCollection(ref: CollectionReference) {
+        while (true) {
+            val snapshot = firestoreStep { ref.limit(BATCH_SIZE.toLong()).get(Source.SERVER).await() }
+            if (snapshot.isEmpty) return
+            firestoreStep {
+                val batch = firestore.batch()
+                snapshot.documents.forEach { batch.delete(it.reference) }
+                batch.commit().await()
+            }
+        }
+    }
+
+    /**
+     * Firestore çevrimdışıyken sunucu onayı gelmez; sonsuza kadar beklememek için adım zaman aşımına uğrar
+     * ve ağ hatası olarak bildirilir. Kullanıcı bağlantı gelince tekrar deneyebilir.
+     */
+    private suspend fun <T> firestoreStep(block: suspend () -> T): T =
+        withTimeoutOrNull(DELETE_TIMEOUT_MS) { block() }
+            ?: throw FirebaseNetworkException(NETWORK_TIMEOUT_MESSAGE)
 
     /** Coroutine iptalini yutmadan diğer hataları Result.failure'a çevirir. */
     private inline fun <T> runAuthCatching(block: () -> T): Result<T> = try {
@@ -186,6 +219,13 @@ class AuthUserManager(
     companion object {
         private const val TAG = "AuthUserManager"
         private const val DELETE_TIMEOUT_MS = 20_000L
+        private const val BATCH_SIZE = 400
+
+        /** users/{uid} altındaki bütün alt koleksiyonlar; web'deki USER_COLLECTIONS ile aynı olmalı. */
+        private val USER_COLLECTIONS = listOf(
+            "transactions", "categories", "subcategories", "budget", "savingsContributions",
+            "settings", "accounts", "assets", "assetTrades"
+        )
         private const val NETWORK_TIMEOUT_MESSAGE = "Firestore silme işlemi zaman aşımına uğradı."
 
         /** Firebase hatalarını kullanıcıya gösterilecek Türkçe mesaja çevirir. */
