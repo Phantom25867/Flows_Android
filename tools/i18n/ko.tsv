@@ -658,6 +658,7 @@ drive_yedekler	드라이브 백업
 drive_yedek_bulunamadi	드라이브에 아직 백업이 없습니다
 yedek_geri_yuklensin_mi	이 백업을 복원할까요?
 yedek_geri_yukle_uyari	현재 데이터가 %1$s 백업으로 바뀝니다.
+yedek_dosyadan_geri_yukle_uyari	현재 데이터가 선택한 파일의 백업으로 바뀝니다.
 geri_yukle	복원
 drive_baglanti_kesilsin_mi	Google 드라이브 연결을 해제할까요?
 drive_baglanti_kes_uyari	드라이브의 백업은 유지되며 언제든 다시 연결할 수 있습니다.

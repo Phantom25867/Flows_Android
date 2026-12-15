@@ -658,6 +658,7 @@ drive_yedekler	ドライブのバックアップ
 drive_yedek_bulunamadi	ドライブにバックアップはまだありません
 yedek_geri_yuklensin_mi	このバックアップを復元しますか？
 yedek_geri_yukle_uyari	現在のデータは %1$s のバックアップに置き換えられます。
+yedek_dosyadan_geri_yukle_uyari	現在のデータは選択したファイルのバックアップに置き換えられます。
 geri_yukle	復元
 drive_baglanti_kesilsin_mi	Google ドライブの接続を解除しますか？
 drive_baglanti_kes_uyari	ドライブのバックアップは削除されません。いつでも再接続できます。

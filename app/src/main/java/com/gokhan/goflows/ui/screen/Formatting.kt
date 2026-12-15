@@ -11,6 +11,7 @@ import com.gokhan.goflows.data.model.TransactionType
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.DecimalFormat
+import java.text.DecimalFormatSymbols
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.abs
@@ -94,31 +95,60 @@ internal fun formatAmount(
     return formatter.format(safeValue)
 }
 
-/** Tutar girişinde Türkçe ve uluslararası ondalık ayraçlarını güvenli biçimde çözer. */
-internal fun parseMoneyInput(raw: String, allowZero: Boolean = false): Double? {
+/**
+ * Tutar girişinde Türkçe ve uluslararası ondalık/binlik ayraçlarını güvenli biçimde çözer.
+ *
+ * - İki ayraç birlikteyse sonda olan ondalıktır ("1.234,56", "1,234.56").
+ * - Tek tür ayraç birden çok kez geçiyorsa binliktir ("1.234.567").
+ * - Tek ayraç bir kez geçiyorsa: [locale]'in ondalık ayracıysa ondalıktır. Değilse ve
+ *   ardından tam 3 rakam, önünde 1–3 rakam varsa binliktir; Türkiye'de "1.500" → 1500,
+ *   ABD'de "1,500" → 1500. Aksi hâlde ondalıktır ("12.5" → 12,5).
+ */
+internal fun parseMoneyInput(
+    raw: String,
+    allowZero: Boolean = false,
+    locale: Locale = CurrencyPreference.locale
+): Double? {
     val cleaned = raw.trim()
         .replace("₺", "")
         .replace("\u00A0", "")
+        .replace("\u202F", "")
         .replace(" ", "")
+        .replace("'", "")
     if (cleaned.isEmpty()) return null
 
+    val hasComma = cleaned.contains(',')
+    val hasDot = cleaned.contains('.')
     val normalized = when {
-        cleaned.contains(',') && cleaned.contains('.') -> {
+        hasComma && hasDot -> {
             if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
                 cleaned.replace(".", "").replace(',', '.')
             } else {
                 cleaned.replace(",", "")
             }
         }
-        cleaned.contains(',') -> cleaned.replace(',', '.')
+        hasComma || hasDot -> {
+            val separator = if (hasComma) ',' else '.'
+            val decimalSeparator = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+            val integerPart = cleaned.substringBefore(separator)
+            val fractionPart = cleaned.substringAfterLast(separator)
+            val isGrouping = cleaned.count { it == separator } > 1 ||
+                (separator != decimalSeparator &&
+                    fractionPart.length == 3 && fractionPart.all(Char::isDigit) &&
+                    GROUPED_INTEGER_PART.matches(integerPart))
+            if (isGrouping) cleaned.replace(separator.toString(), "") else cleaned.replace(separator, '.')
+        }
         else -> cleaned
     }
 
     val value = normalized.toBigDecimalOrNull() ?: return null
-    if (value < BigDecimal.ZERO || (!allowZero && value == BigDecimal.ZERO)) return null
+    if (value < BigDecimal.ZERO || (!allowZero && value.signum() == 0)) return null
     val rounded = value.setScale(2, RoundingMode.HALF_UP)
     return rounded.toDouble().takeIf { it.isFinite() && (allowZero || it > 0.0) }
 }
+
+/** Binlik ayraçtan önceki ilk grup: 1–3 rakam, sıfırla başlamaz ("1", "12", "123"). */
+private val GROUPED_INTEGER_PART = Regex("^[1-9][0-9]{0,2}$")
 
 internal fun normalizeMoney(value: Double): Double? {
     if (!value.isFinite() || value <= 0.0) return null

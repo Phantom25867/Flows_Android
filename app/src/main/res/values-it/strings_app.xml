@@ -645,6 +645,7 @@
     <string name="drive_yedek_bulunamadi">Ancora nessun backup su Drive</string>
     <string name="yedek_geri_yuklensin_mi">Ripristinare questo backup?</string>
     <string name="yedek_geri_yukle_uyari">I dati attuali saranno sostituiti dal backup del %1$s.</string>
+    <string name="yedek_dosyadan_geri_yukle_uyari">I dati attuali saranno sostituiti dal backup del file selezionato.</string>
     <string name="geri_yukle">Ripristina</string>
     <string name="drive_baglanti_kesilsin_mi">Scollegare Google Drive?</string>
     <string name="drive_baglanti_kes_uyari">I backup su Drive restano; puoi ricollegarti quando vuoi.</string>

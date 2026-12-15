@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.runtime.mutableLongStateOf
+import com.gokhan.goflows.data.backup.BackupValidation
 import com.gokhan.goflows.data.backup.DriveApi
 import com.gokhan.goflows.data.backup.DriveApiException
 import com.gokhan.goflows.data.backup.DriveBackup
@@ -563,6 +564,8 @@ fun SettingsScreen(
     var pendingDriveAction by remember { mutableStateOf<DriveAction?>(null) }
     var driveAuto by remember { mutableStateOf(userPrefs?.let { DriveBackup.isAutoEnabled(it) } ?: false) }
     var driveAutoNeedsConsent by remember { mutableStateOf(userPrefs?.let { DriveBackup.autoNeedsConsent(it) } ?: false) }
+    // Dosyadan geri yüklemede veri silinmeden önce onay istenir; seçilen dosya burada bekler.
+    var pendingFileRestoreJson by remember { mutableStateOf<String?>(null) }
 
     fun driveError(e: Throwable) {
         android.util.Log.w("DriveBackup", "Drive işlemi başarısız", e)
@@ -670,13 +673,13 @@ fun SettingsScreen(
 
                 Toast.makeText(context, txt(R.string.dosya_okunamadi), Toast.LENGTH_SHORT).show()
 
-            } else if (onRestoreBackup(json)) {
+            } else if (BackupValidation.problemOf(json) != null) {
 
-                Toast.makeText(context, txt(R.string.yedek_geri_yuklendi), Toast.LENGTH_LONG).show()
+                Toast.makeText(context, txt(R.string.gecersiz_yedek_dosyasi), Toast.LENGTH_LONG).show()
 
             } else {
 
-                Toast.makeText(context, txt(R.string.gecersiz_yedek_dosyasi), Toast.LENGTH_LONG).show()
+                pendingFileRestoreJson = json
 
             }
 
@@ -1463,6 +1466,38 @@ fun SettingsScreen(
             confirmButton = {
                 TextButton(onClick = { driveBackups = null }) {
                     Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
+                }
+            }
+        )
+    }
+
+    pendingFileRestoreJson?.let { json ->
+        AlertDialog(
+            onDismissRequest = { pendingFileRestoreJson = null },
+            containerColor = GoFlowsColors.card,
+            title = { Text(txt(R.string.yedek_geri_yuklensin_mi), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                Text(
+                    txt(R.string.yedek_dosyadan_geri_yukle_uyari),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 14.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingFileRestoreJson = null
+                    Toast.makeText(
+                        context,
+                        txt(if (onRestoreBackup(json)) R.string.yedek_geri_yuklendi else R.string.gecersiz_yedek_dosyasi),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }) {
+                    Text(txt(R.string.geri_yukle), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingFileRestoreJson = null }) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
                 }
             }
         )

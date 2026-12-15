@@ -45,6 +45,11 @@ internal fun encodeTransactions(items: List<TransactionItem>): String = JSONArra
 
 internal fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem> {
     val raw = prefs.getString("transactions_json", null) ?: return emptyList()
+    return decodeTransactionsJson(raw) ?: emptyList()
+}
+
+/** Ham JSON'dan işlemleri okur; metin geçerli bir JSON dizisi değilse null döner. */
+internal fun decodeTransactionsJson(raw: String): List<TransactionItem>? {
     return runCatching {
         val json = JSONArray(raw)
         buildList {
@@ -99,7 +104,7 @@ internal fun decodeTransactions(prefs: SharedPreferences): List<TransactionItem>
                 )
             }
         }
-    }.getOrDefault(emptyList())
+    }.getOrNull()
 }
 
 internal fun encodeCustomCategories(groups: List<CategoryWithSubCategories>): String = JSONArray().apply {

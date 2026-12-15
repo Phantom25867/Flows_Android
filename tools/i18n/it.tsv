@@ -690,6 +690,7 @@ drive_yedekler	Backup su Drive
 drive_yedek_bulunamadi	Ancora nessun backup su Drive
 yedek_geri_yuklensin_mi	Ripristinare questo backup?
 yedek_geri_yukle_uyari	I dati attuali saranno sostituiti dal backup del %1$s.
+yedek_dosyadan_geri_yukle_uyari	I dati attuali saranno sostituiti dal backup del file selezionato.
 geri_yukle	Ripristina
 drive_baglanti_kesilsin_mi	Scollegare Google Drive?
 drive_baglanti_kes_uyari	I backup su Drive restano; puoi ricollegarti quando vuoi.

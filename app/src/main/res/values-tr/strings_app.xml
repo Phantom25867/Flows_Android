@@ -645,6 +645,7 @@
     <string name="drive_yedek_bulunamadi">Drive\'da henüz yedek yok</string>
     <string name="yedek_geri_yuklensin_mi">Yedek geri yüklensin mi?</string>
     <string name="yedek_geri_yukle_uyari">Şu anki verilerin %1$s tarihli yedekle değiştirilecek.</string>
+    <string name="yedek_dosyadan_geri_yukle_uyari">Şu anki verilerin seçtiğin dosyadaki yedekle değiştirilecek.</string>
     <string name="geri_yukle">Geri yükle</string>
     <string name="drive_baglanti_kesilsin_mi">Drive bağlantısı kesilsin mi?</string>
     <string name="drive_baglanti_kes_uyari">Drive\'daki yedeklerin silinmez; istediğin zaman yeniden bağlanabilirsin.</string>

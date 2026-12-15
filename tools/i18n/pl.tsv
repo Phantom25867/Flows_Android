@@ -706,6 +706,7 @@ drive_yedekler	Kopie na Dysku
 drive_yedek_bulunamadi	Brak kopii na Dysku
 yedek_geri_yuklensin_mi	Przywrócić tę kopię?
 yedek_geri_yukle_uyari	Obecne dane zostaną zastąpione kopią z %1$s.
+yedek_dosyadan_geri_yukle_uyari	Obecne dane zostaną zastąpione kopią z wybranego pliku.
 geri_yukle	Przywróć
 drive_baglanti_kesilsin_mi	Odłączyć Dysk Google?
 drive_baglanti_kes_uyari	Kopie na Dysku zostaną zachowane; możesz połączyć się ponownie w każdej chwili.
