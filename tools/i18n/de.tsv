@@ -766,3 +766,9 @@ aylik_toplam_butce_gunluk	Du kannst bis Periodenende %1$s pro Tag ausgeben
 aylik_toplam_butce_aciklama	Alle Ausgaben des Zeitraums zählen zu diesem Limit. Leer lassen oder 0 eingeben, um es zu entfernen.
 toplam_sinir	Gesamtlimit (%1$s)
 ozel_kategoriler_diger_icinde	Enthält deine eigenen Kategorien: %1$s
+gizlilik_politikasi	Datenschutzerklärung
+gizlilik_politikasi_aciklama	Welche Daten gespeichert werden
+geri_bildirim_gonder	Feedback senden
+geri_bildirim_aciklama	Schreib uns zu Fehlern, Ideen oder Fragen
+geri_bildirim_konu	Flows Feedback
+e_posta_uygulamasi_yok	Keine E-Mail-App gefunden. Adresse: %1$s

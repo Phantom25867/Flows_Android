@@ -798,3 +798,9 @@ aylik_toplam_butce_gunluk	Do końca okresu możesz wydawać %1$s dziennie
 aylik_toplam_butce_aciklama	Wszystkie wydatki z okresu liczą się do tego limitu. Zostaw puste lub wpisz 0, aby go usunąć.
 toplam_sinir	Limit łączny (%1$s)
 ozel_kategoriler_diger_icinde	W tym Twoje kategorie: %1$s
+gizlilik_politikasi	Polityka prywatności
+gizlilik_politikasi_aciklama	Jakie dane są przechowywane
+geri_bildirim_gonder	Wyślij opinię
+geri_bildirim_aciklama	Napisz do nas w sprawie błędu, pomysłu lub pytania
+geri_bildirim_konu	Opinia o Flows
+e_posta_uygulamasi_yok	Nie znaleziono aplikacji e-mail. Adres: %1$s

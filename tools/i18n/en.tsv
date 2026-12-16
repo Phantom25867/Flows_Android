@@ -766,3 +766,9 @@ aylik_toplam_butce_gunluk	You can spend %1$s a day for the rest of the period
 aylik_toplam_butce_aciklama	All expenses in the period count toward this limit. Leave empty or enter 0 to remove it.
 toplam_sinir	Total limit (%1$s)
 ozel_kategoriler_diger_icinde	Includes your own categories: %1$s
+gizlilik_politikasi	Privacy policy
+gizlilik_politikasi_aciklama	Read what data is kept
+geri_bildirim_gonder	Send feedback
+geri_bildirim_aciklama	Write to us about a bug, idea or question
+geri_bildirim_konu	Flows feedback
+e_posta_uygulamasi_yok	No email app found. Address: %1$s

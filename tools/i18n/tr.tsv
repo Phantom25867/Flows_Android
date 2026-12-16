@@ -766,3 +766,9 @@ aylik_toplam_butce_gunluk	Dönem sonuna kadar günde %1$s harcayabilirsin
 aylik_toplam_butce_aciklama	Dönemdeki bütün harcamalar bu sınıra sayılır. Kaldırmak için boş bırak ya da 0 yaz.
 toplam_sinir	Toplam sınır (%1$s)
 ozel_kategoriler_diger_icinde	Bunun içinde kendi kategorilerin: %1$s
+gizlilik_politikasi	Gizlilik politikası
+gizlilik_politikasi_aciklama	Hangi verilerin tutulduğunu oku
+geri_bildirim_gonder	Geri bildirim gönder
+geri_bildirim_aciklama	Hata, öneri ya da soru için bize yaz
+geri_bildirim_konu	Flows geri bildirim
+e_posta_uygulamasi_yok	E-posta uygulaması bulunamadı. Adres: %1$s

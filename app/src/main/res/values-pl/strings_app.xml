@@ -737,6 +737,12 @@
     <string name="aylik_toplam_butce_aciklama">Wszystkie wydatki z okresu liczą się do tego limitu. Zostaw puste lub wpisz 0, aby go usunąć.</string>
     <string name="toplam_sinir">Limit łączny (%1$s)</string>
     <string name="ozel_kategoriler_diger_icinde">W tym Twoje kategorie: %1$s</string>
+    <string name="gizlilik_politikasi">Polityka prywatności</string>
+    <string name="gizlilik_politikasi_aciklama">Jakie dane są przechowywane</string>
+    <string name="geri_bildirim_gonder">Wyślij opinię</string>
+    <string name="geri_bildirim_aciklama">Napisz do nas w sprawie błędu, pomysłu lub pytania</string>
+    <string name="geri_bildirim_konu">Opinia o Flows</string>
+    <string name="e_posta_uygulamasi_yok">Nie znaleziono aplikacji e-mail. Adres: %1$s</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Przypomnienie o stałych płatnościach %1$s dzień przed terminem</item>
         <item quantity="few">Przypomnienie o stałych płatnościach %1$s dni przed terminem</item>

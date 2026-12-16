@@ -750,3 +750,9 @@ aylik_toplam_butce_gunluk	期間終了まで1日あたり%1$s使えます
 aylik_toplam_butce_aciklama	期間内のすべての支出がこの上限に含まれます。削除するには空欄にするか0を入力してください。
 toplam_sinir	合計上限 (%1$s)
 ozel_kategoriler_diger_icinde	自分で作ったカテゴリを含む: %1$s
+gizlilik_politikasi	プライバシーポリシー
+gizlilik_politikasi_aciklama	保存されるデータについて
+geri_bildirim_gonder	フィードバックを送信
+geri_bildirim_aciklama	不具合・提案・質問をお送りください
+geri_bildirim_konu	Flows フィードバック
+e_posta_uygulamasi_yok	メールアプリが見つかりません。アドレス: %1$s

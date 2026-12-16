@@ -750,3 +750,9 @@ aylik_toplam_butce_gunluk	기간이 끝날 때까지 하루 %1$s를 쓸 수 있�
 aylik_toplam_butce_aciklama	기간 내 모든 지출이 이 한도에 포함됩니다. 없애려면 비워 두거나 0을 입력하세요.
 toplam_sinir	전체 한도 (%1$s)
 ozel_kategoriler_diger_icinde	직접 만든 카테고리 포함: %1$s
+gizlilik_politikasi	개인정보 처리방침
+gizlilik_politikasi_aciklama	저장되는 데이터 안내
+geri_bildirim_gonder	의견 보내기
+geri_bildirim_aciklama	오류, 제안, 질문을 보내 주세요
+geri_bildirim_konu	Flows 의견
+e_posta_uygulamasi_yok	이메일 앱이 없습니다. 주소: %1$s

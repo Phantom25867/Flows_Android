@@ -782,3 +782,9 @@ aylik_toplam_butce_gunluk	Puedes gastar %1$s al día hasta el final del periodo
 aylik_toplam_butce_aciklama	Todos los gastos del periodo cuentan para este límite. Déjalo vacío o escribe 0 para quitarlo.
 toplam_sinir	Límite total (%1$s)
 ozel_kategoriler_diger_icinde	Incluye tus categorías propias: %1$s
+gizlilik_politikasi	Política de privacidad
+gizlilik_politikasi_aciklama	Qué datos se guardan
+geri_bildirim_gonder	Enviar comentarios
+geri_bildirim_aciklama	Escríbenos sobre un error, idea o pregunta
+geri_bildirim_konu	Comentarios sobre Flows
+e_posta_uygulamasi_yok	No se encontró una app de correo. Dirección: %1$s

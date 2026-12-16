@@ -782,3 +782,9 @@ aylik_toplam_butce_gunluk	Tu peux dépenser %1$s par jour jusqu'à la fin de la 
 aylik_toplam_butce_aciklama	Toutes les dépenses de la période comptent pour cette limite. Laisse vide ou saisis 0 pour la supprimer.
 toplam_sinir	Limite totale (%1$s)
 ozel_kategoriler_diger_icinde	Dont vos catégories personnelles : %1$s
+gizlilik_politikasi	Politique de confidentialité
+gizlilik_politikasi_aciklama	Découvrez quelles données sont conservées
+geri_bildirim_gonder	Envoyer un avis
+geri_bildirim_aciklama	Écrivez-nous pour un bug, une idée ou une question
+geri_bildirim_konu	Avis sur Flows
+e_posta_uygulamasi_yok	Aucune application e-mail trouvée. Adresse : %1$s
