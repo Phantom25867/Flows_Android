@@ -495,7 +495,12 @@ internal fun TransactionEditorSheet(
             }
 
             Text(
-                text = if (existingItem == null) txt(R.string.yeni_islem_ekle) else txt(R.string.islemi_duzenle),
+                text = when {
+                    existingItem != null -> txt(R.string.islemi_duzenle)
+                    // Tür seçici yoksa başlık türü söyler.
+                    !showTypeSelector -> txt(if (type == TransactionType.INCOME) R.string.gelir_ekle else R.string.gider_ekle)
+                    else -> txt(R.string.yeni_islem_ekle)
+                },
                 color = GoFlowsColors.textPrimary,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold

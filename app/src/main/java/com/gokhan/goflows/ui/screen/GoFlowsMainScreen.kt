@@ -429,6 +429,9 @@ fun GoFlowsMainScreen(
     // kaydedilmemiş değişiklik varsa önce uyarı gösterilir, sonra geçiş yapılır.
     var pendingTabAfterEditor by remember { mutableStateOf<Int?>(null) }
     var pendingProfileAfterEditor by remember { mutableStateOf(false) }
+    // Düzenleyici açıkken ortadaki düğmeye basılırsa: "hub" (dokunma) ya da "income" (uzun basma).
+    // Kaydedilmemiş bir şey varsa önce düzenleyici uyarı gösterir, yoksa hemen açılır.
+    var pendingAiAfterEditor by remember { mutableStateOf<String?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
@@ -648,9 +651,17 @@ fun GoFlowsMainScreen(
     }
 
     // Düzenleyici kapandığında bekleyen menü veya profil geçişini uygula.
-    LaunchedEffect(activeType, pendingTabAfterEditor, pendingProfileAfterEditor) {
+    LaunchedEffect(activeType, pendingTabAfterEditor, pendingProfileAfterEditor, pendingAiAfterEditor) {
         if (activeType == null) {
-            if (pendingProfileAfterEditor) {
+            val aiAction = pendingAiAfterEditor
+            if (aiAction != null) {
+                pendingAiAfterEditor = null
+                if (aiAction == "income") {
+                    openNewDraft(TransactionType.INCOME, fromAiFlow = false)
+                } else {
+                    showAiInputHub = true
+                }
+            } else if (pendingProfileAfterEditor) {
                 showSettings = true
                 pendingProfileAfterEditor = false
             } else if (pendingTabAfterEditor != null) {
@@ -945,10 +956,22 @@ fun GoFlowsMainScreen(
                         }
                     },
                     onAiTap = {
-                        showAiInputHub = true
+                        if (activeType != null) {
+                            pendingTabAfterEditor = null
+                            pendingProfileAfterEditor = false
+                            pendingAiAfterEditor = "hub"
+                        } else {
+                            showAiInputHub = true
+                        }
                     },
                     onAiLongPress = {
-                        openNewDraft(TransactionType.INCOME, fromAiFlow = false)
+                        if (activeType != null) {
+                            pendingTabAfterEditor = null
+                            pendingProfileAfterEditor = false
+                            pendingAiAfterEditor = "income"
+                        } else {
+                            openNewDraft(TransactionType.INCOME, fromAiFlow = false)
+                        }
                     }
                 )
             }
@@ -1123,12 +1146,14 @@ fun GoFlowsMainScreen(
                             initialTitle = voicePrefillTitle,
                             presetCurrencyCode = voicePresetCurrencyCode,
                             presetPaymentMethod = presetPaymentMethod,
-                            // AI fiş akışında tür zaten giderdir; üstteki Gelir/Gider seçici gösterilmez.
-                            showTypeSelector = !editorFromAiFlow,
-                            pendingExitRequest = pendingTabAfterEditor != null || pendingProfileAfterEditor,
+                            // Yeni kayıtta tür, açıldığı yerden gelir (Gider Ekle / Gelir Ekle / uzun basma);
+                            // üstteki Gelir/Gider seçici yalnızca var olan bir kaydı düzenlerken gösterilir.
+                            showTypeSelector = !editorFromAiFlow && editingTransaction != null && !isFreshCategoryPreset,
+                            pendingExitRequest = pendingTabAfterEditor != null || pendingProfileAfterEditor || pendingAiAfterEditor != null,
                             onCancelPendingExit = {
                                 pendingTabAfterEditor = null
                                 pendingProfileAfterEditor = false
+                                pendingAiAfterEditor = null
                             },
                             onAmountImeDone = {},
                             onCustomCategoryDeleted = { deletedId ->
