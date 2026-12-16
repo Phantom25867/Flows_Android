@@ -682,10 +682,13 @@ internal fun TransactionEditorSheet(
                 )
             )
             Row(
-                // Tutar alanıyla aynı yükseklik ve aynı dikey konum (offset) olsun.
+                // Tutar alanıyla aynı yükseklik ve aynı dikey konum olsun. Tutar alanının
+                // çerçevesi, etiketin yarısı kadar (yaklaşık 8 dp) aşağıdan başlar; bu yüzden
+                // kutucuklar 8 dp içeriden başlatılır ve alt kenar değişmez.
                 modifier = Modifier
                     .height(68.dp)
                     .offset(y = (-4).dp)
+                    .padding(top = 8.dp)
                     .wrapContentWidth(Alignment.End),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
