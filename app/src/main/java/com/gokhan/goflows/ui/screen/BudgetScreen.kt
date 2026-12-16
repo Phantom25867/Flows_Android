@@ -104,6 +104,16 @@ fun ButceContent(
         TransactionCategory.entries.filter { it.canHaveLimit }
     }
 
+    val customCategories = LocalCategoryEntities.current
+    val customSpent = remember(monthTransactions, customCategories) {
+        monthTransactions
+            .filter { it.type == TransactionType.EXPENSE && customCategories[it.categoryId] != null }
+            .groupBy { categoryLabelOf(it, customCategories) }
+            .mapValues { (_, list) -> list.sumOf { it.amount } }
+            .entries.sortedByDescending { it.value }
+            .map { it.key to it.value }
+    }
+
     val spentByCategory = remember(monthTransactions) {
         monthTransactions
             .filter { it.type == TransactionType.EXPENSE }
@@ -245,13 +255,28 @@ fun ButceContent(
             ) { category ->
                 val spent = spentByCategory[category] ?: 0.0
                 val limit = categoryLimits[category]
-                CategoryBudgetCard(
-                    category = category,
-                    spent = spent,
-                    limit = limit,
-                    onClick = { editingCategory = category },
-                    onQuickAddClick = { onQuickAddExpenseForCategory(category) }
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    CategoryBudgetCard(
+                        category = category,
+                        spent = spent,
+                        limit = limit,
+                        onClick = { editingCategory = category },
+                        onQuickAddClick = { onQuickAddExpenseForCategory(category) }
+                    )
+                    // Özel kategorilerin harcaması "Diğer" limitine sayılır; hangi
+                    // kategoriden ne kadar geldiği burada adıyla gösterilir.
+                    if (category == TransactionCategory.GENERAL && customSpent.isNotEmpty()) {
+                        Text(
+                            text = txt(
+                                R.string.ozel_kategoriler_diger_icinde,
+                                customSpent.joinToString(" · ") { (name, sum) -> "$name ${formatCurrency(sum, showDecimals = false)}" }
+                            ),
+                            color = GoFlowsColors.textSecondary,
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
+                    }
+                }
             }
 
             item(key = "recurring_obligations") {

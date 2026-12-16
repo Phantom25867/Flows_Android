@@ -731,6 +731,7 @@
     <string name="fam_err_already">すでに家族に参加しています。先にその家族から退出してください。</string>
     <string name="fam_err_full">参加できませんでした。家族が満員か、コードが無効になっている可能性があります。</string>
     <string name="fam_sync_error">家族の変更の一部を保存できませんでした。タップして閉じます。</string>
+    <string name="ozel_kategoriler_diger_icinde">自分で作ったカテゴリを含む: %1$s</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

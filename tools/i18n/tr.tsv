@@ -760,3 +760,4 @@ fam_err_code_expired	Bu davet kodunun süresi dolmuş. Yeni bir kod iste.
 fam_err_already	Zaten bir aileye üyesin. Önce o aileden ayrılmalısın.
 fam_err_full	Katılınamadı: aile dolu olabilir ya da kod artık geçerli değil.
 fam_sync_error	Bazı aile değişiklikleri kaydedilemedi. Dokunarak kapat.
+ozel_kategoriler_diger_icinde	Bunun içinde kendi kategorilerin: %1$s

@@ -776,3 +776,4 @@ fam_err_code_expired	Este código de convite expirou. Peça um novo.
 fam_err_already	Você já participa de uma família. Saia dela primeiro.
 fam_err_full	Não foi possível entrar: a família pode estar cheia ou o código não vale mais.
 fam_sync_error	Algumas alterações da família não foram salvas. Toque para fechar.
+ozel_kategoriler_diger_icinde	Inclui suas categorias próprias: %1$s

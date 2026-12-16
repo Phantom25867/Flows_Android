@@ -760,3 +760,4 @@ fam_err_code_expired	This invite code has expired. Ask for a new one.
 fam_err_already	You already belong to a family. Leave it first.
 fam_err_full	Couldn't join: the family may be full or the code is no longer valid.
 fam_sync_error	Some family changes couldn't be saved. Tap to dismiss.
+ozel_kategoriler_diger_icinde	Includes your own categories: %1$s

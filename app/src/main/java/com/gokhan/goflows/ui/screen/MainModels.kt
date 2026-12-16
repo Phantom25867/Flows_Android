@@ -372,6 +372,44 @@ internal val categoryIconOptions = listOf(
 /** Özel kategori kimliği → kategori kaydı; işlem satırlarında ad/simge/renk için. */
 internal val LocalCategoryEntities = compositionLocalOf<Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity>> { emptyMap() }
 
+/**
+ * Raporlarda ve dışa aktarmada bir kaydın kategorisi. Hazır kategoriler kendi adı,
+ * simgesi ve rengiyle; kullanıcının eklediği özel kategoriler de "Diğer"e karışmadan
+ * kendi adıyla görünür. [id] kategori kimliğidir; gruplama buna göre yapılır.
+ */
+internal data class CategoryDisplay(
+    val id: String,
+    val label: String,
+    val icon: ImageVector,
+    val accentColor: Color
+)
+
+internal fun TransactionCategory.toDisplay() = CategoryDisplay(id, label, icon, accentColor)
+
+internal fun categoryDisplayOf(
+    item: TransactionItem,
+    custom: Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity>
+): CategoryDisplay {
+    val entity = custom[item.categoryId]?.takeIf { it.type == item.type }
+    return if (entity != null) {
+        CategoryDisplay(
+            id = entity.id,
+            label = entity.nameKey,
+            icon = subCategoryIcon(entity.iconName),
+            accentColor = runCatching { Color(android.graphics.Color.parseColor(entity.colorHex)) }
+                .getOrDefault(item.category.accentColor)
+        )
+    } else {
+        item.category.toDisplay()
+    }
+}
+
+/** Kaydın kategori adı (özel kategoriler kendi adıyla). */
+internal fun categoryLabelOf(
+    item: TransactionItem,
+    custom: Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity>
+): String = custom[item.categoryId]?.takeIf { it.type == item.type }?.nameKey ?: item.category.label
+
 internal fun subCategoryIcon(iconName: String): ImageVector =
     categoryIconOptions.firstOrNull { it.name == iconName }?.icon ?: when (iconName) {
     "shopping_cart" -> Icons.Default.ShoppingCart

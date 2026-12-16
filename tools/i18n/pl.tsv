@@ -792,3 +792,4 @@ fam_err_code_expired	Ten kod zaproszenia wygasł. Poproś o nowy.
 fam_err_already	Należysz już do rodziny. Najpierw ją opuść.
 fam_err_full	Nie udało się dołączyć: rodzina może być pełna albo kod jest już nieważny.
 fam_sync_error	Nie udało się zapisać niektórych zmian rodziny. Dotknij, aby zamknąć.
+ozel_kategoriler_diger_icinde	W tym Twoje kategorie: %1$s
