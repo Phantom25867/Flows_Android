@@ -484,19 +484,6 @@ fun GoFlowsMainScreen(
     var scannedTotalText by remember { mutableStateOf<String?>(null) }
     var presetPaymentMethod by remember { mutableStateOf<PaymentMethod?>(null) }
 
-    /** Fişten okunan tutar, mağaza, para birimi, kategori ve ödeme yöntemiyle taslak açar. */
-    fun openReceiptDraft(capture: ReceiptCapture) {
-        openNewDraft(
-            TransactionType.EXPENSE,
-            photoPath = capture.file.absolutePath,
-            totalText = capture.totalText,
-            title = capture.merchant,
-            category = capture.category,
-            currencyCode = capture.currencyCode,
-            paymentMethod = capture.paymentMethod
-        )
-    }
-
     // Düzenleyici oturumu: her yeni giriş (ses, fiş, galeri, elle) sayacı artırır ve düzenleyici
     // key(editorSession) ile sıfırdan kurulur. Böylece açık bir taslağın açıklama/tutar/kategori
     // değerleri yeni girişe karışmaz.
@@ -526,6 +513,19 @@ fun GoFlowsMainScreen(
         editorFromAiFlow = fromAiFlow
         editorInitialType = type
         editorSession++
+    }
+
+    /** Fişten okunan tutar, mağaza, para birimi, kategori ve ödeme yöntemiyle taslak açar. */
+    fun openReceiptDraft(capture: ReceiptCapture) {
+        openNewDraft(
+            TransactionType.EXPENSE,
+            photoPath = capture.file.absolutePath,
+            totalText = capture.totalText,
+            title = capture.merchant,
+            category = capture.category,
+            currencyCode = capture.currencyCode,
+            paymentMethod = capture.paymentMethod
+        )
     }
 
     val galleryPickerLauncher = rememberLauncherForActivityResult(
