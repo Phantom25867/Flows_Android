@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <!-- Firebase ve günlük döviz kurları için -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Reklam kimliği kullanılmıyor; bağımlılıklardan gelen izin çıkarılır (Play Veri güvenliği formu). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <!-- Bütçe sınırı uyarıları ve ödeme hatırlatıcıları (Android 13+ çalışma zamanı izni). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Sesle gider girişi: Google ses tanıması uygulama içinden (sistem penceresi olmadan) çalışır. -->
