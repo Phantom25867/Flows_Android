@@ -254,8 +254,6 @@ class TransactionViewModel(
     suspend fun replaceInvestments(assets: List<AssetEntity>, trades: List<AssetTradeEntity>) =
         withContext(Dispatchers.IO) { investmentDao.replaceAll(assets, trades) }
 
-    suspend fun saveAssets(assets: List<AssetEntity>) = withContext(Dispatchers.IO) { investmentDao.upsertAssets(assets) }
-
     suspend fun saveTrades(trades: List<AssetTradeEntity>) = withContext(Dispatchers.IO) { investmentDao.upsertTrades(trades) }
 
     private fun defaultAccount(currencyCode: String) = AccountEntity(
@@ -290,6 +288,8 @@ class TransactionViewModel(
     /** Room'daki verilerin bulut dinleyicilerini başlatır (bir kez). */
     fun startCloudSync() {
         if (cloudListeners.isNotEmpty()) return
+        // Çıkış yapıp aynı hesapla tekrar girildiğinde eski hata uyarısı kalmasın.
+        cloud.clearSyncError()
 
         lateinit var subMirror: CollectionMirror<SubCategoryEntity>
         lateinit var tradeMirror: CollectionMirror<AssetTradeEntity>

@@ -2196,6 +2196,21 @@ private fun ReceiptScanScreenContent(
     }
 }
 
+/**
+ * Kaydedilen işlemin fiş fotoğrafını önbellekten kalıcı klasöre taşır. Önbellek Android tarafından
+ * ya da yeni taramalarda (100 dosyadan sonrası) temizlenebildiği için kayıtlı fişler orada kalmamalı.
+ * Taşınamazsa ya da dosya zaten kalıcı klasördeyse yolu değiştirmeden döner.
+ */
+internal fun persistReceiptPhoto(context: Context, path: String): String = runCatching {
+    val source = File(path)
+    val cacheDir = File(context.cacheDir, "receipts")
+    if (!source.exists() || source.parentFile?.canonicalPath != cacheDir.canonicalPath) return path
+    val target = File(File(context.filesDir, "receipts").apply { mkdirs() }, source.name)
+    source.copyTo(target, overwrite = true)
+    source.delete()
+    target.absolutePath
+}.getOrDefault(path)
+
 private fun createReceiptCacheFile(context: Context, prefix: String): File {
     val dir = File(context.cacheDir, "receipts").apply { mkdirs() }
     dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(100)?.forEach { it.delete() }

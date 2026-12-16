@@ -496,7 +496,7 @@ fun SettingsScreen(
 
         runCatching {
 
-            val tempFile = File(context.cacheDir, "temp_avatar_${System.currentTimeMillis()}.jpg")
+            val tempFile = File(File(context.cacheDir, "camera").apply { mkdirs() }, "temp_avatar_${System.currentTimeMillis()}.jpg")
 
             val uri = FileProvider.getUriForFile(
 
@@ -1281,7 +1281,7 @@ fun SettingsScreen(
                                     val csv = buildTransactionsCsv(transactions)
                                     val ok = shareTextFile(
                                         context = context,
-                                        fileName = "flows_islemler.csv",
+                                        fileName = "flows_transactions.csv",
                                         mime = "text/csv",
                                         content = csv
                                     )

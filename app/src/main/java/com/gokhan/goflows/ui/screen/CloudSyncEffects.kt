@@ -214,7 +214,12 @@ internal fun CloudSyncEffects(
                 settingsMirror.onRemote(raw?.let { CloudModels.settingsFromMap(it, localSettings()) }, fromCache)
             }
         )
-        onDispose { registrations.forEach { it.remove() } }
+        onDispose {
+            registrations.forEach { it.remove() }
+            // Çıkışta ViewModel yaşamaya devam ediyor; dinleyiciler durmazsa aynı hesapla tekrar
+            // girildiğinde startCloudSync erken döner ve hesaplar/kategoriler/yatırımlar eşitlenmez.
+            viewModel.stopCloudSync()
+        }
     }
 
     // Yerel değişiklikleri buluta yaz. İşlemler ve katkılar hemen; bütçe ve ayarlar kısa bir beklemeyle.

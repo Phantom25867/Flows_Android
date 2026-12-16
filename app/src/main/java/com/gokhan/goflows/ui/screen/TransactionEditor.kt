@@ -256,6 +256,7 @@ internal fun TransactionEditorSheet(
     onDismiss: () -> Unit,
     onCustomCategoryDeleted: (String) -> Unit = {}
 ) {
+    val editorContext = LocalContext.current
     var showUnsavedDialog by remember { mutableStateOf(false) }
 
     var type by remember { mutableStateOf(existingItem?.type ?: initialType) }
@@ -1829,7 +1830,7 @@ internal fun TransactionEditorSheet(
                         subCategoryId = selectedSubCategoryId,
                         currencyCode = selectedCurrency.code,
                         accountId = accountId,
-                        receiptUri = scannedPhotoPath ?: existingItem?.receiptUri,
+                        receiptUri = scannedPhotoPath?.let { persistReceiptPhoto(editorContext, it) } ?: existingItem?.receiptUri,
                         paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
                         timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
                         isAiScanned = isAiScanned,
@@ -1898,7 +1899,7 @@ internal fun TransactionEditorSheet(
                             subCategoryId = selectedSubCategoryId,
                             currencyCode = selectedCurrency.code,
                             accountId = accountId,
-                            receiptUri = scannedPhotoPath ?: existingItem?.receiptUri,
+                            receiptUri = scannedPhotoPath?.let { persistReceiptPhoto(editorContext, it) } ?: existingItem?.receiptUri,
                             paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
                             timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
                             isAiScanned = isAiScanned,

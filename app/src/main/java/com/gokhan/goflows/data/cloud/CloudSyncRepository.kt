@@ -42,6 +42,11 @@ class CloudSyncRepository(
      */
     val syncError: StateFlow<Boolean> = _syncError.asStateFlow()
 
+    /** Eşitleme yeniden başlarken önceki hatayı siler. */
+    fun clearSyncError() {
+        _syncError.value = false
+    }
+
     private fun reportError(message: String, error: Exception) {
         Log.w(TAG, message, error)
         _syncError.value = true
