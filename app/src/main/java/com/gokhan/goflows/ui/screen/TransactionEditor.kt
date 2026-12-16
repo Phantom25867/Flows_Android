@@ -635,7 +635,7 @@ internal fun TransactionEditorSheet(
                             onDismissRequest = { showCurrencyMenu = false },
                             containerColor = GoFlowsColors.card
                         ) {
-                            AppCurrency.entries.forEach { option ->
+                            AppCurrency.byUsage.forEach { option ->
                                 DropdownMenuItem(
                                     text = {
                                         Text(

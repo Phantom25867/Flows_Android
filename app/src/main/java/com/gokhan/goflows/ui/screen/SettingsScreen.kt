@@ -1961,7 +1961,7 @@ fun SettingsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    AppCurrency.sortedFor(uiLocale).forEach { cur ->
+                    AppCurrency.byUsage.forEach { cur ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

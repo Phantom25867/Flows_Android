@@ -69,11 +69,18 @@ enum class AppCurrency(
             return entries.firstOrNull { value.trim().startsWith(it.symbol) } ?: TRY
         }
 
-        /** Seçim listesi için [locale] diline göre alfabetik sıralı para birimleri. */
-        fun sortedFor(locale: Locale): List<AppCurrency> {
-            val collator = Collator.getInstance(locale)
-            return entries.sortedWith { a, b -> collator.compare(a.displayName(locale), b.displayName(locale)) }
-        }
+        /**
+         * Seçim listelerindeki sıra: dünyada en çok kullanılandan en aza (BIS Üç Yıllık Anketi,
+         * Nisan 2025, döviz işlem hacmi payı). CZK, RON ve AZN ankette ayrı yer almadığı için sondadır.
+         * Enum sırası kayıtlarla uyum için değişmez; listeler bunu kullanır.
+         * Web (`src/lib/currency.ts` CURRENCIES) ve iOS (`AppCurrency.byUsage`) aynı sırayı kullanır;
+         * değiştirirsen üçünü birlikte değiştir.
+         */
+        val byUsage: List<AppCurrency> = listOf(
+            USD, EUR, JPY, GBP, CNY, CHF, AUD, CAD, HKD, SGD,
+            INR, KRW, SEK, MXN, NZD, NOK, TWD, BRL, ZAR, PLN,
+            DKK, TRY, HUF, CZK, RON, AZN
+        )
     }
 }
 
