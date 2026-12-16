@@ -774,3 +774,6 @@ geri_bildirim_konu	Flows feedback
 e_posta_uygulamasi_yok	No email app found. Address: %1$s
 cokme_raporlari	Send crash reports
 cokme_raporlari_aciklama	If the app crashes, technical details are sent; no amounts or records
+tekrarlayanlari_otomatik_isle	Record recurring payments automatically
+tekrarlayanlari_otomatik_isle_aciklama	Adds the record on its day; delete it if it wasn't paid
+tekrarlayan_otomatik_islendi	%1$d recurring payment(s) recorded automatically

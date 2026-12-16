@@ -790,3 +790,6 @@ geri_bildirim_konu	Avis sur Flows
 e_posta_uygulamasi_yok	Aucune application e-mail trouvée. Adresse : %1$s
 cokme_raporlari	Envoyer les rapports de plantage
 cokme_raporlari_aciklama	En cas de plantage, des détails techniques sont envoyés, sans montants ni opérations
+tekrarlayanlari_otomatik_isle	Enregistrer les paiements récurrents automatiquement
+tekrarlayanlari_otomatik_isle_aciklama	Ajoute l'opération le jour prévu ; supprime-la si elle n'a pas été payée
+tekrarlayan_otomatik_islendi	%1$d paiement(s) récurrent(s) enregistré(s) automatiquement

@@ -790,3 +790,6 @@ geri_bildirim_konu	Comentarios sobre Flows
 e_posta_uygulamasi_yok	No se encontró una app de correo. Dirección: %1$s
 cokme_raporlari	Enviar informes de fallos
 cokme_raporlari_aciklama	Si la app falla, se envían datos técnicos; nunca importes ni registros
+tekrarlayanlari_otomatik_isle	Registrar pagos recurrentes automáticamente
+tekrarlayanlari_otomatik_isle_aciklama	Añade el registro en su día; bórralo si no se pagó
+tekrarlayan_otomatik_islendi	%1$d pago(s) recurrente(s) registrado(s) automáticamente

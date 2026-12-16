@@ -806,3 +806,6 @@ geri_bildirim_konu	Opinia o Flows
 e_posta_uygulamasi_yok	Nie znaleziono aplikacji e-mail. Adres: %1$s
 cokme_raporlari	Wysyłaj raporty o awariach
 cokme_raporlari_aciklama	Po awarii wysyłane są dane techniczne, bez kwot i wpisów
+tekrarlayanlari_otomatik_isle	Automatycznie zapisuj płatności cykliczne
+tekrarlayanlari_otomatik_isle_aciklama	Dodaje wpis w dniu płatności; usuń go, jeśli nie zapłacono
+tekrarlayan_otomatik_islendi	Automatycznie zapisano płatności cykliczne: %1$d

@@ -758,3 +758,6 @@ geri_bildirim_konu	Flows 의견
 e_posta_uygulamasi_yok	이메일 앱이 없습니다. 주소: %1$s
 cokme_raporlari	충돌 보고서 보내기
 cokme_raporlari_aciklama	앱이 멈추면 기술 정보만 보내며 금액과 기록은 보내지 않습니다
+tekrarlayanlari_otomatik_isle	정기 결제 자동 기록
+tekrarlayanlari_otomatik_isle_aciklama	결제일에 기록을 추가합니다. 결제하지 않았다면 삭제하세요
+tekrarlayan_otomatik_islendi	정기 결제 %1$d건이 자동으로 기록되었습니다

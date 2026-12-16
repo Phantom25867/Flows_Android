@@ -745,6 +745,9 @@
     <string name="e_posta_uygulamasi_yok">メールアプリが見つかりません。アドレス: %1$s</string>
     <string name="cokme_raporlari">クラッシュレポートを送信</string>
     <string name="cokme_raporlari_aciklama">クラッシュ時に技術情報のみ送信します。金額や記録は送信しません</string>
+    <string name="tekrarlayanlari_otomatik_isle">定期支払いを自動で記録</string>
+    <string name="tekrarlayanlari_otomatik_isle_aciklama">支払日に記録を追加します。未払いなら削除できます</string>
+    <string name="tekrarlayan_otomatik_islendi">定期支払いを%1$d件自動で記録しました</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

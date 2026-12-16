@@ -774,3 +774,6 @@ geri_bildirim_konu	Flows geri bildirim
 e_posta_uygulamasi_yok	E-posta uygulaması bulunamadı. Adres: %1$s
 cokme_raporlari	Çökme raporlarını gönder
 cokme_raporlari_aciklama	Uygulama çökerse teknik bilgi gönderilir; tutar ve kayıt gönderilmez
+tekrarlayanlari_otomatik_isle	Tekrarlayanları kendiliğinden işle
+tekrarlayanlari_otomatik_isle_aciklama	Günü gelince kaydı ekler; ödenmediyse silebilirsin
+tekrarlayan_otomatik_islendi	%1$d tekrarlayan ödeme kendiliğinden işlendi
