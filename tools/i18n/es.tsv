@@ -776,3 +776,9 @@ fam_err_code_expired	Este código de invitación ha caducado. Pide uno nuevo.
 fam_err_already	Ya perteneces a una familia. Sal de ella primero.
 fam_err_full	No se pudo unir: la familia puede estar completa o el código ya no es válido.
 fam_sync_error	Algunos cambios de la familia no se pudieron guardar. Toca para cerrar.
+gizlilik_politikasi	Política de privacidad
+gizlilik_politikasi_aciklama	Qué datos se guardan
+geri_bildirim_gonder	Enviar comentarios
+geri_bildirim_aciklama	Escríbenos sobre un error, idea o pregunta
+geri_bildirim_konu	Comentarios sobre Flows
+e_posta_uygulamasi_yok	No se encontró una app de correo. Dirección: %1$s

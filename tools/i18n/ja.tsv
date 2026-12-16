@@ -744,3 +744,9 @@ fam_err_code_expired	この招待コードは期限切れです。新しいコ�
 fam_err_already	すでに家族に参加しています。先にその家族から退出してください。
 fam_err_full	参加できませんでした。家族が満員か、コードが無効になっている可能性があります。
 fam_sync_error	家族の変更の一部を保存できませんでした。タップして閉じます。
+gizlilik_politikasi	プライバシーポリシー
+gizlilik_politikasi_aciklama	保存されるデータについて
+geri_bildirim_gonder	フィードバックを送信
+geri_bildirim_aciklama	不具合・提案・質問をお送りください
+geri_bildirim_konu	Flows フィードバック
+e_posta_uygulamasi_yok	メールアプリが見つかりません。アドレス: %1$s

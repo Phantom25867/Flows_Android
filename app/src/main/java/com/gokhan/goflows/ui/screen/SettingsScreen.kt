@@ -1433,6 +1433,20 @@ fun SettingsScreen(
                             subtitle = txt(R.string.uygulamayi_degerlendir_aciklama),
                             onClick = { openPlayStore(context) }
                         )
+                        SettingsDivider()
+                        SettingsNavRow(
+                            icon = Icons.Default.Email,
+                            title = txt(R.string.geri_bildirim_gonder),
+                            subtitle = txt(R.string.geri_bildirim_aciklama),
+                            onClick = { sendFeedbackEmail(context) }
+                        )
+                        SettingsDivider()
+                        SettingsNavRow(
+                            icon = Icons.Default.Lock,
+                            title = txt(R.string.gizlilik_politikasi),
+                            subtitle = txt(R.string.gizlilik_politikasi_aciklama),
+                            onClick = { openUrl(context, PRIVACY_POLICY_URL) }
+                        )
                     }
                 }
             }
@@ -3467,6 +3481,33 @@ private fun appVersionName(context: Context): String = runCatching {
 private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+private const val PRIVACY_POLICY_URL = "https://flowsbudget.app/privacy/"
+private const val SUPPORT_EMAIL = "gokhan.sanay@gmail.com"
+
+/**
+ * Destek adresine e-posta taslağı açar. Gövdeye sürüm ve cihaz bilgisi eklenir ki
+ * hata bildirimleri yanıtlanırken tekrar sorulmasın; kullanıcı göndermeden önce
+ * görür ve silebilir. E-posta uygulaması yoksa adres gösterilir.
+ */
+private fun sendFeedbackEmail(context: Context) {
+    val body = buildString {
+        append("\n\n\n---\n")
+        append("Flows ").append(appVersionName(context)).append('\n')
+        append("Android ").append(android.os.Build.VERSION.RELEASE)
+            .append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n")
+        append(android.os.Build.MANUFACTURER).append(' ').append(android.os.Build.MODEL)
+    }
+    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+        putExtra(Intent.EXTRA_EMAIL, arrayOf(SUPPORT_EMAIL))
+        putExtra(Intent.EXTRA_SUBJECT, txt(R.string.geri_bildirim_konu))
+        putExtra(Intent.EXTRA_TEXT, body)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }.onFailure {
+        Toast.makeText(context, txt(R.string.e_posta_uygulamasi_yok, SUPPORT_EMAIL), Toast.LENGTH_LONG).show()
     }
 }
 

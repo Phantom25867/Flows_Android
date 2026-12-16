@@ -776,3 +776,9 @@ fam_err_code_expired	Ce code d'invitation a expiré. Demandes-en un nouveau.
 fam_err_already	Tu fais déjà partie d'une famille. Quitte-la d'abord.
 fam_err_full	Impossible de rejoindre : la famille est peut-être complète ou le code n'est plus valable.
 fam_sync_error	Certaines modifications familiales n'ont pas pu être enregistrées. Touche pour fermer.
+gizlilik_politikasi	Politique de confidentialité
+gizlilik_politikasi_aciklama	Découvrez quelles données sont conservées
+geri_bildirim_gonder	Envoyer un avis
+geri_bildirim_aciklama	Écrivez-nous pour un bug, une idée ou une question
+geri_bildirim_konu	Avis sur Flows
+e_posta_uygulamasi_yok	Aucune application e-mail trouvée. Adresse : %1$s

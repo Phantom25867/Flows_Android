@@ -731,6 +731,12 @@
     <string name="fam_err_already">이미 가족에 속해 있습니다. 먼저 그 가족에서 나가세요.</string>
     <string name="fam_err_full">참여하지 못했습니다. 가족 인원이 가득 찼거나 코드가 더 이상 유효하지 않을 수 있습니다.</string>
     <string name="fam_sync_error">일부 가족 변경 사항을 저장하지 못했습니다. 눌러서 닫으세요.</string>
+    <string name="gizlilik_politikasi">개인정보 처리방침</string>
+    <string name="gizlilik_politikasi_aciklama">저장되는 데이터 안내</string>
+    <string name="geri_bildirim_gonder">의견 보내기</string>
+    <string name="geri_bildirim_aciklama">오류, 제안, 질문을 보내 주세요</string>
+    <string name="geri_bildirim_konu">Flows 의견</string>
+    <string name="e_posta_uygulamasi_yok">이메일 앱이 없습니다. 주소: %1$s</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>

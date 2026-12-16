@@ -776,3 +776,9 @@ fam_err_code_expired	Este código de convite expirou. Peça um novo.
 fam_err_already	Você já participa de uma família. Saia dela primeiro.
 fam_err_full	Não foi possível entrar: a família pode estar cheia ou o código não vale mais.
 fam_sync_error	Algumas alterações da família não foram salvas. Toque para fechar.
+gizlilik_politikasi	Política de privacidade
+gizlilik_politikasi_aciklama	Veja quais dados são guardados
+geri_bildirim_gonder	Enviar feedback
+geri_bildirim_aciklama	Escreva-nos sobre um erro, ideia ou dúvida
+geri_bildirim_konu	Feedback do Flows
+e_posta_uygulamasi_yok	Nenhum app de e-mail encontrado. Endereço: %1$s

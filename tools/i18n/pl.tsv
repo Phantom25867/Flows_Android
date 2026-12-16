@@ -792,3 +792,9 @@ fam_err_code_expired	Ten kod zaproszenia wygasł. Poproś o nowy.
 fam_err_already	Należysz już do rodziny. Najpierw ją opuść.
 fam_err_full	Nie udało się dołączyć: rodzina może być pełna albo kod jest już nieważny.
 fam_sync_error	Nie udało się zapisać niektórych zmian rodziny. Dotknij, aby zamknąć.
+gizlilik_politikasi	Polityka prywatności
+gizlilik_politikasi_aciklama	Jakie dane są przechowywane
+geri_bildirim_gonder	Wyślij opinię
+geri_bildirim_aciklama	Napisz do nas w sprawie błędu, pomysłu lub pytania
+geri_bildirim_konu	Opinia o Flows
+e_posta_uygulamasi_yok	Nie znaleziono aplikacji e-mail. Adres: %1$s

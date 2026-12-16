@@ -760,3 +760,9 @@ fam_err_code_expired	Bu davet kodunun süresi dolmuş. Yeni bir kod iste.
 fam_err_already	Zaten bir aileye üyesin. Önce o aileden ayrılmalısın.
 fam_err_full	Katılınamadı: aile dolu olabilir ya da kod artık geçerli değil.
 fam_sync_error	Bazı aile değişiklikleri kaydedilemedi. Dokunarak kapat.
+gizlilik_politikasi	Gizlilik politikası
+gizlilik_politikasi_aciklama	Hangi verilerin tutulduğunu oku
+geri_bildirim_gonder	Geri bildirim gönder
+geri_bildirim_aciklama	Hata, öneri ya da soru için bize yaz
+geri_bildirim_konu	Flows geri bildirim
+e_posta_uygulamasi_yok	E-posta uygulaması bulunamadı. Adres: %1$s
