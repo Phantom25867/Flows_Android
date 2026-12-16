@@ -1,0 +1,18 @@
+# Geçici: main'in release derlemesini (R8, imzasız) doğrular. Birleştirilmek için değil.
+name: Preflight (release)
+on:
+  push:
+    branches: ["claude/project-thread-nsg0di"]
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+      - run: bash ./gradlew --no-daemon bundleRelease lintVitalRelease --stacktrace
+      - if: always()
+        run: ls -la app/build/outputs/bundle/release/ || true
