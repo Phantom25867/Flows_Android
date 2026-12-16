@@ -43,6 +43,11 @@ jobs:
       - name: Lint
         run: bash ./gradlew --no-daemon lintDebug
 
+      # Play'e yüklenecek dosya (AAB) küçültme/optimizasyon açık derlenir; hata olursa burada yakalanır.
+      # keystore.properties olmadığı için paket imzasız çıkar; imzayı geliştirici kendi bilgisayarında atar.
+      - name: Yayın paketini derle (imzasız AAB)
+        run: bash ./gradlew --no-daemon bundleRelease
+
       - name: Raporları sakla
         if: failure()
         uses: actions/upload-artifact@v4
