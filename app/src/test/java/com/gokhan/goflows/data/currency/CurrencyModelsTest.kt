@@ -73,4 +73,20 @@ class CurrencyModelsTest {
         assertEquals(AppCountry.USA, AppCountry.deviceDefault(""))
         assertEquals(AppCountry.USA, AppCountry.deviceDefault(null))
     }
+
+    @Test
+    fun `secim listesi en cok kullanilandan en aza siralidir`() {
+        // Web (CURRENCIES) ve iOS (AppCurrency.byUsage) ile aynı sıra.
+        assertEquals(
+            listOf(
+                "USD", "EUR", "JPY", "GBP", "CNY", "CHF", "AUD", "CAD", "HKD", "SGD",
+                "INR", "KRW", "SEK", "MXN", "NZD", "NOK", "TWD", "BRL", "ZAR", "PLN",
+                "DKK", "TRY", "HUF", "CZK", "RON", "AZN"
+            ),
+            AppCurrency.byUsage.map { it.code }
+        )
+        // Her para birimi listede bir kez yer alır; yeni eklenen unutulmaz.
+        assertEquals(AppCurrency.entries.toSet(), AppCurrency.byUsage.toSet())
+        assertEquals(AppCurrency.entries.size, AppCurrency.byUsage.size)
+    }
 }

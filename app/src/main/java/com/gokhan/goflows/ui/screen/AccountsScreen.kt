@@ -565,7 +565,7 @@ private fun AccountEditorDialog(
                         containerColor = GoFlowsColors.card,
                         modifier = Modifier.heightIn(max = 360.dp)
                     ) {
-                        AppCurrency.entries.forEach { option ->
+                        AppCurrency.byUsage.forEach { option ->
                             DropdownMenuItem(
                                 text = {
                                     Text(
