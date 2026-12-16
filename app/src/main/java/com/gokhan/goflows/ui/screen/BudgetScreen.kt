@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +44,9 @@ import kotlin.math.roundToInt
 import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.i18n.txtPlural
 
+/** Bütçe sekmesinde açılacak bölüm; Genel Bakış kartlarından gelinir. Sıra LazyColumn öğeleriyle aynı kalmalı. */
+enum class BudgetSection { TOP, LIMITS, RECURRING, SAVINGS }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ButceContent(
@@ -58,7 +62,9 @@ fun ButceContent(
     onUpdateCategoryLimit: (TransactionCategory, Double) -> Unit,
     onAddToSavings: (Double) -> Unit,
     onMarkRecurringPaid: (TransactionItem) -> Unit,
-    onQuickAddExpenseForCategory: (TransactionCategory) -> Unit
+    onQuickAddExpenseForCategory: (TransactionCategory) -> Unit,
+    focusSection: BudgetSection? = null,
+    onFocusHandled: () -> Unit = {}
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -137,8 +143,23 @@ fun ButceContent(
         selectedMonth = month
     }
 
+    val listState = rememberLazyListState()
+    // Genel Bakış'taki bir karta dokunulunca ilgili bölüme kaydırılır.
+    LaunchedEffect(focusSection) {
+        val section = focusSection ?: return@LaunchedEffect
+        val index = when (section) {
+            BudgetSection.TOP -> 0
+            BudgetSection.LIMITS -> 3
+            BudgetSection.RECURRING -> 4 + expenseCategories.size
+            BudgetSection.SAVINGS -> 5 + expenseCategories.size
+        }
+        listState.animateScrollToItem(index)
+        onFocusHandled()
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -1126,214 +1147,6 @@ internal fun SavingsGoalBudgetCard(
                         .clip(CircleShape)
                         .background(GoFlowsColors.green)
                 )
-            }
-        }
-    }
-}
-
-// =============================================================================
-// SEKME 1: İŞLEMLER EKRANI
-// =============================================================================
-
-@Composable
-internal fun BudgetMonthlyChartDialog(
-    transactions: List<TransactionItem>,
-    onDismiss: () -> Unit
-) {
-    val monthlyPoints = remember(transactions.toList(), BudgetPeriod.startDay) {
-        // Raporlar ekranıyla aynı kural: aylar bütçe dönemine göre gruplanır.
-        val (currentYear, currentMonth) = yearMonthOf(System.currentTimeMillis())
-        (5 downTo 0).map { monthsAgo ->
-            val (year, month) = shiftYearMonth(currentYear, currentMonth, -monthsAgo)
-            val label = formatShortMonth(month)
-
-            val monthTxs = transactions.filter { tx -> yearMonthOf(tx.timestampMillis) == (year to month) }
-            val inc = monthTxs.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
-            val exp = monthTxs.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
-            Triple(label, inc, exp)
-        }
-    }
-
-    val maxAmount = remember(monthlyPoints) {
-        val maxInc = monthlyPoints.maxOfOrNull { it.second } ?: 1.0
-        val maxExp = monthlyPoints.maxOfOrNull { it.third } ?: 1.0
-        maxOf(maxInc, maxExp, 100.0).toFloat()
-    }
-
-    val totalIncome = monthlyPoints.sumOf { it.second }
-    val totalExpense = monthlyPoints.sumOf { it.third }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card),
-            border = BorderStroke(1.dp, GoFlowsColors.divider)
-        ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = txt(R.string.aylik_butce_grafigi),
-                            color = GoFlowsColors.textPrimary,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = txt(R.string.son_6_aylik_gelir),
-                            color = GoFlowsColors.textSecondary,
-                            fontSize = 12.sp
-                        )
-                    }
-                    IconButton(
-                        onClick = onDismiss,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .background(GoFlowsColors.surface)
-                    ) {
-                        Icon(Icons.Default.Close, contentDescription = txt(R.string.kapat), tint = GoFlowsColors.textPrimary, modifier = Modifier.size(16.dp))
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = GoFlowsColors.surface),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(txt(R.string.toplam_gelir), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
-                            Spacer(Modifier.height(2.dp))
-                            Text(formatCurrency(totalIncome), color = GoFlowsColors.green, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Card(
-                        modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = GoFlowsColors.surface),
-                        shape = RoundedCornerShape(14.dp)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(txt(R.string.toplam_gider), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
-                            Spacer(Modifier.height(2.dp))
-                            Text(formatCurrency(totalExpense), color = GoFlowsColors.red, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .background(GoFlowsColors.surface, RoundedCornerShape(16.dp))
-                        .padding(16.dp)
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val width = size.width
-                        val height = size.height
-                        val stepX = if (monthlyPoints.size > 1) width / (monthlyPoints.size - 1) else width
-
-                        val linesCount = 4
-                        for (i in 0..linesCount) {
-                            val y = height * (i.toFloat() / linesCount)
-                            drawLine(
-                                color = GoFlowsColors.divider,
-                                start = Offset(0f, y),
-                                end = Offset(width, y),
-                                strokeWidth = 1.dp.toPx()
-                            )
-                        }
-
-                        val incomePoints = monthlyPoints.mapIndexed { index, point ->
-                            val x = index * stepX
-                            val y = height - (point.second.toFloat() / maxAmount * height * 0.85f) - 10f
-                            Offset(x, y.coerceIn(10f, height - 10f))
-                        }
-
-                        val expensePoints = monthlyPoints.mapIndexed { index, point ->
-                            val x = index * stepX
-                            val y = height - (point.third.toFloat() / maxAmount * height * 0.85f) - 10f
-                            Offset(x, y.coerceIn(10f, height - 10f))
-                        }
-
-                        for (i in 0 until incomePoints.size - 1) {
-                            drawLine(
-                                color = GoFlowsColors.green,
-                                start = incomePoints[i],
-                                end = incomePoints[i + 1],
-                                strokeWidth = 2.5.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        }
-                        incomePoints.forEach { pt ->
-                            drawCircle(color = GoFlowsColors.green, radius = 4.dp.toPx(), center = pt)
-                            drawCircle(color = Color.White, radius = 2.dp.toPx(), center = pt)
-                        }
-
-                        for (i in 0 until expensePoints.size - 1) {
-                            drawLine(
-                                color = GoFlowsColors.red,
-                                start = expensePoints[i],
-                                end = expensePoints[i + 1],
-                                strokeWidth = 2.5.dp.toPx(),
-                                cap = StrokeCap.Round
-                            )
-                        }
-                        expensePoints.forEach { pt ->
-                            drawCircle(color = GoFlowsColors.red, radius = 4.dp.toPx(), center = pt)
-                            drawCircle(color = Color.White, radius = 2.dp.toPx(), center = pt)
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    monthlyPoints.forEach { pt ->
-                        Text(
-                            text = pt.first,
-                            color = GoFlowsColors.textSecondary,
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(GoFlowsColors.green))
-                    Spacer(Modifier.width(6.dp))
-                    Text(txt(R.string.gelir), color = GoFlowsColors.textPrimary, fontSize = 12.sp)
-                    Spacer(Modifier.width(20.dp))
-                    Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(GoFlowsColors.red))
-                    Spacer(Modifier.width(6.dp))
-                    Text(txt(R.string.gider), color = GoFlowsColors.textPrimary, fontSize = 12.sp)
-                }
-
-                Button(
-                    onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(txt(R.string.tamam), color = GoFlowsColors.onAccent, fontWeight = FontWeight.Bold)
-                }
             }
         }
     }

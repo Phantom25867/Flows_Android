@@ -147,7 +147,12 @@ fun GenelBakisContent(
     portfolio: PortfolioSummary? = null,
     onInvestmentsCardClick: () -> Unit = {},
     family: FamilyCardSummary? = null,
-    onFamilyCardClick: () -> Unit = {}
+    onFamilyCardClick: () -> Unit = {},
+    // Özet kartlarına dokununca ilgili sekme/bölüm açılır.
+    onSavingsCardClick: () -> Unit = {},
+    onPaymentsCardClick: () -> Unit = {},
+    onLimitsCardClick: () -> Unit = {},
+    onCardsCardClick: () -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -372,6 +377,14 @@ fun GenelBakisContent(
                                 onInvestmentsCardClick()
                             } else if (card.type == DashboardCardType.FAMILY && selectedId == null) {
                                 onFamilyCardClick()
+                            } else if ((card.type == DashboardCardType.SAVINGS || card.type == DashboardCardType.GOALS) && selectedId == null) {
+                                onSavingsCardClick()
+                            } else if (card.type == DashboardCardType.PAYMENTS && selectedId == null) {
+                                onPaymentsCardClick()
+                            } else if (card.type == DashboardCardType.LIMITS && selectedId == null) {
+                                onLimitsCardClick()
+                            } else if (card.type == DashboardCardType.CARDS && selectedId == null) {
+                                onCardsCardClick()
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null

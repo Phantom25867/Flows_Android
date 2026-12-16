@@ -172,6 +172,7 @@ import androidx.compose.material.icons.filled.Tune
 
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Insights
 
 import androidx.compose.material3.AlertDialog
 
@@ -342,7 +343,9 @@ fun SettingsScreen(
     /** Firebase kullanıcısının kendi tercihleri (Drive bağlantısı burada tutulur). */
     userPrefs: SharedPreferences? = null,
     /** Aile bütçesi ekranını açar (Bütçe ve Gizlilik bölümündeki satır). */
-    onOpenFamily: (() -> Unit)? = null
+    onOpenFamily: (() -> Unit)? = null,
+    onOpenAccounts: (() -> Unit)? = null,
+    onOpenInvestments: (() -> Unit)? = null
 ) {
 
     BackHandler(onBack = onBack)
@@ -1110,6 +1113,29 @@ fun SettingsScreen(
                 )
             }
             if (isBudgetExpanded) {
+                // Hesaplar ve Yatırımlar Genel Bakış kartı gizlense de buradan açılabilir.
+                if (onOpenAccounts != null || onOpenInvestments != null) {
+                    item {
+                        SettingsCard {
+                            if (onOpenAccounts != null) {
+                                SettingsNavRow(
+                                    icon = Icons.Default.AccountBalanceWallet,
+                                    title = txt(R.string.acc_title),
+                                    subtitle = txt(R.string.acc_card_desc),
+                                    onClick = onOpenAccounts
+                                )
+                            }
+                            if (onOpenInvestments != null) {
+                                SettingsNavRow(
+                                    icon = Icons.Default.Insights,
+                                    title = txt(R.string.inv_title),
+                                    subtitle = txt(R.string.inv_card_desc),
+                                    onClick = onOpenInvestments
+                                )
+                            }
+                        }
+                    }
+                }
                 if (onOpenFamily != null) {
                     item {
                         SettingsCard {

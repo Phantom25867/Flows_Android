@@ -77,7 +77,8 @@ fun GoFlowsMainScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showCardManagerSheet by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
-    var showBudgetChartDialog by remember { mutableStateOf(false) }
+    // Genel Bakış kartından Bütçe sekmesine gelince kaydırılacak bölüm.
+    var budgetFocus by remember { mutableStateOf<BudgetSection?>(null) }
 
     val context = LocalContext.current
     // İşlemler, limitler, birikim ve profil her hesap için ayrı tutulur.
@@ -882,7 +883,7 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
-    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts && !showInvestments && !showFamily) {
+    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showAiInputHub && !showAccounts && !showInvestments && !showFamily) {
         activity?.moveTaskToBack(true)
     }
 
@@ -897,12 +898,6 @@ fun GoFlowsMainScreen(
         LocalCategoryEntities provides customCategoriesById
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
-        if (showBudgetChartDialog) {
-            BudgetMonthlyChartDialog(
-                transactions = displayTransactions,
-                onDismiss = { showBudgetChartDialog = false }
-            )
-        }
         Scaffold(
             containerColor = GoFlowsColors.background,
             snackbarHost = {
@@ -979,7 +974,7 @@ fun GoFlowsMainScreen(
                         onHideCard = hideCard,
                         onReorderVisibleCards = setVisibleCardsOrder,
                         onSeeAllTransactionsClick = { selectedTab = 1 },
-                        onBudgetCardClick = { showBudgetChartDialog = true },
+                        onBudgetCardClick = { budgetFocus = BudgetSection.TOP; selectedTab = 2 },
                         accountsTotal = accountsTotal,
                         accountsTotalApproximate = accountsTotalApproximate,
                         accountCount = activeAccounts.size,
@@ -987,7 +982,11 @@ fun GoFlowsMainScreen(
                         portfolio = portfolio,
                         onInvestmentsCardClick = { showInvestments = true },
                         family = familyCardSummary,
-                        onFamilyCardClick = { showFamily = true }
+                        onFamilyCardClick = { showFamily = true },
+                        onSavingsCardClick = { budgetFocus = BudgetSection.SAVINGS; selectedTab = 2 },
+                        onPaymentsCardClick = { budgetFocus = BudgetSection.RECURRING; selectedTab = 2 },
+                        onLimitsCardClick = { budgetFocus = BudgetSection.LIMITS; selectedTab = 2 },
+                        onCardsCardClick = { selectedTab = 1 }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
@@ -1069,7 +1068,9 @@ fun GoFlowsMainScreen(
                                 category = cat
                             )
                             editorInitialType = null
-                        }
+                        },
+                        focusSection = budgetFocus,
+                        onFocusHandled = { budgetFocus = null }
                     )
                     3 -> RaporlarContent(transactions = displayTransactions)
                 }
@@ -1459,7 +1460,9 @@ fun GoFlowsMainScreen(
                 onLogout = onLogout,
                 accountUsesPassword = accountUsesPassword,
                 onDeleteAccount = deleteAccount,
-                onOpenFamily = { showFamily = true }
+                onOpenFamily = { showFamily = true },
+                onOpenAccounts = { showSettings = false; showAccounts = true },
+                onOpenInvestments = { showSettings = false; showInvestments = true }
             )
         }
 
