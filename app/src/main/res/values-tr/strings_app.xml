@@ -33,7 +33,7 @@
     <string name="uyarilarin_telefonuna_gelmesi">Uyarıların telefonuna gelmesi için izin ver</string>
     <string name="izin_ver">İzin ver</string>
     <string name="butce_siniri_uyarilari">Bütçe Sınırı Uyarıları</string>
-    <string name="kategori_limitinin_80_ine" formatted="false">Kategori limitinin %80\'ine ulaşınca ve aşılınca bildirim al</string>
+    <string name="kategori_limitinin_80_ine" formatted="false">Kategori limitinin ya da aylık toplam bütçenin %80\'ine ulaşınca ve aşılınca bildirim al</string>
     <string name="odeme_hatirlaticilari">Ödeme Hatırlatıcıları</string>
     <string name="butce_ayarlari">Bütçe Ayarları</string>
     <string name="butce_donemi_ve_yaklasan">Bütçe dönemi ve yaklaşan ödemeler</string>
@@ -41,7 +41,7 @@
     <string name="butce_donem_baslangici">Bütçe Dönem Başlangıcı</string>
     <string name="aylik_butce_dongusunun_basladigi">Aylık bütçe döngüsünün başladığı gün</string>
     <string name="yaklasan_odemeler">Yaklaşan Ödemeler</string>
-    <string name="odemeler_karti_ve_hatirlaticilar">Ödemeler kartı ve hatırlatıcılar kaç gün önceden</string>
+    <string name="odemeler_karti_ve_hatirlaticilar">Ana sayfadaki kart ve hatırlatıcılar kaç gün önceden göstersin</string>
     <string name="gizlilik">Gizlilik</string>
     <string name="gizli">Gizli</string>
     <string name="gorunur">Görünür</string>
@@ -58,7 +58,7 @@
     <string name="hesap">Hesap</string>
     <string name="verileri_sifirla_veya_oturumu">Verileri sıfırla veya oturumu kapat</string>
     <string name="tum_verileri_sifirla">Tüm Verileri Sıfırla</string>
-    <string name="tum_islemleri_limitleri_ve">Tüm işlemleri, limitleri ve birikimleri temizle</string>
+    <string name="tum_islemleri_limitleri_ve">Tüm işlemleri, hesapları, yatırımları, limitleri ve birikimleri temizle</string>
     <string name="hesaptan_cikis_yap">Hesaptan Çıkış Yap</string>
     <string name="oturumu_kapat_ve_giris">Oturumu kapat ve giriş ekranına dön</string>
     <string name="cikis_yapmak_istiyor_musunuz">Hesabından çıkış yapmak istediğine emin misin?</string>
@@ -79,7 +79,7 @@
     <string name="tum_ay">Tüm Ay</string>
     <string name="tum_yaklasan_odemeleri_goster">Tüm yaklaşan ödemeleri göster</string>
     <string name="verileri_sifirla">Verileri Sıfırla?</string>
-    <string name="tum_islemler_birikimler_ve">Tüm işlemler, birikimler ve kategori limitleri silinecek. Bu adımın geri dönüşü yok.</string>
+    <string name="tum_islemler_birikimler_ve">Tüm işlemler, hesaplar, yatırımlar, birikimler ve limitler silinecek. Bu adımın geri dönüşü yok.</string>
     <string name="devam_et">Devam Et</string>
     <string name="son_onay">Son Onay</string>
     <string name="silme_islemini_onayliyor_musunuz">Silme işlemini onaylıyor musunuz?</string>
@@ -106,15 +106,15 @@
     <string name="butce">Bütçe</string>
     <string name="aylik_gelir_gider_ve">Aylık gelir, gider ve kalan bütçe özeti</string>
     <string name="birikim">Birikim</string>
-    <string name="hedeflenen_birikim_ve_kumbara">Hedeflenen birikim ve kumbara durumu</string>
-    <string name="odemeler">Ödemeler</string>
-    <string name="yaklasan_faturalar_ve_sabit">Yaklaşan faturalar ve sabit ödemeler</string>
-    <string name="kartlarim">Kartlarım</string>
+    <string name="hedeflenen_birikim_ve_kumbara">Biriktirdiğin tutar ve hedefe göre durumu</string>
+    <string name="odemeler">Yaklaşan Ödemeler</string>
+    <string name="yaklasan_faturalar_ve_sabit">Günü yaklaşan tekrarlayan ödemeler</string>
+    <string name="kartlarim">Kredi Kartı Harcaması</string>
     <string name="bu_ay_kredi_kartiyla">Bu ay kredi kartıyla yapılan harcamalar</string>
     <string name="kategori_limitleri">Kategori Limitleri</string>
     <string name="market_yakit_ve_fatura">Market, yakıt ve fatura harcama sınırları</string>
-    <string name="finansal_hedefler">Finansal Hedefler</string>
-    <string name="kisa_ve_uzun_vadeli">Kısa ve uzun vadeli tasarruf hedefleri</string>
+    <string name="finansal_hedefler">Birikim Hedefi</string>
+    <string name="kisa_ve_uzun_vadeli">Birikim hedefine ne kadar yaklaştığın</string>
     <string name="kredi_karti">Kredi Kartı</string>
     <string name="banka_karti">Banka Kartı</string>
     <string name="nakit">Nakit</string>
@@ -123,7 +123,7 @@
     <string name="gelirler">Gelirler</string>
     <string name="giderler">Giderler</string>
     <string name="ai_fisli">AI Fişli</string>
-    <string name="sabit_tekrarlayan">Sabit / Tekrarlayan</string>
+    <string name="sabit_tekrarlayan">Tekrarlayan</string>
     <string name="aylik_gorunum">Aylık Görünüm</string>
     <string name="son_6_ay_trend">Son 6 Ay Trend</string>
     <string name="bugun">Bugün</string>
@@ -216,7 +216,7 @@
     <string name="aylik_tavan_tutar">Aylık Tavan Tutar (%1$s)</string>
     <string name="limiti_kaldir">Limiti Kaldır</string>
     <string name="limiti_kaydet">Limiti Kaydet</string>
-    <string name="sabit_planli_odemeler">Sabit &amp; Planlı Ödemeler</string>
+    <string name="sabit_planli_odemeler">Tekrarlayan Ödemeler</string>
     <string name="ilk_tekrarlayan_islemi_ekledigin">İlk tekrarlayan işlemi eklediğinde planlanan ödemelerin burada görünür.</string>
     <string name="her_gun">Her gün</string>
     <string name="her">Her %1$s</string>
@@ -224,7 +224,7 @@
     <string name="odeme">Ödeme: %1$s / %2$s</string>
     <string name="tamamlandi">Tamamlandı</string>
     <string name="odeme_ekle">Ödeme Ekle</string>
-    <string name="kumbara_birikim_hedefi">Kumbara &amp; Birikim Hedefi</string>
+    <string name="kumbara_birikim_hedefi">Birikim Hedefi</string>
     <string name="hedef_belirlenmedi">%1$s · Hedef belirlenmedi</string>
     <string name="birikim_hedefini_duzenle">Birikim hedefini düzenle</string>
     <string name="hedef_tamam">Hedef tamam</string>
@@ -236,15 +236,15 @@
     <string name="aciklama_kategori_veya_not">Açıklama, kategori veya not ara...</string>
     <string name="temizle">Temizle</string>
     <string name="kategori_filtresi">Kategori Filtresi</string>
-    <string name="tekrarla">Tekrarla</string>
+    <string name="tekrarla">Tekrar Ekle</string>
     <string name="sil">Sil</string>
-    <string name="ai_fatura_ile_eklendi">AI Fatura ile Eklendi</string>
-    <string name="sabit_islem">Sabit İşlem</string>
+    <string name="ai_fatura_ile_eklendi">AI Fiş ile Eklendi</string>
+    <string name="sabit_islem">Tekrarlayan</string>
     <string name="not_mevcut">Not Mevcut</string>
     <string name="filtreye_uygun_islem_bulunamadi">Filtreye uygun işlem bulunamadı</string>
     <string name="bu_donemde_henuz_islem">Bu dönemde henüz işlem yok</string>
     <string name="arama_kelimesini_veya_secili">Arama kelimesini veya seçili filtreleri temizleyerek tüm kayıtları görebilirsin.</string>
-    <string name="genel_bakis_ekranindaki_gelir">Genel Bakış ekranındaki Gelir (+) veya Gider (-) butonlarıyla kayıt ekleyebilirsin.</string>
+    <string name="genel_bakis_ekranindaki_gelir">Alttaki ortadaki + düğmesine dokunarak kayıt ekleyebilirsin.</string>
     <string name="filtreleri_temizle">Filtreleri Temizle</string>
     <string name="kategoriye_gore_filtrele">Kategoriye Göre Filtrele</string>
     <string name="tum_kategoriler">Tüm Kategoriler</string>
@@ -658,7 +658,7 @@
     <string name="hesap_silindi">Hesabın silindi.</string>
     <string name="google_giris_yapilandirilmadi">Google ile giriş bu sürümde henüz yapılandırılmadı.</string>
     <string name="google_giris_basarisiz">Google ile giriş yapılamadı. Lütfen tekrar dene.</string>
-    <string name="fam_title">Aile bütçesi</string>
+    <string name="fam_title">Aile Bütçesi</string>
     <string name="fam_card_desc">Ailenle ortak harcamalar ve limitler</string>
     <string name="fam_card_empty">Aile kur ya da davetle katıl</string>
     <string name="fam_settings_subtitle">Ailenle ortak harcamalar, limitler ve üyeler</string>
@@ -711,7 +711,7 @@
     <string name="fam_invite_create">Davet kodu oluştur</string>
     <string name="fam_invite_valid_until">Son geçerlilik: %1$s</string>
     <string name="fam_invite_share">Kodu paylaş</string>
-    <string name="fam_invite_share_message">Flows\'taki \"%1$s\" aile bütçemize katıl: Aile bütçesi → Davet koduyla katıl bölümüne şu kodu gir: %2$s (7 gün geçerli)</string>
+    <string name="fam_invite_share_message">Flows\'taki \"%1$s\" aile bütçemize katıl: Aile Bütçesi → Davet koduyla katıl bölümüne şu kodu gir: %2$s (7 gün geçerli)</string>
     <string name="fam_invite_full">Aile dolu: en çok 6 üye olabilir.</string>
     <string name="fam_make_admin">Yönetici yap</string>
     <string name="fam_make_admin_confirm">Yöneticilik %1$s adlı üyeye geçsin mi? Sen normal üye olursun.</string>
@@ -731,7 +731,7 @@
     <string name="fam_err_already">Zaten bir aileye üyesin. Önce o aileden ayrılmalısın.</string>
     <string name="fam_err_full">Katılınamadı: aile dolu olabilir ya da kod artık geçerli değil.</string>
     <string name="fam_sync_error">Bazı aile değişiklikleri kaydedilemedi. Dokunarak kapat.</string>
-    <string name="aylik_toplam_butce">Aylık toplam bütçe</string>
+    <string name="aylik_toplam_butce">Aylık Toplam Bütçe</string>
     <string name="aylik_toplam_butce_yok">Dönemin tamamı için tek bir harcama sınırı koy</string>
     <string name="aylik_toplam_butce_gunluk">Dönem sonuna kadar günde %1$s harcayabilirsin</string>
     <string name="aylik_toplam_butce_aciklama">Dönemdeki bütün harcamalar bu sınıra sayılır. Kaldırmak için boş bırak ya da 0 yaz.</string>
@@ -749,8 +749,8 @@
     <string name="tekrarlayanlari_otomatik_isle_aciklama">Günü gelince kaydı ekler; ödenmediyse silebilirsin</string>
     <string name="tekrarlayan_otomatik_islendi">%1$d tekrarlayan ödeme kendiliğinden işlendi</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
-        <item quantity="one">Sabit ödemeler vadesinden %1$s gün önce hatırlatılır</item>
-        <item quantity="other">Sabit ödemeler vadesinden %1$s gün önce hatırlatılır</item>
+        <item quantity="one">Tekrarlayan ödemeler vadesinden %1$s gün önce hatırlatılır</item>
+        <item quantity="other">Tekrarlayan ödemeler vadesinden %1$s gün önce hatırlatılır</item>
     </plurals>
     <plurals name="kayit_excel_uyumlu_csv">
         <item quantity="one">%1$s kayıt Excel uyumlu CSV olarak paylaşılır</item>

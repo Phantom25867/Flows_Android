@@ -33,7 +33,7 @@
     <string name="uyarilarin_telefonuna_gelmesi">휴대폰으로 알림을 받으려면 허용하세요</string>
     <string name="izin_ver">허용</string>
     <string name="butce_siniri_uyarilari">예산 한도 알림</string>
-    <string name="kategori_limitinin_80_ine" formatted="false">카테고리 한도의 80%에 도달하거나 초과하면 알림 받기</string>
+    <string name="kategori_limitinin_80_ine" formatted="false">카테고리 한도나 월 전체 예산의 80%에 도달하거나 초과하면 알림</string>
     <string name="odeme_hatirlaticilari">결제 알림</string>
     <string name="butce_ayarlari">예산 설정</string>
     <string name="butce_donemi_ve_yaklasan">예산 기간 및 예정된 결제</string>
@@ -41,7 +41,7 @@
     <string name="butce_donem_baslangici">예산 기간 시작일</string>
     <string name="aylik_butce_dongusunun_basladigi">월 예산 주기가 시작되는 날</string>
     <string name="yaklasan_odemeler">예정된 결제</string>
-    <string name="odemeler_karti_ve_hatirlaticilar">결제 카드와 알림이 미리 보여 주는 기간</string>
+    <string name="odemeler_karti_ve_hatirlaticilar">홈 카드와 알림이 며칠 앞까지 보여 줄지</string>
     <string name="gizlilik">개인정보 보호</string>
     <string name="gizli">숨김</string>
     <string name="gorunur">표시</string>
@@ -58,7 +58,7 @@
     <string name="hesap">계정</string>
     <string name="verileri_sifirla_veya_oturumu">데이터 초기화 또는 로그아웃</string>
     <string name="tum_verileri_sifirla">모든 데이터 초기화</string>
-    <string name="tum_islemleri_limitleri_ve">모든 거래, 한도, 저축을 삭제합니다</string>
+    <string name="tum_islemleri_limitleri_ve">모든 거래, 계좌, 투자, 한도, 저축을 지우기</string>
     <string name="hesaptan_cikis_yap">계정에서 로그아웃</string>
     <string name="oturumu_kapat_ve_giris">로그아웃하고 로그인 화면으로 돌아갑니다</string>
     <string name="cikis_yapmak_istiyor_musunuz">정말 로그아웃하시겠어요?</string>
@@ -79,7 +79,7 @@
     <string name="tum_ay">한 달 전체</string>
     <string name="tum_yaklasan_odemeleri_goster">예정된 결제 모두 표시</string>
     <string name="verileri_sifirla">데이터를 초기화할까요?</string>
-    <string name="tum_islemler_birikimler_ve">모든 거래, 저축, 카테고리 한도가 삭제됩니다. 이 작업은 되돌릴 수 없습니다.</string>
+    <string name="tum_islemler_birikimler_ve">모든 거래, 계좌, 투자, 저축, 한도가 삭제됩니다. 되돌릴 수 없습니다.</string>
     <string name="devam_et">계속</string>
     <string name="son_onay">최종 확인</string>
     <string name="silme_islemini_onayliyor_musunuz">삭제하시겠습니까?</string>
@@ -106,15 +106,15 @@
     <string name="butce">예산</string>
     <string name="aylik_gelir_gider_ve">월 수입, 지출, 남은 예산 요약</string>
     <string name="birikim">저축</string>
-    <string name="hedeflenen_birikim_ve_kumbara">저축 목표 및 저금통</string>
-    <string name="odemeler">결제</string>
-    <string name="yaklasan_faturalar_ve_sabit">예정된 청구서 및 고정 결제</string>
-    <string name="kartlarim">내 카드</string>
+    <string name="hedeflenen_birikim_ve_kumbara">모은 금액과 목표 진행 상황</string>
+    <string name="odemeler">예정된 결제</string>
+    <string name="yaklasan_faturalar_ve_sabit">곧 다가오는 반복 결제</string>
+    <string name="kartlarim">신용카드 지출</string>
     <string name="bu_ay_kredi_kartiyla">이번 달 신용카드 지출</string>
     <string name="kategori_limitleri">카테고리 한도</string>
     <string name="market_yakit_ve_fatura">장보기, 주유, 공과금 지출 한도</string>
-    <string name="finansal_hedefler">재무 목표</string>
-    <string name="kisa_ve_uzun_vadeli">단기 및 장기 저축 목표</string>
+    <string name="finansal_hedefler">저축 목표</string>
+    <string name="kisa_ve_uzun_vadeli">저축 목표까지의 진행 상황</string>
     <string name="kredi_karti">신용카드</string>
     <string name="banka_karti">체크카드</string>
     <string name="nakit">현금</string>
@@ -123,7 +123,7 @@
     <string name="gelirler">수입</string>
     <string name="giderler">지출</string>
     <string name="ai_fisli">AI 영수증</string>
-    <string name="sabit_tekrarlayan">고정 / 반복</string>
+    <string name="sabit_tekrarlayan">반복</string>
     <string name="aylik_gorunum">월별 보기</string>
     <string name="son_6_ay_trend">6개월 추이</string>
     <string name="bugun">오늘</string>
@@ -216,7 +216,7 @@
     <string name="aylik_tavan_tutar">월 상한액 (%1$s)</string>
     <string name="limiti_kaldir">한도 삭제</string>
     <string name="limiti_kaydet">한도 저장</string>
-    <string name="sabit_planli_odemeler">고정 및 예정 결제</string>
+    <string name="sabit_planli_odemeler">반복 결제</string>
     <string name="ilk_tekrarlayan_islemi_ekledigin">첫 반복 거래를 추가하면 예정된 결제가 여기에 표시됩니다.</string>
     <string name="her_gun">매일</string>
     <string name="her">매주 %1$s</string>
@@ -224,7 +224,7 @@
     <string name="odeme">결제: %1$s / %2$s</string>
     <string name="tamamlandi">완료</string>
     <string name="odeme_ekle">결제 추가</string>
-    <string name="kumbara_birikim_hedefi">저금통 및 저축 목표</string>
+    <string name="kumbara_birikim_hedefi">저축 목표</string>
     <string name="hedef_belirlenmedi">%1$s · 목표 미설정</string>
     <string name="birikim_hedefini_duzenle">저축 목표 수정</string>
     <string name="hedef_tamam">목표 달성</string>
@@ -236,15 +236,15 @@
     <string name="aciklama_kategori_veya_not">설명, 카테고리, 메모 검색...</string>
     <string name="temizle">지우기</string>
     <string name="kategori_filtresi">카테고리 필터</string>
-    <string name="tekrarla">반복</string>
+    <string name="tekrarla">다시 추가</string>
     <string name="sil">삭제</string>
     <string name="ai_fatura_ile_eklendi">AI 영수증으로 추가됨</string>
-    <string name="sabit_islem">반복 거래</string>
+    <string name="sabit_islem">반복</string>
     <string name="not_mevcut">메모 있음</string>
     <string name="filtreye_uygun_islem_bulunamadi">필터와 일치하는 거래가 없습니다</string>
     <string name="bu_donemde_henuz_islem">이 기간에 아직 거래가 없습니다</string>
     <string name="arama_kelimesini_veya_secili">검색어나 선택한 필터를 지우면 모든 기록을 볼 수 있습니다.</string>
-    <string name="genel_bakis_ekranindaki_gelir">개요 화면의 수입(+) 또는 지출(-) 버튼으로 기록을 추가하세요.</string>
+    <string name="genel_bakis_ekranindaki_gelir">하단 바 가운데의 + 버튼으로 기록을 추가하세요.</string>
     <string name="filtreleri_temizle">필터 지우기</string>
     <string name="kategoriye_gore_filtrele">카테고리별 필터</string>
     <string name="tum_kategoriler">모든 카테고리</string>

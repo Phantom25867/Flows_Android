@@ -33,7 +33,7 @@
     <string name="uyarilarin_telefonuna_gelmesi">Allow alerts to reach your phone</string>
     <string name="izin_ver">Allow</string>
     <string name="butce_siniri_uyarilari">Budget Limit Alerts</string>
-    <string name="kategori_limitinin_80_ine" formatted="false">Get notified at 80% of a category limit and when it\'s exceeded</string>
+    <string name="kategori_limitinin_80_ine" formatted="false">Get notified at 80% of a category limit or the monthly total budget, and when it\'s exceeded</string>
     <string name="odeme_hatirlaticilari">Payment Reminders</string>
     <string name="butce_ayarlari">Budget Settings</string>
     <string name="butce_donemi_ve_yaklasan">Budget period and upcoming payments</string>
@@ -41,7 +41,7 @@
     <string name="butce_donem_baslangici">Budget Period Start</string>
     <string name="aylik_butce_dongusunun_basladigi">The day your monthly budget cycle starts</string>
     <string name="yaklasan_odemeler">Upcoming Payments</string>
-    <string name="odemeler_karti_ve_hatirlaticilar">How far ahead the Payments card and reminders look</string>
+    <string name="odemeler_karti_ve_hatirlaticilar">How far ahead the home card and reminders look</string>
     <string name="gizlilik">Privacy</string>
     <string name="gizli">Hidden</string>
     <string name="gorunur">Visible</string>
@@ -58,7 +58,7 @@
     <string name="hesap">Account</string>
     <string name="verileri_sifirla_veya_oturumu">Reset data or sign out</string>
     <string name="tum_verileri_sifirla">Reset All Data</string>
-    <string name="tum_islemleri_limitleri_ve">Clear all transactions, limits and savings</string>
+    <string name="tum_islemleri_limitleri_ve">Clear all transactions, accounts, investments, limits and savings</string>
     <string name="hesaptan_cikis_yap">Sign Out</string>
     <string name="oturumu_kapat_ve_giris">Sign out and return to the sign-in screen</string>
     <string name="cikis_yapmak_istiyor_musunuz">Are you sure you want to sign out?</string>
@@ -79,7 +79,7 @@
     <string name="tum_ay">Whole Month</string>
     <string name="tum_yaklasan_odemeleri_goster">Show all upcoming payments</string>
     <string name="verileri_sifirla">Reset Data?</string>
-    <string name="tum_islemler_birikimler_ve">All transactions, savings and category limits will be deleted. This can\'t be undone.</string>
+    <string name="tum_islemler_birikimler_ve">All transactions, accounts, investments, savings and limits will be deleted. This can\'t be undone.</string>
     <string name="devam_et">Continue</string>
     <string name="son_onay">Final Confirmation</string>
     <string name="silme_islemini_onayliyor_musunuz">Do you confirm the deletion?</string>
@@ -106,15 +106,15 @@
     <string name="butce">Budget</string>
     <string name="aylik_gelir_gider_ve">Monthly income, expenses and remaining budget</string>
     <string name="birikim">Savings</string>
-    <string name="hedeflenen_birikim_ve_kumbara">Savings goal and piggy bank status</string>
-    <string name="odemeler">Payments</string>
-    <string name="yaklasan_faturalar_ve_sabit">Upcoming bills and recurring payments</string>
-    <string name="kartlarim">My Cards</string>
+    <string name="hedeflenen_birikim_ve_kumbara">Amount saved and progress toward your goal</string>
+    <string name="odemeler">Upcoming Payments</string>
+    <string name="yaklasan_faturalar_ve_sabit">Recurring payments coming up soon</string>
+    <string name="kartlarim">Credit Card Spending</string>
     <string name="bu_ay_kredi_kartiyla">Credit card spending this month</string>
     <string name="kategori_limitleri">Category Limits</string>
     <string name="market_yakit_ve_fatura">Spending limits for groceries, fuel and bills</string>
-    <string name="finansal_hedefler">Financial Goals</string>
-    <string name="kisa_ve_uzun_vadeli">Short- and long-term savings goals</string>
+    <string name="finansal_hedefler">Savings Goal</string>
+    <string name="kisa_ve_uzun_vadeli">How close you are to your savings goal</string>
     <string name="kredi_karti">Credit Card</string>
     <string name="banka_karti">Debit Card</string>
     <string name="nakit">Cash</string>
@@ -123,7 +123,7 @@
     <string name="gelirler">Income</string>
     <string name="giderler">Expenses</string>
     <string name="ai_fisli">AI Receipts</string>
-    <string name="sabit_tekrarlayan">Fixed / Recurring</string>
+    <string name="sabit_tekrarlayan">Recurring</string>
     <string name="aylik_gorunum">Monthly View</string>
     <string name="son_6_ay_trend">6-Month Trend</string>
     <string name="bugun">Today</string>
@@ -216,7 +216,7 @@
     <string name="aylik_tavan_tutar">Monthly Cap (%1$s)</string>
     <string name="limiti_kaldir">Remove Limit</string>
     <string name="limiti_kaydet">Save Limit</string>
-    <string name="sabit_planli_odemeler">Fixed &amp; Planned Payments</string>
+    <string name="sabit_planli_odemeler">Recurring Payments</string>
     <string name="ilk_tekrarlayan_islemi_ekledigin">Your planned payments will appear here once you add your first recurring transaction.</string>
     <string name="her_gun">Every day</string>
     <string name="her">Every %1$s</string>
@@ -224,7 +224,7 @@
     <string name="odeme">Paid: %1$s / %2$s</string>
     <string name="tamamlandi">Completed</string>
     <string name="odeme_ekle">Add Payment</string>
-    <string name="kumbara_birikim_hedefi">Piggy Bank &amp; Savings Goal</string>
+    <string name="kumbara_birikim_hedefi">Savings Goal</string>
     <string name="hedef_belirlenmedi">%1$s · No goal set</string>
     <string name="birikim_hedefini_duzenle">Edit savings goal</string>
     <string name="hedef_tamam">Goal reached</string>
@@ -236,15 +236,15 @@
     <string name="aciklama_kategori_veya_not">Search description, category or note...</string>
     <string name="temizle">Clear</string>
     <string name="kategori_filtresi">Category Filter</string>
-    <string name="tekrarla">Repeat</string>
+    <string name="tekrarla">Add Again</string>
     <string name="sil">Delete</string>
     <string name="ai_fatura_ile_eklendi">Added with AI Receipt</string>
-    <string name="sabit_islem">Recurring Transaction</string>
+    <string name="sabit_islem">Recurring</string>
     <string name="not_mevcut">Has Note</string>
     <string name="filtreye_uygun_islem_bulunamadi">No transactions match the filter</string>
     <string name="bu_donemde_henuz_islem">No transactions in this period yet</string>
     <string name="arama_kelimesini_veya_secili">Clear the search or the selected filters to see all records.</string>
-    <string name="genel_bakis_ekranindaki_gelir">Add records with the Income (+) or Expense (-) buttons on the Overview screen.</string>
+    <string name="genel_bakis_ekranindaki_gelir">Add a record with the + button in the middle of the bottom bar.</string>
     <string name="filtreleri_temizle">Clear Filters</string>
     <string name="kategoriye_gore_filtrele">Filter by Category</string>
     <string name="tum_kategoriler">All Categories</string>

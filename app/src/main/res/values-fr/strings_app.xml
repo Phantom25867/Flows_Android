@@ -33,7 +33,7 @@
     <string name="uyarilarin_telefonuna_gelmesi">Autorisez les alertes sur votre téléphone</string>
     <string name="izin_ver">Autoriser</string>
     <string name="butce_siniri_uyarilari">Alertes de budget</string>
-    <string name="kategori_limitinin_80_ine" formatted="false">Être averti à 80% d\'une limite de catégorie et en cas de dépassement</string>
+    <string name="kategori_limitinin_80_ine" formatted="false">Être averti à 80 % d\'une limite de catégorie ou du budget mensuel total, puis en cas de dépassement</string>
     <string name="odeme_hatirlaticilari">Rappels de paiement</string>
     <string name="butce_ayarlari">Paramètres du budget</string>
     <string name="butce_donemi_ve_yaklasan">Période budgétaire et paiements à venir</string>
@@ -41,7 +41,7 @@
     <string name="butce_donem_baslangici">Début de la période budgétaire</string>
     <string name="aylik_butce_dongusunun_basladigi">Jour où commence votre cycle budgétaire mensuel</string>
     <string name="yaklasan_odemeler">Paiements à venir</string>
-    <string name="odemeler_karti_ve_hatirlaticilar">Horizon de la carte Paiements et des rappels</string>
+    <string name="odemeler_karti_ve_hatirlaticilar">Jusqu\'où regardent la carte d\'accueil et les rappels</string>
     <string name="gizlilik">Confidentialité</string>
     <string name="gizli">Masqué</string>
     <string name="gorunur">Visible</string>
@@ -58,7 +58,7 @@
     <string name="hesap">Compte</string>
     <string name="verileri_sifirla_veya_oturumu">Réinitialiser les données ou se déconnecter</string>
     <string name="tum_verileri_sifirla">Réinitialiser toutes les données</string>
-    <string name="tum_islemleri_limitleri_ve">Effacer toutes les opérations, limites et économies</string>
+    <string name="tum_islemleri_limitleri_ve">Effacer toutes les opérations, comptes, investissements, limites et économies</string>
     <string name="hesaptan_cikis_yap">Se déconnecter</string>
     <string name="oturumu_kapat_ve_giris">Se déconnecter et revenir à l\'écran de connexion</string>
     <string name="cikis_yapmak_istiyor_musunuz">Voulez-vous vraiment vous déconnecter ?</string>
@@ -79,7 +79,7 @@
     <string name="tum_ay">Tout le mois</string>
     <string name="tum_yaklasan_odemeleri_goster">Afficher tous les paiements à venir</string>
     <string name="verileri_sifirla">Réinitialiser les données ?</string>
-    <string name="tum_islemler_birikimler_ve">Toutes les opérations, économies et limites de catégorie seront supprimées. Cette action est irréversible.</string>
+    <string name="tum_islemler_birikimler_ve">Toutes les opérations, comptes, investissements, économies et limites seront supprimés. Cette action est irréversible.</string>
     <string name="devam_et">Continuer</string>
     <string name="son_onay">Confirmation finale</string>
     <string name="silme_islemini_onayliyor_musunuz">Confirmez-vous la suppression ?</string>
@@ -106,15 +106,15 @@
     <string name="butce">Budget</string>
     <string name="aylik_gelir_gider_ve">Revenus, dépenses et budget restant du mois</string>
     <string name="birikim">Épargne</string>
-    <string name="hedeflenen_birikim_ve_kumbara">Objectif d\'épargne et tirelire</string>
-    <string name="odemeler">Paiements</string>
-    <string name="yaklasan_faturalar_ve_sabit">Factures à venir et paiements récurrents</string>
-    <string name="kartlarim">Mes cartes</string>
+    <string name="hedeflenen_birikim_ve_kumbara">Montant épargné et progression vers ton objectif</string>
+    <string name="odemeler">Paiements à venir</string>
+    <string name="yaklasan_faturalar_ve_sabit">Paiements récurrents à venir</string>
+    <string name="kartlarim">Dépenses par carte de crédit</string>
     <string name="bu_ay_kredi_kartiyla">Dépenses par carte de crédit ce mois-ci</string>
     <string name="kategori_limitleri">Limites par catégorie</string>
     <string name="market_yakit_ve_fatura">Plafonds pour courses, carburant et factures</string>
-    <string name="finansal_hedefler">Objectifs financiers</string>
-    <string name="kisa_ve_uzun_vadeli">Objectifs d\'épargne à court et long terme</string>
+    <string name="finansal_hedefler">Objectif d\'épargne</string>
+    <string name="kisa_ve_uzun_vadeli">Où tu en es de ton objectif d\'épargne</string>
     <string name="kredi_karti">Carte de crédit</string>
     <string name="banka_karti">Carte de débit</string>
     <string name="nakit">Espèces</string>
@@ -123,7 +123,7 @@
     <string name="gelirler">Revenus</string>
     <string name="giderler">Dépenses</string>
     <string name="ai_fisli">Tickets IA</string>
-    <string name="sabit_tekrarlayan">Fixe / Récurrent</string>
+    <string name="sabit_tekrarlayan">Récurrent</string>
     <string name="aylik_gorunum">Vue mensuelle</string>
     <string name="son_6_ay_trend">Tendance sur 6 mois</string>
     <string name="bugun">Aujourd\'hui</string>
@@ -216,7 +216,7 @@
     <string name="aylik_tavan_tutar">Plafond mensuel (%1$s)</string>
     <string name="limiti_kaldir">Supprimer la limite</string>
     <string name="limiti_kaydet">Enregistrer la limite</string>
-    <string name="sabit_planli_odemeler">Paiements fixes et prévus</string>
+    <string name="sabit_planli_odemeler">Paiements récurrents</string>
     <string name="ilk_tekrarlayan_islemi_ekledigin">Vos paiements prévus apparaîtront ici dès que vous ajouterez une opération récurrente.</string>
     <string name="her_gun">Tous les jours</string>
     <string name="her">Chaque %1$s</string>
@@ -224,7 +224,7 @@
     <string name="odeme">Payé : %1$s / %2$s</string>
     <string name="tamamlandi">Terminé</string>
     <string name="odeme_ekle">Ajouter un paiement</string>
-    <string name="kumbara_birikim_hedefi">Tirelire et objectif d\'épargne</string>
+    <string name="kumbara_birikim_hedefi">Objectif d\'épargne</string>
     <string name="hedef_belirlenmedi">%1$s · Aucun objectif défini</string>
     <string name="birikim_hedefini_duzenle">Modifier l\'objectif d\'épargne</string>
     <string name="hedef_tamam">Objectif atteint</string>
@@ -236,15 +236,15 @@
     <string name="aciklama_kategori_veya_not">Rechercher une description, catégorie ou note...</string>
     <string name="temizle">Effacer</string>
     <string name="kategori_filtresi">Filtre de catégorie</string>
-    <string name="tekrarla">Répéter</string>
+    <string name="tekrarla">Ajouter à nouveau</string>
     <string name="sil">Supprimer</string>
     <string name="ai_fatura_ile_eklendi">Ajouté via ticket IA</string>
-    <string name="sabit_islem">Opération récurrente</string>
+    <string name="sabit_islem">Récurrent</string>
     <string name="not_mevcut">Note jointe</string>
     <string name="filtreye_uygun_islem_bulunamadi">Aucune opération ne correspond au filtre</string>
     <string name="bu_donemde_henuz_islem">Aucune opération sur cette période</string>
     <string name="arama_kelimesini_veya_secili">Effacez la recherche ou les filtres pour voir tous les enregistrements.</string>
-    <string name="genel_bakis_ekranindaki_gelir">Ajoutez des opérations avec les boutons Revenu (+) ou Dépense (-) de l\'écran Aperçu.</string>
+    <string name="genel_bakis_ekranindaki_gelir">Ajoute une opération avec le bouton + au milieu de la barre du bas.</string>
     <string name="filtreleri_temizle">Effacer les filtres</string>
     <string name="kategoriye_gore_filtrele">Filtrer par catégorie</string>
     <string name="tum_kategoriler">Toutes les catégories</string>

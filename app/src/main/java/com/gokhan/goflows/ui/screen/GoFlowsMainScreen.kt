@@ -1455,6 +1455,8 @@ fun GoFlowsMainScreen(
                 },
                 onNavigateToTab = { tab ->
                     showSettings = false
+                    // Ayarlar'daki "Kategori limitlerini düzenle" Bütçe'de limitler bölümüne götürür.
+                    if (tab == 2) budgetFocus = BudgetSection.LIMITS
                     selectedTab = tab
                 },
                 onLogout = onLogout,

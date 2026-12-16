@@ -33,7 +33,7 @@
     <string name="uyarilarin_telefonuna_gelmesi">スマートフォンへの通知を許可してください</string>
     <string name="izin_ver">許可</string>
     <string name="butce_siniri_uyarilari">予算上限アラート</string>
-    <string name="kategori_limitinin_80_ine" formatted="false">カテゴリ上限の80%に達したときと超えたときに通知</string>
+    <string name="kategori_limitinin_80_ine" formatted="false">カテゴリ上限または月の合計予算の80%に達したとき、超えたときに通知</string>
     <string name="odeme_hatirlaticilari">支払いリマインダー</string>
     <string name="butce_ayarlari">予算設定</string>
     <string name="butce_donemi_ve_yaklasan">予算期間と今後の支払い</string>
@@ -41,7 +41,7 @@
     <string name="butce_donem_baslangici">予算期間の開始日</string>
     <string name="aylik_butce_dongusunun_basladigi">毎月の予算サイクルが始まる日</string>
     <string name="yaklasan_odemeler">今後の支払い</string>
-    <string name="odemeler_karti_ve_hatirlaticilar">支払いカードとリマインダーの表示期間</string>
+    <string name="odemeler_karti_ve_hatirlaticilar">ホームのカードとリマインダーが何日先まで表示するか</string>
     <string name="gizlilik">プライバシー</string>
     <string name="gizli">非表示</string>
     <string name="gorunur">表示</string>
@@ -58,7 +58,7 @@
     <string name="hesap">アカウント</string>
     <string name="verileri_sifirla_veya_oturumu">データのリセットまたはログアウト</string>
     <string name="tum_verileri_sifirla">すべてのデータをリセット</string>
-    <string name="tum_islemleri_limitleri_ve">すべての取引・上限・貯蓄を削除します</string>
+    <string name="tum_islemleri_limitleri_ve">すべての取引、口座、投資、上限、貯蓄を消去</string>
     <string name="hesaptan_cikis_yap">ログアウト</string>
     <string name="oturumu_kapat_ve_giris">ログアウトしてログイン画面に戻ります</string>
     <string name="cikis_yapmak_istiyor_musunuz">本当にログアウトしますか？</string>
@@ -79,7 +79,7 @@
     <string name="tum_ay">1か月すべて</string>
     <string name="tum_yaklasan_odemeleri_goster">今後のすべての支払いを表示</string>
     <string name="verileri_sifirla">データをリセットしますか？</string>
-    <string name="tum_islemler_birikimler_ve">すべての取引、貯蓄、カテゴリ上限が削除されます。この操作は元に戻せません。</string>
+    <string name="tum_islemler_birikimler_ve">すべての取引、口座、投資、貯蓄、上限が削除されます。元に戻せません。</string>
     <string name="devam_et">続ける</string>
     <string name="son_onay">最終確認</string>
     <string name="silme_islemini_onayliyor_musunuz">削除してもよろしいですか？</string>
@@ -106,15 +106,15 @@
     <string name="butce">予算</string>
     <string name="aylik_gelir_gider_ve">月の収入・支出・残り予算のまとめ</string>
     <string name="birikim">貯蓄</string>
-    <string name="hedeflenen_birikim_ve_kumbara">貯蓄目標と貯金箱</string>
-    <string name="odemeler">支払い</string>
-    <string name="yaklasan_faturalar_ve_sabit">今後の請求と固定支払い</string>
-    <string name="kartlarim">マイカード</string>
+    <string name="hedeflenen_birikim_ve_kumbara">貯めた金額と目標までの進み具合</string>
+    <string name="odemeler">今後の支払い</string>
+    <string name="yaklasan_faturalar_ve_sabit">まもなく期日の繰り返し支払い</string>
+    <string name="kartlarim">クレジットカード支出</string>
     <string name="bu_ay_kredi_kartiyla">今月のクレジットカード支出</string>
     <string name="kategori_limitleri">カテゴリ上限</string>
     <string name="market_yakit_ve_fatura">食料品・燃料・公共料金の支出上限</string>
-    <string name="finansal_hedefler">資金目標</string>
-    <string name="kisa_ve_uzun_vadeli">短期・長期の貯蓄目標</string>
+    <string name="finansal_hedefler">貯蓄目標</string>
+    <string name="kisa_ve_uzun_vadeli">貯蓄目標までの進み具合</string>
     <string name="kredi_karti">クレジットカード</string>
     <string name="banka_karti">デビットカード</string>
     <string name="nakit">現金</string>
@@ -123,7 +123,7 @@
     <string name="gelirler">収入</string>
     <string name="giderler">支出</string>
     <string name="ai_fisli">AIレシート</string>
-    <string name="sabit_tekrarlayan">固定 / 繰り返し</string>
+    <string name="sabit_tekrarlayan">繰り返し</string>
     <string name="aylik_gorunum">月表示</string>
     <string name="son_6_ay_trend">6か月の推移</string>
     <string name="bugun">今日</string>
@@ -216,7 +216,7 @@
     <string name="aylik_tavan_tutar">月間上限額（%1$s）</string>
     <string name="limiti_kaldir">上限を削除</string>
     <string name="limiti_kaydet">上限を保存</string>
-    <string name="sabit_planli_odemeler">固定・予定の支払い</string>
+    <string name="sabit_planli_odemeler">繰り返しの支払い</string>
     <string name="ilk_tekrarlayan_islemi_ekledigin">繰り返しの取引を追加すると、予定の支払いがここに表示されます。</string>
     <string name="her_gun">毎日</string>
     <string name="her">毎週%1$s</string>
@@ -224,7 +224,7 @@
     <string name="odeme">支払い済み: %1$s / %2$s</string>
     <string name="tamamlandi">完了</string>
     <string name="odeme_ekle">支払いを追加</string>
-    <string name="kumbara_birikim_hedefi">貯金箱と貯蓄目標</string>
+    <string name="kumbara_birikim_hedefi">貯蓄目標</string>
     <string name="hedef_belirlenmedi">%1$s · 目標未設定</string>
     <string name="birikim_hedefini_duzenle">貯蓄目標を編集</string>
     <string name="hedef_tamam">目標達成</string>
@@ -236,15 +236,15 @@
     <string name="aciklama_kategori_veya_not">説明・カテゴリ・メモを検索...</string>
     <string name="temizle">クリア</string>
     <string name="kategori_filtresi">カテゴリで絞り込み</string>
-    <string name="tekrarla">繰り返す</string>
+    <string name="tekrarla">もう一度追加</string>
     <string name="sil">削除</string>
     <string name="ai_fatura_ile_eklendi">AIレシートで追加</string>
-    <string name="sabit_islem">繰り返しの取引</string>
+    <string name="sabit_islem">繰り返し</string>
     <string name="not_mevcut">メモあり</string>
     <string name="filtreye_uygun_islem_bulunamadi">条件に合う取引はありません</string>
     <string name="bu_donemde_henuz_islem">この期間の取引はまだありません</string>
     <string name="arama_kelimesini_veya_secili">検索語やフィルタをクリアするとすべての記録が表示されます。</string>
-    <string name="genel_bakis_ekranindaki_gelir">概要画面の収入（+）または支出（-）ボタンで記録を追加できます。</string>
+    <string name="genel_bakis_ekranindaki_gelir">下部バー中央の＋ボタンで記録を追加できます。</string>
     <string name="filtreleri_temizle">フィルタをクリア</string>
     <string name="kategoriye_gore_filtrele">カテゴリで絞り込む</string>
     <string name="tum_kategoriler">すべてのカテゴリ</string>
