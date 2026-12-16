@@ -657,6 +657,7 @@
     <string name="hesap_silme_google">Per confermare ti verrà chiesto di accedere di nuovo con il tuo account Google.</string>
     <string name="kalici_olarak_sil">Elimina definitivamente</string>
     <string name="hesap_silinemedi">Impossibile eliminare l\'account. Controlla la connessione a Internet e riprova.</string>
+    <string name="bulut_esitleme_hatasi">La sincronizzazione cloud si è interrotta; per ora le modifiche sono solo su questo dispositivo. Riapri l\'app.</string>
     <string name="hesap_silindi">Il tuo account è stato eliminato.</string>
     <string name="google_giris_yapilandirilmadi">L\'accesso con Google non è ancora configurato in questa versione.</string>
     <string name="google_giris_basarisiz">Accesso con Google non riuscito. Riprova.</string>

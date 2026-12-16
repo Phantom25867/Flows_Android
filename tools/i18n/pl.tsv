@@ -718,6 +718,7 @@ hesap_silme_sifre	Twoje hasło do potwierdzenia
 hesap_silme_google	Aby potwierdzić, musisz ponownie zalogować się kontem Google.
 kalici_olarak_sil	Usuń trwale
 hesap_silinemedi	Nie udało się usunąć konta. Sprawdź połączenie z internetem i spróbuj ponownie.
+bulut_esitleme_hatasi	Synchronizacja z chmurą została zatrzymana; zmiany są na razie tylko na tym urządzeniu. Otwórz aplikację ponownie.
 hesap_silindi	Twoje konto zostało usunięte.
 google_giris_yapilandirilmadi	Logowanie przez Google nie jest jeszcze skonfigurowane w tej wersji.
 google_giris_basarisiz	Logowanie przez Google nie powiodło się. Spróbuj ponownie.

@@ -657,6 +657,7 @@
     <string name="hesap_silme_google">Para confirmar, você precisará entrar novamente com sua conta Google.</string>
     <string name="kalici_olarak_sil">Excluir permanentemente</string>
     <string name="hesap_silinemedi">Não foi possível excluir a conta. Verifique sua conexão com a internet e tente novamente.</string>
+    <string name="bulut_esitleme_hatasi">A sincronização na nuvem parou; por enquanto suas alterações estão só neste dispositivo. Abra o app novamente.</string>
     <string name="hesap_silindi">Sua conta foi excluída.</string>
     <string name="google_giris_yapilandirilmadi">O login com Google ainda não está configurado nesta versão.</string>
     <string name="google_giris_basarisiz">Não foi possível entrar com o Google. Tente novamente.</string>

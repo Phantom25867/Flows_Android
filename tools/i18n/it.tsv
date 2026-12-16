@@ -702,6 +702,7 @@ hesap_silme_sifre	La tua password per confermare
 hesap_silme_google	Per confermare ti verrà chiesto di accedere di nuovo con il tuo account Google.
 kalici_olarak_sil	Elimina definitivamente
 hesap_silinemedi	Impossibile eliminare l'account. Controlla la connessione a Internet e riprova.
+bulut_esitleme_hatasi	La sincronizzazione cloud si è interrotta; per ora le modifiche sono solo su questo dispositivo. Riapri l'app.
 hesap_silindi	Il tuo account è stato eliminato.
 google_giris_yapilandirilmadi	L'accesso con Google non è ancora configurato in questa versione.
 google_giris_basarisiz	Accesso con Google non riuscito. Riprova.

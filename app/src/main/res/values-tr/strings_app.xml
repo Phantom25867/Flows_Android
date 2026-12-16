@@ -657,6 +657,7 @@
     <string name="hesap_silme_google">Onaylamak için Google hesabınla yeniden giriş yapman istenecek.</string>
     <string name="kalici_olarak_sil">Kalıcı olarak sil</string>
     <string name="hesap_silinemedi">Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.</string>
+    <string name="bulut_esitleme_hatasi">Bulut eşitlemesi durdu; değişiklikler şimdilik yalnızca bu cihazda. Uygulamayı yeniden açmayı dene.</string>
     <string name="hesap_silindi">Hesabın silindi.</string>
     <string name="google_giris_yapilandirilmadi">Google ile giriş bu sürümde henüz yapılandırılmadı.</string>
     <string name="google_giris_basarisiz">Google ile giriş yapılamadı. Lütfen tekrar dene.</string>

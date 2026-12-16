@@ -657,6 +657,7 @@
     <string name="hesap_silme_google">Zur Bestätigung wirst du gebeten, dich erneut mit deinem Google-Konto anzumelden.</string>
     <string name="kalici_olarak_sil">Endgültig löschen</string>
     <string name="hesap_silinemedi">Das Konto konnte nicht gelöscht werden. Prüfe deine Internetverbindung und versuche es erneut.</string>
+    <string name="bulut_esitleme_hatasi">Die Cloud-Synchronisierung wurde angehalten; deine Änderungen sind vorerst nur auf diesem Gerät. Öffne die App erneut.</string>
     <string name="hesap_silindi">Dein Konto wurde gelöscht.</string>
     <string name="google_giris_yapilandirilmadi">Die Anmeldung mit Google ist in dieser Version noch nicht eingerichtet.</string>
     <string name="google_giris_basarisiz">Anmeldung mit Google fehlgeschlagen. Bitte versuche es erneut.</string>

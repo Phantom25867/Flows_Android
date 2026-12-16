@@ -40,6 +40,8 @@ internal fun CloudSyncEffects(
     viewModel: TransactionViewModel,
     /** Hesap silinirken false yapılır: dinleyiciler durur, hiçbir şey buluta yazılmaz. */
     enabled: Boolean,
+    /** Değişince yansılar baştan kurulur (hesap silme yarıda kaldığında ilk eşitleme yeniden yapılır). */
+    generation: Int,
     roomInitialized: Boolean,
     transactions: SnapshotStateList<TransactionItem>,
     categoryLimits: SnapshotStateMap<TransactionCategory, Double>,
@@ -69,8 +71,12 @@ internal fun CloudSyncEffects(
     val setCurrency by rememberUpdatedState(onCurrencyChange)
     val setCountry by rememberUpdatedState(onCountryChange)
 
+    // Telefonda limit konamayan (özel ya da bilinmeyen) kategorilerin buluttaki limitleri. Ekrana
+    // alınmazlar ama buluta yazılan bütçede korunurlar; yoksa telefon web'de konan bu limitleri silerdi.
+    val foreignLimits = remember(viewModel, generation) { mutableMapOf<String, Double>() }
+
     fun localBudget() = CloudModels.Budget(
-        categoryLimits = categoryLimits.toMap().mapKeys { it.key.id },
+        categoryLimits = foreignLimits + categoryLimits.toMap().mapKeys { it.key.id },
         savingsTarget = latestTarget,
         savingsCurrent = latestCurrent
     )
@@ -86,7 +92,7 @@ internal fun CloudSyncEffects(
         paymentRemindersEnabled = latestSettings.paymentRemindersEnabled
     )
 
-    val transactionMirror = remember(viewModel) {
+    val transactionMirror = remember(viewModel, generation) {
         CollectionMirror<TransactionEntity>(
             label = CloudSyncRepository.TRANSACTIONS,
             scope = scope,
@@ -116,7 +122,7 @@ internal fun CloudSyncEffects(
         )
     }
 
-    val contributionMirror = remember(viewModel) {
+    val contributionMirror = remember(viewModel, generation) {
         CollectionMirror<CloudModels.Contribution>(
             label = CloudSyncRepository.CONTRIBUTIONS,
             scope = scope,
@@ -144,7 +150,7 @@ internal fun CloudSyncEffects(
         )
     }
 
-    val budgetMirror = remember(viewModel) {
+    val budgetMirror = remember(viewModel, generation) {
         DocMirror<CloudModels.Budget>(
             alreadySynced = viewModel.isCloudSynced(CloudSyncRepository.BUDGET),
             readLocal = { localBudget() },
@@ -154,6 +160,8 @@ internal fun CloudSyncEffects(
                 val limits = remote.categoryLimits.mapNotNull { (id, amount) ->
                     TransactionCategory.fromId(id)?.takeIf { it.canHaveLimit }?.let { it to amount }
                 }.toMap()
+                foreignLimits.clear()
+                foreignLimits.putAll(remote.categoryLimits.filterKeys { id -> TransactionCategory.fromId(id)?.canHaveLimit != true })
                 if (categoryLimits.toMap() != limits) {
                     categoryLimits.clear()
                     categoryLimits.putAll(limits)
@@ -166,7 +174,7 @@ internal fun CloudSyncEffects(
         )
     }
 
-    val settingsMirror = remember(viewModel) {
+    val settingsMirror = remember(viewModel, generation) {
         DocMirror<CloudModels.SharedSettings>(
             alreadySynced = viewModel.isCloudSynced(CloudSyncRepository.SETTINGS),
             readLocal = { localSettings() },
@@ -191,7 +199,7 @@ internal fun CloudSyncEffects(
 
     // Dinleyiciler, yerel veri yüklendikten sonra başlar (yoksa boş liste buluttakini silerdi).
     val active = roomInitialized && enabled
-    DisposableEffect(viewModel, active) {
+    DisposableEffect(viewModel, active, generation) {
         if (!active) return@DisposableEffect onDispose { }
         viewModel.startCloudSync()
         val registrations = listOf(
@@ -210,18 +218,18 @@ internal fun CloudSyncEffects(
     }
 
     // Yerel değişiklikleri buluta yaz. İşlemler ve katkılar hemen; bütçe ve ayarlar kısa bir beklemeyle.
-    LaunchedEffect(active, transactions.toList()) {
+    LaunchedEffect(active, generation, transactions.toList()) {
         if (active) transactionMirror.onLocal(transactions.map { it.toRoomEntity() })
     }
-    LaunchedEffect(active, savingsContributions.toList()) {
+    LaunchedEffect(active, generation, savingsContributions.toList()) {
         if (active) contributionMirror.onLocal(localContributions())
     }
-    LaunchedEffect(active, categoryLimits.toMap(), savingsTarget, savingsCurrent) {
+    LaunchedEffect(active, generation, categoryLimits.toMap(), savingsTarget, savingsCurrent) {
         if (!active) return@LaunchedEffect
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         budgetMirror.onLocal(localBudget())
     }
-    LaunchedEffect(active, currency, country, settingsState) {
+    LaunchedEffect(active, generation, currency, country, settingsState) {
         if (!active) return@LaunchedEffect
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         settingsMirror.onLocal(localSettings())

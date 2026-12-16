@@ -686,6 +686,7 @@ hesap_silme_sifre	Onaylamak için şifren
 hesap_silme_google	Onaylamak için Google hesabınla yeniden giriş yapman istenecek.
 kalici_olarak_sil	Kalıcı olarak sil
 hesap_silinemedi	Hesap silinemedi. İnternet bağlantını kontrol edip tekrar dene.
+bulut_esitleme_hatasi	Bulut eşitlemesi durdu; değişiklikler şimdilik yalnızca bu cihazda. Uygulamayı yeniden açmayı dene.
 hesap_silindi	Hesabın silindi.
 google_giris_yapilandirilmadi	Google ile giriş bu sürümde henüz yapılandırılmadı.
 google_giris_basarisiz	Google ile giriş yapılamadı. Lütfen tekrar dene.
