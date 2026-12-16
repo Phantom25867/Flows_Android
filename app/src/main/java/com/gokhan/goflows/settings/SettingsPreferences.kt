@@ -11,6 +11,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import kotlinx.coroutines.flow.first
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -31,7 +33,8 @@ data class SettingsUiState(
     val lastBackupAtMillis: Long = 0L,
     val budgetAlertsEnabled: Boolean = true,
     val paymentRemindersEnabled: Boolean = true,
-    val crashReportsEnabled: Boolean = true
+    val crashReportsEnabled: Boolean = true,
+    val autoRecordRecurring: Boolean = true
 )
 
 // -----------------------------------------------------------------------------
@@ -68,6 +71,8 @@ class SettingsPreferences(private val context: Context) {
         val BUDGET_ALERTS = booleanPreferencesKey("budget_alerts_enabled")
         val PAYMENT_REMINDERS = booleanPreferencesKey("payment_reminders_enabled")
         val CRASH_REPORTS = booleanPreferencesKey("crash_reports_enabled")
+        val AUTO_RECORD_RECURRING = booleanPreferencesKey("auto_record_recurring")
+        val DISMISSED_AUTO_RECORDS = stringSetPreferencesKey("dismissed_auto_records")
     }
 
     /** Ayarlar akışı; herhangi bir alan değiştiğinde yeni durum yayılır. */
@@ -80,7 +85,8 @@ class SettingsPreferences(private val context: Context) {
             lastBackupAtMillis = prefs[Keys.LAST_BACKUP_AT] ?: 0L,
             budgetAlertsEnabled = prefs[Keys.BUDGET_ALERTS] ?: true,
             paymentRemindersEnabled = prefs[Keys.PAYMENT_REMINDERS] ?: true,
-            crashReportsEnabled = prefs[Keys.CRASH_REPORTS] ?: true
+            crashReportsEnabled = prefs[Keys.CRASH_REPORTS] ?: true,
+            autoRecordRecurring = prefs[Keys.AUTO_RECORD_RECURRING] ?: true
         )
     }
 
@@ -107,4 +113,26 @@ class SettingsPreferences(private val context: Context) {
 
     suspend fun setCrashReportsEnabled(value: Boolean) =
         context.settingsDataStore.edit { it[Keys.CRASH_REPORTS] = value }
+
+    suspend fun setAutoRecordRecurring(value: Boolean) =
+        context.settingsDataStore.edit { it[Keys.AUTO_RECORD_RECURRING] = value }
+
+    /** Kaydedilmiş (varsayılanları değil) güncel ayarlar; açılışta tek seferlik okumak için. */
+    suspend fun currentSettings(): SettingsUiState = settings.first()
+
+    /** Kullanıcının sildiği kendiliğinden işlenmiş tekrarlayan kayıtlar; yeniden eklenmez. */
+    suspend fun dismissedAutoRecords(): Set<String> =
+        context.settingsDataStore.data.first()[Keys.DISMISSED_AUTO_RECORDS] ?: emptySet()
+
+    suspend fun addDismissedAutoRecords(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        context.settingsDataStore.edit { prefs ->
+            // Liste sınırsız büyümesin: yalnızca son 400 kayıt tutulur (gün damgasına göre sıralı).
+            val merged = ((prefs[Keys.DISMISSED_AUTO_RECORDS] ?: emptySet()) + ids)
+                .sortedBy { it.substringAfterLast('_') }
+                .takeLast(400)
+                .toSet()
+            prefs[Keys.DISMISSED_AUTO_RECORDS] = merged
+        }
+    }
 }

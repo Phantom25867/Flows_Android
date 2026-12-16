@@ -1146,6 +1146,16 @@ fun SettingsScreen(
                                 value = horizonLabel(state.storyHorizonDays),
                                 onClick = { showHorizonDialog = true }
                             )
+                            SettingsSubDivider()
+                            SettingsSubSwitchRow(
+                                icon = Icons.Default.Repeat,
+                                title = txt(R.string.tekrarlayanlari_otomatik_isle),
+                                subtitle = txt(R.string.tekrarlayanlari_otomatik_isle_aciklama),
+                                checked = state.autoRecordRecurring,
+                                onCheckedChange = { checked ->
+                                    scope.launch { settingsPrefs.setAutoRecordRecurring(checked) }
+                                }
+                            )
                         }
                     }
                 }

@@ -784,3 +784,6 @@ geri_bildirim_konu	Feedback do Flows
 e_posta_uygulamasi_yok	Nenhum app de e-mail encontrado. Endereço: %1$s
 cokme_raporlari	Enviar relatórios de falhas
 cokme_raporlari_aciklama	Se o app falhar, são enviados dados técnicos; nunca valores ou registros
+tekrarlayanlari_otomatik_isle	Registrar pagamentos recorrentes automaticamente
+tekrarlayanlari_otomatik_isle_aciklama	Adiciona o registro no dia; apague se não foi pago
+tekrarlayan_otomatik_islendi	%1$d pagamento(s) recorrente(s) registrado(s) automaticamente

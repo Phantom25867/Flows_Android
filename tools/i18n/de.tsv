@@ -768,3 +768,6 @@ geri_bildirim_konu	Flows Feedback
 e_posta_uygulamasi_yok	Keine E-Mail-App gefunden. Adresse: %1$s
 cokme_raporlari	Absturzberichte senden
 cokme_raporlari_aciklama	Bei einem Absturz werden technische Daten gesendet, keine Beträge oder Einträge
+tekrarlayanlari_otomatik_isle	Wiederkehrende Zahlungen automatisch buchen
+tekrarlayanlari_otomatik_isle_aciklama	Fügt den Eintrag am Fälligkeitstag hinzu; lösche ihn, wenn nicht bezahlt
+tekrarlayan_otomatik_islendi	%1$d wiederkehrende Zahlung(en) automatisch gebucht

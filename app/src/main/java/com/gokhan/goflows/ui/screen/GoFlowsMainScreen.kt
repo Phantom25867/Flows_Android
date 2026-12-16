@@ -453,6 +453,36 @@ fun GoFlowsMainScreen(
         if (cloudSyncError) snackbarHostState.showSnackbar(txt(R.string.bulut_esitleme_hatasi), withDismissAction = true)
     }
 
+    // Tekrarlayan ödemeler günü geldiğinde kendiliğinden işlenir (Ayarlar > Bütçe ayarları).
+    // Açılışta ve gün değiştiğinde bir kez bakılır; ayarlar diskteki değerden okunur ki
+    // kapatılmış ayar, yükleme anındaki varsayılan yüzünden yanlışlıkla çalışmasın.
+    var autoRecordDay by remember { mutableLongStateOf(startOfDayMillis(System.currentTimeMillis())) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60 * 60 * 1000L)
+            autoRecordDay = startOfDayMillis(System.currentTimeMillis())
+        }
+    }
+    LaunchedEffect(roomInitialized, settingsState.autoRecordRecurring, autoRecordDay) {
+        if (!roomInitialized) return@LaunchedEffect
+        val saved = settingsPrefs.currentSettings()
+        if (!saved.autoRecordRecurring) return@LaunchedEffect
+        BudgetPeriod.startDay = saved.budgetStartDay
+        val existingIds = transactions.mapTo(HashSet()) { it.id }
+        val pending = pendingRecurringOccurrences(
+            all = transactions.toList(),
+            nowMillis = System.currentTimeMillis(),
+            dismissedIds = settingsPrefs.dismissedAutoRecords()
+        ).filter { it.id !in existingIds }
+        if (pending.isEmpty()) return@LaunchedEffect
+        transactions.addAll(0, pending.sortedByDescending { it.timestampMillis })
+        snackbarHostState.currentSnackbarData?.dismiss()
+        snackbarHostState.showSnackbar(
+            message = txt(R.string.tekrarlayan_otomatik_islendi, pending.size),
+            duration = SnackbarDuration.Short
+        )
+    }
+
     val accountUsesPassword = remember(userId) { "password" in accountAuth.currentProviders() }
     val deleteAccount: (String, (String?) -> Unit) -> Unit = { password, onResult ->
         if (accountUsesPassword) {
@@ -654,6 +684,12 @@ fun GoFlowsMainScreen(
         else transactions.add(0, safeItem)
     }
 
+    // Kendiliğinden işlenmiş bir tekrarlayan kayıt silinirse aynı gün bir daha eklenmez.
+    fun rememberDismissedAutoRecords(removed: List<TransactionItem>) {
+        val ids = removed.map { it.id }.filter { it.startsWith(AUTO_RECURRING_PREFIX) }
+        if (ids.isNotEmpty()) coroutineScope.launch { settingsPrefs.addDismissedAutoRecords(ids) }
+    }
+
     fun deleteTransactionWithUndo(item: TransactionItem) {
         val index = transactions.indexOfFirst { it.id == item.id }
         if (index < 0) return
@@ -668,6 +704,8 @@ fun GoFlowsMainScreen(
             )
             if (result == SnackbarResult.ActionPerformed) {
                 transactions.add(index.coerceIn(0, transactions.size), removedItem)
+            } else {
+                rememberDismissedAutoRecords(listOf(removedItem))
             }
         }
     }
@@ -685,6 +723,8 @@ fun GoFlowsMainScreen(
             )
             if (result == SnackbarResult.ActionPerformed) {
                 transactions.addAll(0, removed)
+            } else {
+                rememberDismissedAutoRecords(removed)
             }
         }
     }

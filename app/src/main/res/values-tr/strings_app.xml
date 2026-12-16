@@ -739,6 +739,9 @@
     <string name="e_posta_uygulamasi_yok">E-posta uygulaması bulunamadı. Adres: %1$s</string>
     <string name="cokme_raporlari">Çökme raporlarını gönder</string>
     <string name="cokme_raporlari_aciklama">Uygulama çökerse teknik bilgi gönderilir; tutar ve kayıt gönderilmez</string>
+    <string name="tekrarlayanlari_otomatik_isle">Tekrarlayanları kendiliğinden işle</string>
+    <string name="tekrarlayanlari_otomatik_isle_aciklama">Günü gelince kaydı ekler; ödenmediyse silebilirsin</string>
+    <string name="tekrarlayan_otomatik_islendi">%1$d tekrarlayan ödeme kendiliğinden işlendi</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Sabit ödemeler vadesinden %1$s gün önce hatırlatılır</item>
         <item quantity="other">Sabit ödemeler vadesinden %1$s gün önce hatırlatılır</item>

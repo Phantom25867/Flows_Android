@@ -784,3 +784,6 @@ geri_bildirim_konu	Feedback su Flows
 e_posta_uygulamasi_yok	Nessuna app email trovata. Indirizzo: %1$s
 cokme_raporlari	Invia report sugli arresti anomali
 cokme_raporlari_aciklama	Se l'app si arresta, vengono inviati dati tecnici; mai importi o movimenti
+tekrarlayanlari_otomatik_isle	Registra automaticamente i pagamenti ricorrenti
+tekrarlayanlari_otomatik_isle_aciklama	Aggiunge la voce nel giorno previsto; eliminala se non è stata pagata
+tekrarlayan_otomatik_islendi	%1$d pagamento/i ricorrente/i registrato/i automaticamente
