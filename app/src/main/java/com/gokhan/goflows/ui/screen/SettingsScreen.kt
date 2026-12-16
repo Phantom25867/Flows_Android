@@ -1174,7 +1174,7 @@ fun SettingsScreen(
                             )
                             SettingsSubDivider()
                             SettingsSubSwitchRow(
-                                icon = Icons.Default.BugReport,
+                                icon = Icons.Default.Warning,
                                 title = txt(R.string.cokme_raporlari),
                                 subtitle = txt(R.string.cokme_raporlari_aciklama),
                                 checked = state.crashReportsEnabled,
