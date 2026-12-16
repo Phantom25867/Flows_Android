@@ -783,3 +783,5 @@ gonderim_saati	Gönderim saati
 gunluk_hatirlatici_metin	Bugün henüz kayıt girmedin. Harcamalarını eklemeyi unutma!
 gunluk_hatirlatici_test	Hatırlatıcıyı şimdi test et
 n_3_acik	%1$s/3 açık
+region_setup_country_hint	Uygulamayı kullandığın ülkeyi seç. Tutarlar bu ülkenin biçiminde gösterilir.
+region_setup_currency_hint	Seçtiğin ülkenin para birimini önerdik. İstersen değiştir; sonra Ayarlar'dan da değiştirebilirsin.

@@ -799,3 +799,5 @@ gonderim_saati	Heure du rappel
 gunluk_hatirlatici_metin	Vous n'avez encore rien saisi aujourd'hui. N'oubliez pas d'ajouter vos dépenses !
 gunluk_hatirlatici_test	Tester le rappel maintenant
 n_3_acik	%1$s/3 activé(s)
+region_setup_country_hint	Choisis le pays où tu utilises l'app. Les montants sont affichés au format de ce pays.
+region_setup_currency_hint	Nous avons proposé la devise de ton pays. Modifie-la si tu veux ; tu pourras aussi le faire plus tard dans les Paramètres.

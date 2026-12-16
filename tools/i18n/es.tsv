@@ -799,3 +799,5 @@ gonderim_saati	Hora del recordatorio
 gunluk_hatirlatici_metin	Hoy aún no has registrado nada. ¡No olvides añadir tus gastos!
 gunluk_hatirlatici_test	Probar el recordatorio ahora
 n_3_acik	%1$s/3 activados
+region_setup_country_hint	Elige el país donde usas la app. Los importes se muestran con el formato de ese país.
+region_setup_currency_hint	Te sugerimos la moneda de tu país. Cámbiala si quieres; también puedes hacerlo más tarde en Ajustes.

@@ -767,3 +767,5 @@ gonderim_saati	알림 시간
 gunluk_hatirlatici_metin	오늘 아직 기록하지 않았어요. 지출 기록을 잊지 마세요!
 gunluk_hatirlatici_test	지금 알림 테스트
 n_3_acik	%1$s/3 켬
+region_setup_country_hint	앱을 사용하는 국가를 선택하세요. 금액은 해당 국가의 형식으로 표시됩니다.
+region_setup_currency_hint	해당 국가의 통화를 추천했습니다. 원하면 변경하세요. 나중에 설정에서도 변경할 수 있습니다.

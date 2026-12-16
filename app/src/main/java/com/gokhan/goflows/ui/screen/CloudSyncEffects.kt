@@ -4,9 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import com.gokhan.goflows.data.cloud.CloudModels
@@ -57,7 +59,9 @@ internal fun CloudSyncEffects(
     country: String,
     onCountryChange: (String) -> Unit,
     settingsPrefs: SettingsPreferences,
-    settingsState: SettingsUiState
+    settingsState: SettingsUiState,
+    /** Bu cihazdaki ilk sunucu yanıtında bulutta ayar belgesi varsa bir kez çağrılır. */
+    onExistingCloudSettings: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val cloud = viewModel.cloud
@@ -74,6 +78,9 @@ internal fun CloudSyncEffects(
     val setMonthlyLimit by rememberUpdatedState(onMonthlyLimitChange)
     val setCurrency by rememberUpdatedState(onCurrencyChange)
     val setCountry by rememberUpdatedState(onCountryChange)
+    val existingCloudSettings by rememberUpdatedState(onExistingCloudSettings)
+    // Ayar belgesinin ilk sunucu yanıtı görüldü mü (yerel yazımdan önceki hâli gösterir).
+    var settingsServerSeen by remember(viewModel, generation) { mutableStateOf(false) }
 
     // Telefonda limit konamayan (özel ya da bilinmeyen) kategorilerin buluttaki limitleri. Ekrana
     // alınmazlar ama buluta yazılan bütçede korunurlar; yoksa telefon web'de konan bu limitleri silerdi.
@@ -217,6 +224,10 @@ internal fun CloudSyncEffects(
             cloud.listen(CloudSyncRepository.CONTRIBUTIONS, CloudModels::contributionFromMap, contributionMirror::onRemote),
             cloud.listenBudget { remote, fromCache -> budgetMirror.onRemote(remote, fromCache) },
             cloud.listenSettings { raw, fromCache ->
+                if (!fromCache && !settingsServerSeen) {
+                    settingsServerSeen = true
+                    if (raw != null) existingCloudSettings()
+                }
                 settingsMirror.onRemote(raw?.let { CloudModels.settingsFromMap(it, localSettings()) }, fromCache)
             }
         )

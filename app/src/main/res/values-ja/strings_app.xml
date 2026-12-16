@@ -754,6 +754,8 @@
     <string name="gunluk_hatirlatici_metin">今日はまだ記録がありません。支出の記録を忘れずに！</string>
     <string name="gunluk_hatirlatici_test">今すぐリマインダーをテスト</string>
     <string name="n_3_acik">%1$s/3 オン</string>
+    <string name="region_setup_country_hint">アプリを使う国を選択してください。金額はその国の形式で表示されます。</string>
+    <string name="region_setup_currency_hint">お住まいの国の通貨を提案しました。必要なら変更してください。後から設定でも変更できます。</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

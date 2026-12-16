@@ -799,3 +799,5 @@ gonderim_saati	Orario del promemoria
 gunluk_hatirlatici_metin	Oggi non hai ancora registrato nulla. Non dimenticare di aggiungere le tue spese!
 gunluk_hatirlatici_test	Prova il promemoria ora
 n_3_acik	%1$s/3 attivi
+region_setup_country_hint	Scegli il paese in cui usi l'app. Gli importi vengono mostrati nel formato di quel paese.
+region_setup_currency_hint	Ti abbiamo suggerito la valuta del tuo paese. Cambiala se vuoi; puoi farlo anche più tardi nelle Impostazioni.
