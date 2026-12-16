@@ -47,6 +47,8 @@ import com.gokhan.goflows.i18n.txtPlural
 @Composable
 fun ButceContent(
     transactions: List<TransactionItem>,
+    monthlyLimit: Double,
+    onUpdateMonthlyLimit: (Double) -> Unit,
     categoryLimits: Map<TransactionCategory, Double>,
     savingsCurrent: Double,
     savingsTarget: Double,
@@ -65,6 +67,7 @@ fun ButceContent(
 
     var editingCategory by remember { mutableStateOf<TransactionCategory?>(null) }
     var showSavingsTargetDialog by remember { mutableStateOf(false) }
+    var showMonthlyLimitDialog by remember { mutableStateOf(false) }
     var savingsTargetDraft by remember(savingsTarget) { mutableStateOf(formatAmountForInput(savingsTarget)) }
     var savingsCurrentDraft by remember(savingsCurrent) { mutableStateOf(formatAmountForInput(savingsCurrent)) }
 
@@ -152,6 +155,13 @@ fun ButceContent(
                     elapsedDays = elapsedDays,
                     daysInMonth = daysInMonth,
                     isCurrentMonth = isCurrentMonth
+                )
+            }
+
+            item(key = "monthly_limit") {
+                MonthlyLimitCard(
+                    status = monthlyLimitStatus(monthTransactions, monthlyLimit, remainingDays, isCurrentMonth),
+                    onEdit = { showMonthlyLimitDialog = true }
                 )
             }
 
@@ -300,6 +310,17 @@ fun ButceContent(
                     onDismiss = { editingCategory = null }
                 )
             }
+        }
+
+        if (showMonthlyLimitDialog) {
+            MonthlyLimitDialog(
+                currentLimit = monthlyLimit,
+                onSave = { newLimit ->
+                    onUpdateMonthlyLimit(newLimit)
+                    showMonthlyLimitDialog = false
+                },
+                onDismiss = { showMonthlyLimitDialog = false }
+            )
         }
 
         if (showSavingsTargetDialog) {

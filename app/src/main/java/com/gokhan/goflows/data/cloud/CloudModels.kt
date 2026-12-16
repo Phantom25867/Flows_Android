@@ -257,19 +257,24 @@ object CloudModels {
     data class Budget(
         val categoryLimits: Map<String, Double>,
         val savingsTarget: Double,
-        val savingsCurrent: Double
+        val savingsCurrent: Double,
+        /** Dönem için toplam harcama sınırı; 0 ise yok. */
+        val monthlyLimit: Double = 0.0
     ) {
-        val isEmpty: Boolean get() = categoryLimits.isEmpty() && savingsTarget == 0.0 && savingsCurrent == 0.0
+        val isEmpty: Boolean get() = categoryLimits.isEmpty() && savingsTarget == 0.0 &&
+            savingsCurrent == 0.0 && monthlyLimit == 0.0
     }
 
-    fun budgetToMap(b: Budget): Map<String, Any?> = mapOf(
-        "categoryLimits" to b.categoryLimits
+    fun budgetToMap(b: Budget): Map<String, Any?> = buildMap {
+        put("categoryLimits", b.categoryLimits
             .filterValues { it.isFinite() && it > 0.0 }
-            .mapValues { sanitizeMoney(it.value) },
-        "savingsTarget" to sanitizeMoney(b.savingsTarget),
-        "savingsCurrent" to sanitizeMoney(b.savingsCurrent),
-        "updatedBy" to SOURCE
-    )
+            .mapValues { sanitizeMoney(it.value) })
+        put("savingsTarget", sanitizeMoney(b.savingsTarget))
+        put("savingsCurrent", sanitizeMoney(b.savingsCurrent))
+        // Yalnızca konduysa yazılır: alanı tanımayan eski kurallar sınırı olmayan bütçeyi reddetmez.
+        if (b.monthlyLimit.isFinite() && b.monthlyLimit > 0.0) put("monthlyLimit", sanitizeMoney(b.monthlyLimit))
+        put("updatedBy", SOURCE)
+    }
 
     fun budgetFromMap(d: Map<String, Any?>): Budget {
         val limits = (d["categoryLimits"] as? Map<*, *>)
@@ -281,7 +286,8 @@ object CloudModels {
         return Budget(
             categoryLimits = limits,
             savingsTarget = (d["savingsTarget"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0 } ?: 0.0,
-            savingsCurrent = (d["savingsCurrent"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0 } ?: 0.0
+            savingsCurrent = (d["savingsCurrent"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0 } ?: 0.0,
+            monthlyLimit = (d["monthlyLimit"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0 } ?: 0.0
         )
     }
 

@@ -150,6 +150,8 @@ fun GoFlowsMainScreen(
 
     var savingsTarget by rememberSaveable { mutableDoubleStateOf(readSavedMoney(prefs, "savings_target", 0.0)) }
     var savingsCurrent by rememberSaveable { mutableDoubleStateOf(readSavedMoney(prefs, "savings_current", 0.0)) }
+    // Dönem için toplam harcama sınırı (ana para biriminde); 0 ise yok.
+    var monthlyLimit by rememberSaveable { mutableDoubleStateOf(readSavedMoney(prefs, "monthly_limit", 0.0)) }
     val savingsContributions = remember(prefs) {
         mutableStateListOf<SavingsContribution>().apply { addAll(decodeSavingsContributions(prefs)) }
     }
@@ -300,8 +302,8 @@ fun GoFlowsMainScreen(
     }
     // Bütçe sınırı uyarıları: içinde bulunulan dönemde bir kategori limitinin %80'ine
     // ve %100'üne ulaşıldığında, her eşik için dönemde bir kez bildirim.
-    LaunchedEffect(roomInitialized, displayTransactions, categoryLimits.toMap(), settingsState.budgetAlertsEnabled, BudgetPeriod.startDay) {
-        if (!roomInitialized || !settingsState.budgetAlertsEnabled || categoryLimits.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(roomInitialized, displayTransactions, categoryLimits.toMap(), monthlyLimit, settingsState.budgetAlertsEnabled, BudgetPeriod.startDay) {
+        if (!roomInitialized || !settingsState.budgetAlertsEnabled || (categoryLimits.isEmpty() && monthlyLimit <= 0.0)) return@LaunchedEffect
         val period = yearMonthOf(System.currentTimeMillis())
         val periodTag = "${period.first}-${period.second}"
         val spentByCategory = displayTransactions
@@ -331,6 +333,29 @@ fun GoFlowsMainScreen(
             marks += mark
             if (threshold == 100) marks += "${category.name}|$periodTag|80"
         }
+        // Aylık toplam bütçe: aynı %80 ve %100 eşikleri, dönem başına birer kez.
+        if (monthlyLimit > 0.0) {
+            val totalSpent = spentByCategory.values.sum()
+            val threshold = when {
+                totalSpent >= monthlyLimit -> 100
+                totalSpent >= monthlyLimit * 0.8 -> 80
+                else -> 0
+            }
+            val mark = "TOTAL|$periodTag|$threshold"
+            if (threshold > 0 && mark !in marks) {
+                val label = txt(R.string.aylik_toplam_butce)
+                val (title, text) = if (threshold == 100) {
+                    txt(R.string.limiti_asildi, label) to
+                        txt(R.string.bu_donem_harcadin_limitin, formatCurrency(totalSpent), formatCurrency(monthlyLimit))
+                } else {
+                    txt(R.string.limitinin_80_ine_ulastin, label) to
+                        txt(R.string.kalan_limit, formatCurrency(monthlyLimit - totalSpent), formatCurrency(monthlyLimit))
+                }
+                GoFlowsNotifications.post(context, GoFlowsNotifications.CHANNEL_BUDGET, mark.hashCode(), title, text)
+                marks += mark
+                if (threshold == 100) marks += "TOTAL|$periodTag|80"
+            }
+        }
         if (marks != notified) prefs.edit { putStringSet(KEY_NOTIFIED_BUDGET_ALERTS, marks) }
     }
 
@@ -347,6 +372,9 @@ fun GoFlowsMainScreen(
     }
     LaunchedEffect(savingsCurrent) {
         prefs.edit { putString("savings_current", savingsCurrent.toString()) }
+    }
+    LaunchedEffect(monthlyLimit) {
+        prefs.edit { putString("monthly_limit", monthlyLimit.toString()) }
     }
 
     // Firestore ile anlık eşitleme (telefon ↔ web ↔ iOS). Hesap silinirken durdurulur.
@@ -370,6 +398,8 @@ fun GoFlowsMainScreen(
         savingsCurrent = savingsCurrent,
         onSavingsCurrentChange = { savingsCurrent = it },
         savingsContributions = savingsContributions,
+        monthlyLimit = monthlyLimit,
+        onMonthlyLimitChange = { monthlyLimit = it },
         currency = currency,
         onCurrencyChange = { currency = it },
         country = country,
@@ -714,7 +744,7 @@ fun GoFlowsMainScreen(
     var pendingCountrySuggestion by remember { mutableStateOf<AppCountry?>(null) }
 
     fun hasMoneyData(): Boolean =
-        transactions.isNotEmpty() || categoryLimits.isNotEmpty() ||
+        transactions.isNotEmpty() || categoryLimits.isNotEmpty() || monthlyLimit > 0.0 ||
             savingsTarget > 0.0 || savingsCurrent > 0.0 || savingsContributions.isNotEmpty() ||
             accountEntities.any { it.openingBalance != 0.0 }
 
@@ -751,6 +781,7 @@ fun GoFlowsMainScreen(
         }
         savingsTarget = convertSetting(savingsTarget)
         savingsCurrent = convertSetting(savingsCurrent)
+        monthlyLimit = convertSetting(monthlyLimit)
         savingsContributions.indices.forEach { index ->
             val contribution = savingsContributions[index]
             savingsContributions[index] = contribution.copy(amount = convertSetting(contribution.amount))
@@ -926,6 +957,10 @@ fun GoFlowsMainScreen(
                     )
                     2 -> ButceContent(
                         transactions = displayTransactions,
+                        monthlyLimit = monthlyLimit,
+                        onUpdateMonthlyLimit = { newLimit ->
+                            if (newLimit.isFinite() && newLimit >= 0.0) monthlyLimit = newLimit
+                        },
                         categoryLimits = categoryLimits.toMap(),
                         savingsCurrent = savingsCurrent,
                         savingsTarget = savingsTarget,
@@ -1284,7 +1319,8 @@ fun GoFlowsMainScreen(
                         accounts = accountEntities,
                         assets = assetEntities,
                         trades = tradeEntities,
-                        categoryGroups = expenseCategoryGroups + incomeCategoryGroups
+                        categoryGroups = expenseCategoryGroups + incomeCategoryGroups,
+                        monthlyLimit = monthlyLimit
                     )
                 },
                 onRestoreBackup = restore@{ json ->
@@ -1318,6 +1354,7 @@ fun GoFlowsMainScreen(
                             if (contribRaw.isNotBlank()) putString("savings_contributions_json", contribRaw)
                             if (obj.has("savings_target")) putString("savings_target", obj.getDouble("savings_target").toString())
                             if (obj.has("savings_current")) putString("savings_current", obj.getDouble("savings_current").toString())
+                            if (obj.has("monthly_limit")) putString("monthly_limit", obj.getDouble("monthly_limit").toString())
                         }
                         categoryLimits.clear()
                         categoryLimits.putAll(decodeCategoryLimits(prefs).filterKeys { it.canHaveLimit })
@@ -1325,6 +1362,7 @@ fun GoFlowsMainScreen(
                         savingsContributions.addAll(decodeSavingsContributions(prefs))
                         savingsTarget = readSavedMoney(prefs, "savings_target", savingsTarget)
                         savingsCurrent = readSavedMoney(prefs, "savings_current", savingsCurrent)
+                        monthlyLimit = readSavedMoney(prefs, "monthly_limit", monthlyLimit)
                         restoredMain?.let { currency = it.displayLabel }
 
                         // Room yazımları tek coroutine'de sırayla yapılır: özel kategoriler işlemlerden
@@ -1359,6 +1397,7 @@ fun GoFlowsMainScreen(
                     savingsContributions.clear()
                     savingsCurrent = 0.0
                     savingsTarget = 0.0
+                    monthlyLimit = 0.0
                     // Hesaplar da sıfırlanır: yalnızca boş ana hesap kalır.
                     coroutineScope.launch { transactionViewModel.replaceAccounts(emptyList(), mainCurrency.code) }
                     coroutineScope.launch { transactionViewModel.replaceInvestments(emptyList(), emptyList()) }

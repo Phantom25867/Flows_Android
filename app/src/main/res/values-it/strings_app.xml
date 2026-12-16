@@ -731,6 +731,11 @@
     <string name="fam_err_already">Fai già parte di una famiglia. Esci prima da quella.</string>
     <string name="fam_err_full">Impossibile unirsi: la famiglia potrebbe essere al completo o il codice non è più valido.</string>
     <string name="fam_sync_error">Alcune modifiche della famiglia non sono state salvate. Tocca per chiudere.</string>
+    <string name="aylik_toplam_butce">Budget mensile totale</string>
+    <string name="aylik_toplam_butce_yok">Imposta un limite di spesa per tutto il periodo</string>
+    <string name="aylik_toplam_butce_gunluk">Puoi spendere %1$s al giorno fino alla fine del periodo</string>
+    <string name="aylik_toplam_butce_aciklama">Tutte le spese del periodo contano per questo limite. Lascia vuoto o inserisci 0 per rimuoverlo.</string>
+    <string name="toplam_sinir">Limite totale (%1$s)</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">I pagamenti fissi vengono ricordati %1$s giorno prima della scadenza</item>
         <item quantity="other">I pagamenti fissi vengono ricordati %1$s giorni prima della scadenza</item>

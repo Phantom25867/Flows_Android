@@ -760,3 +760,8 @@ fam_err_code_expired	Bu davet kodunun süresi dolmuş. Yeni bir kod iste.
 fam_err_already	Zaten bir aileye üyesin. Önce o aileden ayrılmalısın.
 fam_err_full	Katılınamadı: aile dolu olabilir ya da kod artık geçerli değil.
 fam_sync_error	Bazı aile değişiklikleri kaydedilemedi. Dokunarak kapat.
+aylik_toplam_butce	Aylık toplam bütçe
+aylik_toplam_butce_yok	Dönemin tamamı için tek bir harcama sınırı koy
+aylik_toplam_butce_gunluk	Dönem sonuna kadar günde %1$s harcayabilirsin
+aylik_toplam_butce_aciklama	Dönemdeki bütün harcamalar bu sınıra sayılır. Kaldırmak için boş bırak ya da 0 yaz.
+toplam_sinir	Toplam sınır (%1$s)

@@ -50,6 +50,8 @@ internal fun CloudSyncEffects(
     savingsCurrent: Double,
     onSavingsCurrentChange: (Double) -> Unit,
     savingsContributions: SnapshotStateList<SavingsContribution>,
+    monthlyLimit: Double,
+    onMonthlyLimitChange: (Double) -> Unit,
     currency: String,
     onCurrencyChange: (String) -> Unit,
     country: String,
@@ -68,6 +70,8 @@ internal fun CloudSyncEffects(
     val latestSettings by rememberUpdatedState(settingsState)
     val setTarget by rememberUpdatedState(onSavingsTargetChange)
     val setCurrent by rememberUpdatedState(onSavingsCurrentChange)
+    val latestMonthlyLimit by rememberUpdatedState(monthlyLimit)
+    val setMonthlyLimit by rememberUpdatedState(onMonthlyLimitChange)
     val setCurrency by rememberUpdatedState(onCurrencyChange)
     val setCountry by rememberUpdatedState(onCountryChange)
 
@@ -78,7 +82,8 @@ internal fun CloudSyncEffects(
     fun localBudget() = CloudModels.Budget(
         categoryLimits = foreignLimits + categoryLimits.toMap().mapKeys { it.key.id },
         savingsTarget = latestTarget,
-        savingsCurrent = latestCurrent
+        savingsCurrent = latestCurrent,
+        monthlyLimit = latestMonthlyLimit
     )
 
     fun localContributions() = savingsContributions.map { CloudModels.Contribution(it.id, it.amount, it.timestampMillis) }
@@ -168,6 +173,7 @@ internal fun CloudSyncEffects(
                 }
                 setTarget(remote.savingsTarget)
                 setCurrent(remote.savingsCurrent)
+                setMonthlyLimit(remote.monthlyLimit)
             },
             push = { cloud.pushBudget(it) },
             onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.BUDGET) }
@@ -229,7 +235,7 @@ internal fun CloudSyncEffects(
     LaunchedEffect(active, generation, savingsContributions.toList()) {
         if (active) contributionMirror.onLocal(localContributions())
     }
-    LaunchedEffect(active, generation, categoryLimits.toMap(), savingsTarget, savingsCurrent) {
+    LaunchedEffect(active, generation, categoryLimits.toMap(), savingsTarget, savingsCurrent, monthlyLimit) {
         if (!active) return@LaunchedEffect
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         budgetMirror.onLocal(localBudget())

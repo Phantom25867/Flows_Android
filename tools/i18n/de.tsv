@@ -760,3 +760,8 @@ fam_err_code_expired	Dieser Einladungscode ist abgelaufen. Bitte um einen neuen.
 fam_err_already	Du gehörst schon zu einer Familie. Verlasse sie zuerst.
 fam_err_full	Beitritt fehlgeschlagen: Die Familie ist vielleicht voll oder der Code nicht mehr gültig.
 fam_sync_error	Einige Familienänderungen konnten nicht gespeichert werden. Zum Schließen tippen.
+aylik_toplam_butce	Monatliches Gesamtbudget
+aylik_toplam_butce_yok	Lege ein Ausgabenlimit für den ganzen Zeitraum fest
+aylik_toplam_butce_gunluk	Du kannst bis Periodenende %1$s pro Tag ausgeben
+aylik_toplam_butce_aciklama	Alle Ausgaben des Zeitraums zählen zu diesem Limit. Leer lassen oder 0 eingeben, um es zu entfernen.
+toplam_sinir	Gesamtlimit (%1$s)

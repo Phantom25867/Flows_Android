@@ -29,13 +29,15 @@ internal fun buildBackupJson(
     accounts: List<AccountEntity>,
     assets: List<AssetEntity>,
     trades: List<AssetTradeEntity>,
-    categoryGroups: List<CategoryWithSubCategories>
+    categoryGroups: List<CategoryWithSubCategories>,
+    monthlyLimit: Double = 0.0
 ): String = JSONObject().apply {
     put("transactions_json", encodeTransactions(transactions))
     put("category_limits_json", encodeCategoryLimits(categoryLimits))
     put("savings_contributions_json", encodeSavingsContributions(savingsContributions))
     put("savings_target", savingsTarget)
     put("savings_current", savingsCurrent)
+    if (monthlyLimit.isFinite() && monthlyLimit > 0.0) put("monthly_limit", monthlyLimit)
     // Limitler ve birikim ana para biriminde tutulduğu için birimi de yedeklenir.
     put("main_currency", mainCurrencyCode)
     put("accounts_json", encodeAccounts(accounts))
@@ -67,6 +69,7 @@ internal suspend fun buildBackupJsonFromStorage(context: Context, uid: String): 
         assets = investmentDao.observeAssets().first(),
         trades = investmentDao.observeTrades().first(),
         categoryGroups = categoryDao.observeCategoriesWithSubCategories(TransactionType.EXPENSE).first() +
-            categoryDao.observeCategoriesWithSubCategories(TransactionType.INCOME).first()
+            categoryDao.observeCategoriesWithSubCategories(TransactionType.INCOME).first(),
+        monthlyLimit = readSavedMoney(prefs, "monthly_limit", 0.0)
     )
 }

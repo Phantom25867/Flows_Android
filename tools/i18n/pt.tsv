@@ -776,3 +776,8 @@ fam_err_code_expired	Este código de convite expirou. Peça um novo.
 fam_err_already	Você já participa de uma família. Saia dela primeiro.
 fam_err_full	Não foi possível entrar: a família pode estar cheia ou o código não vale mais.
 fam_sync_error	Algumas alterações da família não foram salvas. Toque para fechar.
+aylik_toplam_butce	Orçamento mensal total
+aylik_toplam_butce_yok	Defina um limite de gastos para todo o período
+aylik_toplam_butce_gunluk	Você pode gastar %1$s por dia até o fim do período
+aylik_toplam_butce_aciklama	Todos os gastos do período contam para este limite. Deixe vazio ou digite 0 para removê-lo.
+toplam_sinir	Limite total (%1$s)
