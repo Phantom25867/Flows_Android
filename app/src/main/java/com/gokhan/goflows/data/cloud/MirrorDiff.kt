@@ -7,7 +7,8 @@ package com.gokhan.goflows.data.cloud
  * - [firstMerge]: bu cihazın ilk eşitlemesi. Bulut kazanır; yalnızca yerelde olan kayıtlar yüklenir,
  *   hiçbir şey silinmez. Böylece eşitleme öncesi telefonda biriken veri kaybolmaz.
  * - [remoteChanged]: buluttan yeni anlık görüntü geldi; yerelde ne değişmeli?
- *   Silme yalnızca daha önce bulutta görülüp artık olmayan kayıtlar içindir.
+ *   Silme yalnızca daha önce bulutta görülüp artık olmayan kayıtlar içindir. Yalnızca yerelde
+ *   değişmiş (henüz yazılmamış) kayıtlar bulutun eski haliyle ezilmez.
  * - [localChanged]: yerel liste değişti; buluta ne yazılmalı?
  */
 object MirrorDiff {
@@ -32,8 +33,27 @@ object MirrorDiff {
         local: Map<String, T>,
         same: (T, T) -> Boolean
     ): Changes<T> {
-        val upserts = remote.filter { (id, r) -> local[id]?.let { !same(it, r) } ?: true }.values.toList()
-        val deletes = previous.keys.filter { it !in remote && it in local }
+        // Üç yönlü birleştirme: [previous] son bilinen bulut durumudur. Bir kayıt yalnızca bulutta
+        // değiştiyse yerele uygulanır. Yalnızca yerelde değiştiyse (henüz buluta gitmemiş bir düzenleme
+        // ya da silme) yerel hali korunur; ardından localChanged onu buluta yazar. İki tarafta da
+        // değiştiyse bulut kazanır.
+        fun changed(a: T?, b: T?): Boolean = when {
+            a == null && b == null -> false
+            a == null || b == null -> true
+            else -> !same(a, b)
+        }
+        val upserts = remote.filter { (id, r) ->
+            val l = local[id]
+            val p = previous[id]
+            when {
+                l != null && same(l, r) -> false
+                !changed(p, r) && changed(p, l) -> false
+                else -> true
+            }
+        }.values.toList()
+        val deletes = previous.keys.filter { id ->
+            id !in remote && id in local
+        }
         return Changes(upserts, deletes)
     }
 

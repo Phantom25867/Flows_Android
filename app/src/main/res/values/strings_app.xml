@@ -657,6 +657,7 @@
     <string name="hesap_silme_google">You will be asked to sign in with your Google account again to confirm.</string>
     <string name="kalici_olarak_sil">Delete permanently</string>
     <string name="hesap_silinemedi">The account could not be deleted. Check your internet connection and try again.</string>
+    <string name="bulut_esitleme_hatasi">Cloud sync stopped; your changes are only on this device for now. Try reopening the app.</string>
     <string name="hesap_silindi">Your account has been deleted.</string>
     <string name="google_giris_yapilandirilmadi">Google sign-in is not configured in this version yet.</string>
     <string name="google_giris_basarisiz">Google sign-in failed. Please try again.</string>
