@@ -120,8 +120,6 @@ import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.CurrencyExchange
 import androidx.compose.material.icons.filled.CurrencyBitcoin
-import androidx.compose.material.icons.filled.Savings
-import androidx.compose.material.icons.automirrored.filled.ShowChart
 
 import androidx.compose.material.icons.filled.Backup
 
@@ -3428,7 +3426,7 @@ private fun SettingsInfoRow(
     }
 }
 
-/** Fiyat ve kur kaynakları; adları marka olduğu için çevrilmez, açıklamaları çevrilir. */
+/** Yalnızca lisansı atıf isteyen kaynaklar (ExchangeRate-API, CoinGecko); ana ekranlarda kaynak adı gösterilmez. Adlar lisans metni olduğu için çevrilmez. */
 private class DataSource(
     val name: String,
     @androidx.annotation.StringRes val descriptionRes: Int,
@@ -3437,11 +3435,8 @@ private class DataSource(
 )
 
 private val DataSources = listOf(
-    DataSource("ExchangeRate-API", R.string.kaynak_doviz, "https://www.exchangerate-api.com", Icons.Default.CurrencyExchange),
-    DataSource("Altınkaynak", R.string.kaynak_altin_tr, "https://www.altinkaynak.com", Icons.Default.Savings),
-    DataSource("Gold API", R.string.kaynak_metal, "https://gold-api.com", Icons.Default.Savings),
-    DataSource("CoinGecko", R.string.kaynak_kripto, "https://www.coingecko.com", Icons.Default.CurrencyBitcoin),
-    DataSource("Yahoo Finance", R.string.kaynak_hisse, "https://finance.yahoo.com", Icons.AutoMirrored.Filled.ShowChart)
+    DataSource("Rates By Exchange Rate API", R.string.kaynak_doviz, "https://www.exchangerate-api.com", Icons.Default.CurrencyExchange),
+    DataSource("Powered by CoinGecko", R.string.kaynak_kripto, "https://www.coingecko.com", Icons.Default.CurrencyBitcoin)
 )
 
 private fun appVersionName(context: Context): String = runCatching {

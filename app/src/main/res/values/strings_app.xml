@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">Couldn\'t get rates · Check your internet connection</string>
     <string name="kurlar_henuz_alinmadi">Rates not fetched yet</string>
     <string name="son_guncelleme_basarisiz">" · Last update failed"</string>
-    <string name="guncellendi_kaynak">Updated: %1$s · Source: %2$s%3$s</string>
+    <string name="guncellendi_kaynak">Updated: %1$s%2$s</string>
     <string name="para_birimi_de_degissin">Change the currency too?</string>
     <string name="icin_yaygin_para_birimi">The usual currency in %1$s is %2$s (%3$s).</string>
     <string name="ana_para_birimini_yapmak">Make %1$s your main currency?</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">Closed positions</string>
     <string name="inv_updated">Last updated: %1$s</string>
     <string name="inv_refresh_failed">Some prices could not be updated; showing the last known prices.</string>
-    <string name="inv_sources">Price sources: %1$s. Prices are for information only and may be delayed.</string>
+    <string name="inv_sources">Prices are for information only and may be delayed.</string>
     <string name="inv_today">Today %1$s</string>
     <string name="inv_tab_metals">Gold and silver</string>
     <string name="inv_tab_stocks">Stocks and funds</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">Data sources</string>
     <string name="veri_kaynaklari_aciklama">Exchange rates and investment prices</string>
     <string name="kaynak_doviz">Daily exchange rates</string>
-    <string name="kaynak_altin_tr">Gold prices (Türkiye)</string>
-    <string name="kaynak_metal">Gold and silver prices</string>
     <string name="kaynak_kripto">Crypto prices</string>
-    <string name="kaynak_hisse">Stock and fund prices</string>
     <string name="uygulamayi_degerlendir">Rate the app</string>
     <string name="uygulamayi_degerlendir_aciklama">Share your feedback on Google Play</string>
     <string name="tema">Theme</string>

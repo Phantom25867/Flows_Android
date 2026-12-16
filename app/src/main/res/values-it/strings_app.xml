@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">Cambi non disponibili · Controlla la connessione Internet</string>
     <string name="kurlar_henuz_alinmadi">Cambi non ancora scaricati</string>
     <string name="son_guncelleme_basarisiz">" · Ultimo aggiornamento non riuscito"</string>
-    <string name="guncellendi_kaynak">Aggiornato: %1$s · Fonte: %2$s%3$s</string>
+    <string name="guncellendi_kaynak">Aggiornato: %1$s%2$s</string>
     <string name="para_birimi_de_degissin">Cambiare anche la valuta?</string>
     <string name="icin_yaygin_para_birimi">La valuta abituale per %1$s è %2$s (%3$s).</string>
     <string name="ana_para_birimini_yapmak">Vuoi impostare %1$s come valuta principale?</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">Posizioni chiuse</string>
     <string name="inv_updated">Ultimo aggiornamento: %1$s</string>
     <string name="inv_refresh_failed">Alcuni prezzi non sono stati aggiornati; vengono mostrati gli ultimi noti.</string>
-    <string name="inv_sources">Fonti dei prezzi: %1$s. I prezzi sono indicativi e possono essere in ritardo.</string>
+    <string name="inv_sources">I prezzi sono indicativi e possono essere in ritardo.</string>
     <string name="inv_today">Oggi %1$s</string>
     <string name="inv_tab_metals">Oro e argento</string>
     <string name="inv_tab_stocks">Azioni e fondi</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">Fonti dei dati</string>
     <string name="veri_kaynaklari_aciklama">Tassi di cambio e prezzi degli investimenti</string>
     <string name="kaynak_doviz">Tassi di cambio giornalieri</string>
-    <string name="kaynak_altin_tr">Prezzi dell’oro (Turchia)</string>
-    <string name="kaynak_metal">Prezzi di oro e argento</string>
     <string name="kaynak_kripto">Prezzi delle criptovalute</string>
-    <string name="kaynak_hisse">Prezzi di azioni e fondi</string>
     <string name="uygulamayi_degerlendir">Valuta l’app</string>
     <string name="uygulamayi_degerlendir_aciklama">Condividi la tua opinione su Google Play</string>
     <string name="tema">Tema</string>

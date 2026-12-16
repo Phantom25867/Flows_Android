@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">レートを取得できません · インターネット接続を確認してください</string>
     <string name="kurlar_henuz_alinmadi">レートはまだ取得されていません</string>
     <string name="son_guncelleme_basarisiz">" · 前回の更新に失敗しました"</string>
-    <string name="guncellendi_kaynak">更新: %1$s · 提供: %2$s%3$s</string>
+    <string name="guncellendi_kaynak">更新: %1$s%2$s</string>
     <string name="para_birimi_de_degissin">通貨も変更しますか？</string>
     <string name="icin_yaygin_para_birimi">%1$sで一般的な通貨は%2$s（%3$s）です。</string>
     <string name="ana_para_birimini_yapmak">%1$sを基本通貨にしますか？</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">決済済みポジション</string>
     <string name="inv_updated">最終更新: %1$s</string>
     <string name="inv_refresh_failed">一部の価格を更新できませんでした。最後に取得した価格を表示しています。</string>
-    <string name="inv_sources">価格の提供元: %1$s。価格は参考値で、遅れている場合があります。</string>
+    <string name="inv_sources">価格は参考値で、遅れている場合があります。</string>
     <string name="inv_today">本日 %1$s</string>
     <string name="inv_tab_metals">金・銀</string>
     <string name="inv_tab_stocks">株式・投信</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">データ提供元</string>
     <string name="veri_kaynaklari_aciklama">為替レートと投資価格</string>
     <string name="kaynak_doviz">毎日の為替レート</string>
-    <string name="kaynak_altin_tr">金価格（トルコ）</string>
-    <string name="kaynak_metal">金・銀価格</string>
     <string name="kaynak_kripto">暗号資産価格</string>
-    <string name="kaynak_hisse">株式・投資信託価格</string>
     <string name="uygulamayi_degerlendir">アプリを評価</string>
     <string name="uygulamayi_degerlendir_aciklama">Google Playで感想を共有</string>
     <string name="tema">テーマ</string>

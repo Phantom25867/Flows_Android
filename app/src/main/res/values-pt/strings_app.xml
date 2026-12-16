@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">Não foi possível obter as cotações · Verifique sua conexão</string>
     <string name="kurlar_henuz_alinmadi">Cotações ainda não obtidas</string>
     <string name="son_guncelleme_basarisiz">" · Falha na última atualização"</string>
-    <string name="guncellendi_kaynak">Atualizado: %1$s · Fonte: %2$s%3$s</string>
+    <string name="guncellendi_kaynak">Atualizado: %1$s%2$s</string>
     <string name="para_birimi_de_degissin">Mudar a moeda também?</string>
     <string name="icin_yaygin_para_birimi">A moeda usual de %1$s é %2$s (%3$s).</string>
     <string name="ana_para_birimini_yapmak">Quer usar %1$s como moeda principal?</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">Posições encerradas</string>
     <string name="inv_updated">Última atualização: %1$s</string>
     <string name="inv_refresh_failed">Algumas cotações não foram atualizadas; mostrando as últimas conhecidas.</string>
-    <string name="inv_sources">Fontes de cotação: %1$s. As cotações são informativas e podem ter atraso.</string>
+    <string name="inv_sources">As cotações são informativas e podem ter atraso.</string>
     <string name="inv_today">Hoje %1$s</string>
     <string name="inv_tab_metals">Ouro e prata</string>
     <string name="inv_tab_stocks">Ações e fundos</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">Fontes de dados</string>
     <string name="veri_kaynaklari_aciklama">Câmbio e preços de investimentos</string>
     <string name="kaynak_doviz">Câmbio diário</string>
-    <string name="kaynak_altin_tr">Preços do ouro (Turquia)</string>
-    <string name="kaynak_metal">Preços do ouro e da prata</string>
     <string name="kaynak_kripto">Preços de criptomoedas</string>
-    <string name="kaynak_hisse">Preços de ações e fundos</string>
     <string name="uygulamayi_degerlendir">Avaliar o app</string>
     <string name="uygulamayi_degerlendir_aciklama">Compartilhe sua opinião no Google Play</string>
     <string name="tema">Tema</string>

@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">Taux indisponibles · Vérifiez votre connexion Internet</string>
     <string name="kurlar_henuz_alinmadi">Taux pas encore récupérés</string>
     <string name="son_guncelleme_basarisiz">" · Échec de la dernière mise à jour"</string>
-    <string name="guncellendi_kaynak">Mis à jour : %1$s · Source : %2$s%3$s</string>
+    <string name="guncellendi_kaynak">Mis à jour : %1$s%2$s</string>
     <string name="para_birimi_de_degissin">Changer aussi la devise ?</string>
     <string name="icin_yaygin_para_birimi">La devise habituelle pour %1$s est %2$s (%3$s).</string>
     <string name="ana_para_birimini_yapmak">Voulez-vous faire de %1$s votre devise principale ?</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">Positions clôturées</string>
     <string name="inv_updated">Dernière mise à jour : %1$s</string>
     <string name="inv_refresh_failed">Certains cours n’ont pas pu être mis à jour ; les derniers cours connus sont affichés.</string>
-    <string name="inv_sources">Sources des cours : %1$s. Les cours sont donnés à titre indicatif et peuvent être différés.</string>
+    <string name="inv_sources">Les cours sont donnés à titre indicatif et peuvent être différés.</string>
     <string name="inv_today">Aujourd’hui %1$s</string>
     <string name="inv_tab_metals">Or et argent</string>
     <string name="inv_tab_stocks">Actions et fonds</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">Sources de données</string>
     <string name="veri_kaynaklari_aciklama">Taux de change et cours des placements</string>
     <string name="kaynak_doviz">Taux de change quotidiens</string>
-    <string name="kaynak_altin_tr">Prix de l’or (Turquie)</string>
-    <string name="kaynak_metal">Prix de l’or et de l’argent</string>
     <string name="kaynak_kripto">Cours des cryptomonnaies</string>
-    <string name="kaynak_hisse">Cours des actions et fonds</string>
     <string name="uygulamayi_degerlendir">Noter l’application</string>
     <string name="uygulamayi_degerlendir_aciklama">Donnez votre avis sur Google Play</string>
     <string name="tema">Thème</string>

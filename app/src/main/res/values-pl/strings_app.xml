@@ -142,7 +142,7 @@
     <string name="kurlar_alinamadi_internet_baglan">Nie udało się pobrać kursów · Sprawdź połączenie z internetem</string>
     <string name="kurlar_henuz_alinmadi">Kursy nie zostały jeszcze pobrane</string>
     <string name="son_guncelleme_basarisiz">" · Ostatnia aktualizacja nie powiodła się"</string>
-    <string name="guncellendi_kaynak">Zaktualizowano: %1$s · Źródło: %2$s%3$s</string>
+    <string name="guncellendi_kaynak">Zaktualizowano: %1$s%2$s</string>
     <string name="para_birimi_de_degissin">Zmienić też walutę?</string>
     <string name="icin_yaygin_para_birimi">Typowa waluta dla kraju %1$s to %2$s (%3$s).</string>
     <string name="ana_para_birimini_yapmak">Ustawić %1$s jako walutę główną?</string>
@@ -515,7 +515,7 @@
     <string name="inv_closed_section">Zamknięte pozycje</string>
     <string name="inv_updated">Ostatnia aktualizacja: %1$s</string>
     <string name="inv_refresh_failed">Nie udało się zaktualizować niektórych cen; pokazywane są ostatnie znane.</string>
-    <string name="inv_sources">Źródła cen: %1$s. Ceny mają charakter informacyjny i mogą być opóźnione.</string>
+    <string name="inv_sources">Ceny mają charakter informacyjny i mogą być opóźnione.</string>
     <string name="inv_today">Dziś %1$s</string>
     <string name="inv_tab_metals">Złoto i srebro</string>
     <string name="inv_tab_stocks">Akcje i fundusze</string>
@@ -611,10 +611,7 @@
     <string name="veri_kaynaklari">Źródła danych</string>
     <string name="veri_kaynaklari_aciklama">Kursy walut i ceny inwestycji</string>
     <string name="kaynak_doviz">Dzienne kursy walut</string>
-    <string name="kaynak_altin_tr">Ceny złota (Turcja)</string>
-    <string name="kaynak_metal">Ceny złota i srebra</string>
     <string name="kaynak_kripto">Ceny kryptowalut</string>
-    <string name="kaynak_hisse">Ceny akcji i funduszy</string>
     <string name="uygulamayi_degerlendir">Oceń aplikację</string>
     <string name="uygulamayi_degerlendir_aciklama">Podziel się opinią w Google Play</string>
     <string name="tema">Motyw</string>
