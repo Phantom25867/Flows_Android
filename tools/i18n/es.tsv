@@ -781,3 +781,4 @@ aylik_toplam_butce_yok	Pon un límite de gasto para todo el periodo
 aylik_toplam_butce_gunluk	Puedes gastar %1$s al día hasta el final del periodo
 aylik_toplam_butce_aciklama	Todos los gastos del periodo cuentan para este límite. Déjalo vacío o escribe 0 para quitarlo.
 toplam_sinir	Límite total (%1$s)
+ozel_kategoriler_diger_icinde	Incluye tus categorías propias: %1$s

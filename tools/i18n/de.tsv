@@ -765,3 +765,4 @@ aylik_toplam_butce_yok	Lege ein Ausgabenlimit für den ganzen Zeitraum fest
 aylik_toplam_butce_gunluk	Du kannst bis Periodenende %1$s pro Tag ausgeben
 aylik_toplam_butce_aciklama	Alle Ausgaben des Zeitraums zählen zu diesem Limit. Leer lassen oder 0 eingeben, um es zu entfernen.
 toplam_sinir	Gesamtlimit (%1$s)
+ozel_kategoriler_diger_icinde	Enthält deine eigenen Kategorien: %1$s

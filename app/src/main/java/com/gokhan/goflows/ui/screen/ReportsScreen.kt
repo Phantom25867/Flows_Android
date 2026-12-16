@@ -50,7 +50,8 @@ fun RaporlarContent(
     var selectedMonth by rememberSaveable { mutableIntStateOf(currentPeriod.second) }
     var reportScope by rememberSaveable { mutableStateOf(ReportScope.MONTHLY) }
     var breakdownType by rememberSaveable { mutableStateOf(TransactionType.EXPENSE) }
-    var highlightedCategory by remember { mutableStateOf<TransactionCategory?>(null) }
+    var highlightedCategory by remember { mutableStateOf<CategoryDisplay?>(null) }
+    val customCategories = LocalCategoryEntities.current
 
     val isCurrentMonth = selectedYear == currentPeriod.first && selectedMonth == currentPeriod.second
 
@@ -99,10 +100,10 @@ fun RaporlarContent(
         }
     }
 
-    val categoryBreakdown = remember(monthTransactions, breakdownType) {
+    val categoryBreakdown = remember(monthTransactions, breakdownType, customCategories) {
         monthTransactions
             .filter { it.type == breakdownType }
-            .groupBy { it.category }
+            .groupBy { categoryDisplayOf(it, customCategories) }
             .mapValues { (_, list) -> list.sumOf { it.amount } }
             .entries
             .sortedByDescending { it.value }
@@ -256,7 +257,7 @@ fun RaporlarContent(
                 topExpenseCategory = categoryBreakdown.firstOrNull { breakdownType == TransactionType.EXPENSE }?.first
                     ?: monthTransactions
                         .filter { it.type == TransactionType.EXPENSE }
-                        .groupBy { it.category }
+                        .groupBy { categoryDisplayOf(it, customCategories) }
                         .maxByOrNull { (_, list) -> list.sumOf { it.amount } }
                         ?.key
             )
@@ -419,9 +420,9 @@ internal fun SixMonthCashflowChartCard(
 internal fun CategoryDonutBreakdownCard(
     breakdownType: TransactionType,
     onBreakdownTypeChange: (TransactionType) -> Unit,
-    entries: List<Pair<TransactionCategory, Double>>,
-    highlightedCategory: TransactionCategory?,
-    onHighlightCategory: (TransactionCategory) -> Unit
+    entries: List<Pair<CategoryDisplay, Double>>,
+    highlightedCategory: CategoryDisplay?,
+    onHighlightCategory: (CategoryDisplay) -> Unit
 ) {
     val totalAmount = remember(entries) { entries.sumOf { it.second } }
     val activePair = entries.firstOrNull { it.first == highlightedCategory }
@@ -718,7 +719,7 @@ internal fun ReportSmartInsightsCard(
     monthExpense: Double,
     prevMonthExpense: Double,
     comparisonLabel: String,
-    topExpenseCategory: TransactionCategory?
+    topExpenseCategory: CategoryDisplay?
 ) {
     val hasPrevData = prevMonthExpense > 0.0
     val diffVsPrev = monthExpense - prevMonthExpense

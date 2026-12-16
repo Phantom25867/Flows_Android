@@ -749,3 +749,4 @@ aylik_toplam_butce_yok	기간 전체에 대한 지출 한도를 하나 정하세
 aylik_toplam_butce_gunluk	기간이 끝날 때까지 하루 %1$s를 쓸 수 있습니다
 aylik_toplam_butce_aciklama	기간 내 모든 지출이 이 한도에 포함됩니다. 없애려면 비워 두거나 0을 입력하세요.
 toplam_sinir	전체 한도 (%1$s)
+ozel_kategoriler_diger_icinde	직접 만든 카테고리 포함: %1$s

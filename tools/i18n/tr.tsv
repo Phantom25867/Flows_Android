@@ -765,3 +765,4 @@ aylik_toplam_butce_yok	Dönemin tamamı için tek bir harcama sınırı koy
 aylik_toplam_butce_gunluk	Dönem sonuna kadar günde %1$s harcayabilirsin
 aylik_toplam_butce_aciklama	Dönemdeki bütün harcamalar bu sınıra sayılır. Kaldırmak için boş bırak ya da 0 yaz.
 toplam_sinir	Toplam sınır (%1$s)
+ozel_kategoriler_diger_icinde	Bunun içinde kendi kategorilerin: %1$s

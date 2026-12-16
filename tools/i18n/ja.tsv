@@ -749,3 +749,4 @@ aylik_toplam_butce_yok	期間全体の支出上限を1つ設定します
 aylik_toplam_butce_gunluk	期間終了まで1日あたり%1$s使えます
 aylik_toplam_butce_aciklama	期間内のすべての支出がこの上限に含まれます。削除するには空欄にするか0を入力してください。
 toplam_sinir	合計上限 (%1$s)
+ozel_kategoriler_diger_icinde	自分で作ったカテゴリを含む: %1$s

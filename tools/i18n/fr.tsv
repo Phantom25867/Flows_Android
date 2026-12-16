@@ -781,3 +781,4 @@ aylik_toplam_butce_yok	Fixe une limite de dépenses pour toute la période
 aylik_toplam_butce_gunluk	Tu peux dépenser %1$s par jour jusqu'à la fin de la période
 aylik_toplam_butce_aciklama	Toutes les dépenses de la période comptent pour cette limite. Laisse vide ou saisis 0 pour la supprimer.
 toplam_sinir	Limite totale (%1$s)
+ozel_kategoriler_diger_icinde	Dont vos catégories personnelles : %1$s

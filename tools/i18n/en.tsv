@@ -765,3 +765,4 @@ aylik_toplam_butce_yok	Set one spending limit for the whole period
 aylik_toplam_butce_gunluk	You can spend %1$s a day for the rest of the period
 aylik_toplam_butce_aciklama	All expenses in the period count toward this limit. Leave empty or enter 0 to remove it.
 toplam_sinir	Total limit (%1$s)
+ozel_kategoriler_diger_icinde	Includes your own categories: %1$s

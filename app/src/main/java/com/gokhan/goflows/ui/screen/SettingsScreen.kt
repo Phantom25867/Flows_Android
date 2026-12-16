@@ -349,6 +349,7 @@ fun SettingsScreen(
 
 
     val context = LocalContext.current
+    val customCategories = LocalCategoryEntities.current
     val uiLocale = Strings.locale
     val currentCurrency = AppCurrency.fromSetting(currency)
     val currentCountry = AppCountry.fromName(country)
@@ -1278,7 +1279,7 @@ fun SettingsScreen(
                                 title = txt(R.string.csv_olarak_disa_aktar),
                                 subtitle = txtPlural(R.plurals.kayit_excel_uyumlu_csv, transactions.size),
                                 onClick = {
-                                    val csv = buildTransactionsCsv(transactions)
+                                    val csv = buildTransactionsCsv(transactions, customCategories)
                                     val ok = shareTextFile(
                                         context = context,
                                         fileName = "flows_transactions.csv",
@@ -3082,7 +3083,10 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 /** Noktalı virgül ayraçlı, Türkçe Excel uyumlu CSV üretir. */
 
-private fun buildTransactionsCsv(transactions: List<TransactionItem>): String {
+private fun buildTransactionsCsv(
+    transactions: List<TransactionItem>,
+    customCategories: Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity> = emptyMap()
+): String {
 
     fun escape(value: String): String =
 
@@ -3120,7 +3124,7 @@ private fun buildTransactionsCsv(transactions: List<TransactionItem>): String {
 
                     item.title,
 
-                    item.category.label,
+                    categoryLabelOf(item, customCategories),
 
                     when (item.type) {
                         TransactionType.INCOME -> txt(R.string.gelir)

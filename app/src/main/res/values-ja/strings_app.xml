@@ -736,6 +736,7 @@
     <string name="aylik_toplam_butce_gunluk">期間終了まで1日あたり%1$s使えます</string>
     <string name="aylik_toplam_butce_aciklama">期間内のすべての支出がこの上限に含まれます。削除するには空欄にするか0を入力してください。</string>
     <string name="toplam_sinir">合計上限 (%1$s)</string>
+    <string name="ozel_kategoriler_diger_icinde">自分で作ったカテゴリを含む: %1$s</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

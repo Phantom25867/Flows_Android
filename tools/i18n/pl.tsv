@@ -797,3 +797,4 @@ aylik_toplam_butce_yok	Ustaw jeden limit wydatków na cały okres
 aylik_toplam_butce_gunluk	Do końca okresu możesz wydawać %1$s dziennie
 aylik_toplam_butce_aciklama	Wszystkie wydatki z okresu liczą się do tego limitu. Zostaw puste lub wpisz 0, aby go usunąć.
 toplam_sinir	Limit łączny (%1$s)
+ozel_kategoriler_diger_icinde	W tym Twoje kategorie: %1$s
