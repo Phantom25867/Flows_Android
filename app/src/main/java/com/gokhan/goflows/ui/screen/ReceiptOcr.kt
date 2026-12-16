@@ -1240,11 +1240,11 @@ private fun cleanMerchantName(rawName: String): String {
         }
 }
 
-private fun extractMerchant(
+/** Fişin başındaki satırlardan mağaza adını okur; bulamazsa null döner. */
+private fun extractMerchantOrNull(
     rows: List<OcrRow>,
-    currency: CurrencyInfo,
-    category: TransactionCategory
-): String {
+    currency: CurrencyInfo
+): String? {
     for (row in rows.take(8)) {
         val text = row.text.trim()
         if (text.length < 3) continue
@@ -1259,7 +1259,7 @@ private fun extractMerchant(
         val cleaned = cleanMerchantName(text)
         if (cleaned.isNotBlank()) return cleaned
     }
-    return category.label
+    return null
 }
 
 private fun detectCategory(text: String): TransactionCategory {
@@ -1365,7 +1365,8 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
         )
 
         val category = detectCategory("$fullText\n$rawText")
-        val merchant = extractMerchant(rows, currency, category)
+        val detectedMerchant = extractMerchantOrNull(rows, currency)
+        val merchant = detectedMerchant ?: category.label
         val paymentMethod = detectPaymentMethod(fullText)
         val paymentMethodDetected = detectPaymentMethodOrNull(fullText) != null
 
@@ -1383,7 +1384,7 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
             paymentMethod = paymentMethod,
             rawText = rawText,
             currencyDetected = currency.detected,
-            merchantDetected = merchant != category.label,
+            merchantDetected = detectedMerchant != null,
             paymentMethodDetected = paymentMethodDetected
         )
     }
