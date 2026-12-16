@@ -168,7 +168,8 @@ internal data class TransactionEditorSnapshot(
     val categoryId: String,
     val subCategoryId: String?,
     val currencyCode: String,
-    val accountId: String
+    val accountId: String,
+    val timestampMillis: Long
 )
 
 /**
@@ -396,6 +397,8 @@ internal fun TransactionEditorSheet(
         mutableIntStateOf(existingItem?.recurringDayOfMonth ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH))
     }
     var showRecurringSettings by remember { mutableStateOf(false) }
+    // İşlemin tarihi: mevcut kayıtta kendi tarihi, yeni kayıtta şu an. Kullanıcı geçmiş bir günü seçebilir.
+    var pickedTimestamp by remember { mutableLongStateOf(existingItem?.timestampMillis ?: System.currentTimeMillis()) }
     var draftRecurringAmount by remember { mutableStateOf("") }
     var draftRecurringFrequency by remember { mutableStateOf(RecurringFrequency.MONTHLY) }
     var draftRecurringDayOfWeek by remember { mutableIntStateOf(1) }
@@ -420,7 +423,8 @@ internal fun TransactionEditorSheet(
         categoryId = selectedCategoryId,
         subCategoryId = selectedSubCategoryId,
         currencyCode = selectedCurrency.code,
-        accountId = accountId
+        accountId = accountId,
+        timestampMillis = pickedTimestamp
     )
     val initialSnapshot = remember { currentSnapshot() }
     // Fişten gelen tutar ve fotoğraf ilk snapshot'a dahil olsa da kullanıcı
@@ -1434,6 +1438,11 @@ internal fun TransactionEditorSheet(
             )
         }
 
+        TransactionDateField(
+            timestampMillis = pickedTimestamp,
+            onPick = { pickedTimestamp = it }
+        )
+
         // Hesap seçici yalnızca birden fazla hesap varsa (ya da kayıt başka bir hesaptaysa) görünür.
         val pickerAccounts = accounts + listOfNotNull(
             LocalAccounts.current[accountId]?.takeIf { current -> accounts.none { it.id == current.id } }
@@ -1832,7 +1841,7 @@ internal fun TransactionEditorSheet(
                         accountId = accountId,
                         receiptUri = scannedPhotoPath?.let { persistReceiptPhoto(editorContext, it) } ?: existingItem?.receiptUri,
                         paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
-                        timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
+                        timestampMillis = pickedTimestamp,
                         isAiScanned = isAiScanned,
                         isRecurring = isRecurring,
                         recurringFrequency = recurringFrequency,
@@ -1901,7 +1910,7 @@ internal fun TransactionEditorSheet(
                             accountId = accountId,
                             receiptUri = scannedPhotoPath?.let { persistReceiptPhoto(editorContext, it) } ?: existingItem?.receiptUri,
                             paymentMethod = paymentMethod ?: PaymentMethod.CREDIT_CARD,
-                            timestampMillis = existingItem?.timestampMillis ?: System.currentTimeMillis(),
+                            timestampMillis = pickedTimestamp,
                             isAiScanned = isAiScanned,
                             isRecurring = isRecurring,
                             recurringFrequency = recurringFrequency,
@@ -1943,3 +1952,68 @@ internal fun TransactionEditorSheet(
 // =============================================================================
 // SEKME 0: GENEL BAKIŞ VE 120HZ SÜRÜKLE-BIRAK KART DÜZENİ
 // =============================================================================
+
+/**
+ * İşlemin gününü seçtiren alan. Saat korunur, yalnızca gün değişir; böylece
+ * aynı gün içindeki sıralama bozulmaz. Gelecek günler seçilemez (planlı
+ * ödemeler için tekrarlayan işlem kullanılır), ama zaten ileri tarihli bir
+ * kayıt düzenleniyorsa o gün seçilebilir kalır.
+ */
+@Composable
+internal fun TransactionDateField(
+    timestampMillis: Long,
+    onPick: (Long) -> Unit
+) {
+    val context = LocalContext.current
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(txt(R.string.tarih), color = GoFlowsColors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable {
+                    val cal = Calendar.getInstance().apply { timeInMillis = timestampMillis }
+                    android.app.DatePickerDialog(
+                        context,
+                        { _, year, month, day ->
+                            onPick(pickDay(timestampMillis, year, month, day))
+                        },
+                        cal.get(Calendar.YEAR),
+                        cal.get(Calendar.MONTH),
+                        cal.get(Calendar.DAY_OF_MONTH)
+                    ).apply {
+                        datePicker.maxDate = maxOf(System.currentTimeMillis(), timestampMillis)
+                    }.show()
+                },
+            shape = RoundedCornerShape(12.dp),
+            color = GoFlowsColors.surface,
+            border = BorderStroke(1.dp, GoFlowsColors.divider)
+        ) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                val label = if (isSameDay(timestampMillis, System.currentTimeMillis())) {
+                    txt(R.string.bugun) + ", " + formatLocalized("dMMMMy", timestampMillis)
+                } else {
+                    formatLocalized("dMMMMyEEEE", timestampMillis)
+                }
+                Text(label, color = GoFlowsColors.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.Edit, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+/** Saati koruyarak yalnızca günü değiştirir. */
+internal fun pickDay(timestampMillis: Long, year: Int, month: Int, day: Int): Long =
+    Calendar.getInstance().apply {
+        timeInMillis = timestampMillis
+        set(year, month, day)
+    }.timeInMillis
+
+internal fun isSameDay(a: Long, b: Long): Boolean {
+    val ca = Calendar.getInstance().apply { timeInMillis = a }
+    val cb = Calendar.getInstance().apply { timeInMillis = b }
+    return ca.get(Calendar.YEAR) == cb.get(Calendar.YEAR) &&
+        ca.get(Calendar.DAY_OF_YEAR) == cb.get(Calendar.DAY_OF_YEAR)
+}
