@@ -191,7 +191,7 @@ internal fun EditorToggleChip(
 ) {
     Surface(
         modifier = modifier
-            .height(56.dp)
+            .fillMaxHeight()
             .clip(RoundedCornerShape(8.dp))
             .combinedClickable(
                 enabled = enabled,
@@ -682,7 +682,11 @@ internal fun TransactionEditorSheet(
                 )
             )
             Row(
-                modifier = Modifier.wrapContentWidth(Alignment.End),
+                // Tutar alanıyla aynı yükseklik ve aynı dikey konum (offset) olsun.
+                modifier = Modifier
+                    .height(68.dp)
+                    .offset(y = (-4).dp)
+                    .wrapContentWidth(Alignment.End),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
