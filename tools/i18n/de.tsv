@@ -772,3 +772,5 @@ geri_bildirim_gonder	Feedback senden
 geri_bildirim_aciklama	Schreib uns zu Fehlern, Ideen oder Fragen
 geri_bildirim_konu	Flows Feedback
 e_posta_uygulamasi_yok	Keine E-Mail-App gefunden. Adresse: %1$s
+cokme_raporlari	Absturzberichte senden
+cokme_raporlari_aciklama	Bei einem Absturz werden technische Daten gesendet, keine Beträge oder Einträge

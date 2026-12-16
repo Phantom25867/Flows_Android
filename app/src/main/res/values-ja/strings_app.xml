@@ -743,6 +743,8 @@
     <string name="geri_bildirim_aciklama">不具合・提案・質問をお送りください</string>
     <string name="geri_bildirim_konu">Flows フィードバック</string>
     <string name="e_posta_uygulamasi_yok">メールアプリが見つかりません。アドレス: %1$s</string>
+    <string name="cokme_raporlari">クラッシュレポートを送信</string>
+    <string name="cokme_raporlari_aciklama">クラッシュ時に技術情報のみ送信します。金額や記録は送信しません</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

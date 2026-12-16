@@ -772,3 +772,5 @@ geri_bildirim_gonder	Geri bildirim gönder
 geri_bildirim_aciklama	Hata, öneri ya da soru için bize yaz
 geri_bildirim_konu	Flows geri bildirim
 e_posta_uygulamasi_yok	E-posta uygulaması bulunamadı. Adres: %1$s
+cokme_raporlari	Çökme raporlarını gönder
+cokme_raporlari_aciklama	Uygulama çökerse teknik bilgi gönderilir; tutar ve kayıt gönderilmez

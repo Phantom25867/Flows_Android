@@ -743,6 +743,8 @@
     <string name="geri_bildirim_aciklama">오류, 제안, 질문을 보내 주세요</string>
     <string name="geri_bildirim_konu">Flows 의견</string>
     <string name="e_posta_uygulamasi_yok">이메일 앱이 없습니다. 주소: %1$s</string>
+    <string name="cokme_raporlari">충돌 보고서 보내기</string>
+    <string name="cokme_raporlari_aciklama">앱이 멈추면 기술 정보만 보내며 금액과 기록은 보내지 않습니다</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>

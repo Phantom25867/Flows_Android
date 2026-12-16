@@ -181,6 +181,15 @@ fun GoFlowsMainScreen(
     LaunchedEffect(settingsState.hideBalances) {
         BalancePrivacy.hidden = settingsState.hideBalances
     }
+    // Çökme raporları: kullanıcı Ayarlar > Gizlilik'ten kapatabilir. Geliştirme
+    // derlemelerinden rapor gönderilmez. Rapor tutar ya da işlem içermez.
+    LaunchedEffect(settingsState.crashReportsEnabled) {
+        val debuggable = (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        runCatching {
+            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                .setCrashlyticsCollectionEnabled(settingsState.crashReportsEnabled && !debuggable)
+        }
+    }
     // Bütçe dönemi başlangıç günü tüm ay gruplamalarına (yearMonthOf) uygulanır.
     SideEffect { BudgetPeriod.startDay = settingsState.budgetStartDay }
 

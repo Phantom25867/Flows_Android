@@ -788,3 +788,5 @@ geri_bildirim_gonder	Envoyer un avis
 geri_bildirim_aciklama	Écrivez-nous pour un bug, une idée ou une question
 geri_bildirim_konu	Avis sur Flows
 e_posta_uygulamasi_yok	Aucune application e-mail trouvée. Adresse : %1$s
+cokme_raporlari	Envoyer les rapports de plantage
+cokme_raporlari_aciklama	En cas de plantage, des détails techniques sont envoyés, sans montants ni opérations
