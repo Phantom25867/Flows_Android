@@ -110,7 +110,12 @@ fun GoFlowsMainScreen(
     var profileName by rememberSaveable { mutableStateOf(prefs.getString("profile_name", null) ?: profileEmail.substringBefore('@')) }
     var profilePhotoPath by rememberSaveable { mutableStateOf(prefs.getString("profile_photo_path", null)) }
     // Yeni kullanıcıda ülke ve para birimi cihaz bölgesinden gelir (desteklenmiyorsa ABD / USD).
-    val deviceCountry = remember { AppCountry.deviceDefault() }
+    // Bölge sistem yerel ayarından okunur: uygulamaya özel dil seçiliyse (Android 13+) Locale.getDefault()
+    // bölgesiz "pl" / "tr" olur ve kullanıcı yanlışlıkla ABD / USD ile başlardı.
+    val deviceCountry = remember {
+        val systemRegion = android.content.res.Resources.getSystem().configuration.locales[0]?.country
+        AppCountry.deviceDefault(systemRegion?.takeIf { it.isNotBlank() } ?: java.util.Locale.getDefault().country)
+    }
     var currency by rememberSaveable { mutableStateOf(prefs.getString("currency", null) ?: deviceCountry.defaultCurrency.displayLabel) }
     var country by rememberSaveable { mutableStateOf(prefs.getString("profile_country", null) ?: deviceCountry.storageName) }
 

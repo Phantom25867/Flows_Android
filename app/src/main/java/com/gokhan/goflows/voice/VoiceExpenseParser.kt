@@ -438,7 +438,7 @@ object VoiceExpenseParser {
         "it" to setOf("oggi", "ieri", "speso", "pagato", "comprato", "per", "al", "alla", "in", "il", "lo", "la", "i", "gli", "le", "un",
             "una", "e", "di", "del", "della", "euro", "centesimi", "ho", "con"),
         "pl" to setOf("dzisiaj", "dziś", "wczoraj", "wydałem", "wydałam", "zapłaciłem", "zapłaciłam", "kupiłem", "kupiłam", "za", "w", "na",
-            "do", "i", "z", "złotych", "złote", "zł", "groszy", "euro"),
+            "do", "i", "z", "złotych", "złote", "złoty", "zł", "groszy", "grosze", "euro"),
         "ja" to setOf("円", "で", "に", "を", "の", "は", "今日", "昨日", "払った", "買った"),
         "ko" to setOf("원", "에서", "에", "을", "를", "의", "은", "는", "오늘", "어제")
     )
@@ -499,7 +499,7 @@ object VoiceExpenseParser {
     )
 
     private val MINOR_UNIT = Regex(
-        """(?<!\p{IsLatin})(?:kuruş|cents?|centimes?|céntimos?|centavos?|centesimi|groszy|grosz|pence|penny|pennies|pfennig)(?!\p{L})|센트|セント"""
+        """(?<!\p{IsLatin})(?:kuruş|cents?|centimes?|céntimos?|centavos?|centesimi|groszy|grosze|grosz|pence|penny|pennies|pfennig)(?!\p{L})|센트|セント"""
     )
 
     private class Mention(val start: Int, val end: Int, val codes: List<String>)

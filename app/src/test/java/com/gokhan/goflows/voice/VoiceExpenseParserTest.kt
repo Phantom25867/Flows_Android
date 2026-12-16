@@ -111,6 +111,22 @@ class VoiceExpenseParserTest {
         assertEquals("0.50", VoiceExpenseParser.parse("50 cents", "en-US").amountText)
     }
 
+    @Test
+    fun `lehce grosze cogulu da kucuk birimdir`() {
+        // 2-4, 22-24 ... ile "grosze" denir; eskiden tutar 10 kalıyor, "Grosze" başlığa giriyordu.
+        val r = VoiceExpenseParser.parse("10 złotych 22 grosze bilet", "pl-PL")
+        assertEquals("10.22", r.amountText)
+        assertEquals("PLN", r.currencyCode)
+        assertEquals("Bilet", r.title)
+    }
+
+    @Test
+    fun `brezilya reali sembol ve kelimeyle taninir`() {
+        assertEquals("30.50", VoiceExpenseParser.parse("R$ 30,50 mercado", "pt-BR").amountText)
+        assertEquals("BRL", VoiceExpenseParser.parse("30 reais mercado", "pt-BR").currencyCode)
+        assertEquals("1500", VoiceExpenseParser.parse("gastei 1.500 reais no aluguel", "pt-BR").amountText)
+    }
+
     // --- Para birimi ---
 
     @Test

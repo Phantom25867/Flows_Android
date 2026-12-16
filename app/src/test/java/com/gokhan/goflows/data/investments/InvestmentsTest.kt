@@ -125,6 +125,22 @@ class InvestmentsTest {
     }
 
     @Test
+    fun `hedef pazarlarda turkiyeye ozel altin urunu cikmaz ve yerel borsa one alinir`() {
+        listOf(AppCountry.BRAZIL, AppCountry.POLAND, AppCountry.UK, AppCountry.USA).forEach { country ->
+            assertTrue(MetalCatalog.forCountry(country).all { it.source == PriceSource.GOLD_API })
+        }
+        assertEquals(listOf(".SA"), StockMarkets.suffixesFor(AppCountry.BRAZIL))
+        assertEquals(listOf(".WA"), StockMarkets.suffixesFor(AppCountry.POLAND))
+        assertEquals(listOf(".L"), StockMarkets.suffixesFor(AppCountry.UK))
+        assertEquals(listOf(".IS"), StockMarkets.suffixesFor(AppCountry.TURKEY))
+        val symbols = listOf("PETR4.SA", "PKO.WA", "VOD.L", "AAPL")
+        assertEquals("PETR4.SA", StockMarkets.rankForCountry(symbols, AppCountry.BRAZIL) { it }.first())
+        assertEquals("PKO.WA", StockMarkets.rankForCountry(symbols, AppCountry.POLAND) { it }.first())
+        assertEquals("VOD.L", StockMarkets.rankForCountry(symbols, AppCountry.UK) { it }.first())
+        assertEquals("AAPL", StockMarkets.rankForCountry(symbols, AppCountry.USA) { it }.first())
+    }
+
+    @Test
     fun `altin katalogu ulkeye gore degisir`() {
         val turkey = MetalCatalog.forCountry(AppCountry.TURKEY)
         assertTrue(turkey.any { it.code == "C" && it.source == PriceSource.ALTINKAYNAK })

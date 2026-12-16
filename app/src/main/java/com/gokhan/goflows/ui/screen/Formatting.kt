@@ -109,8 +109,7 @@ internal fun parseMoneyInput(
     allowZero: Boolean = false,
     locale: Locale = CurrencyPreference.locale
 ): Double? {
-    val cleaned = raw.trim()
-        .replace("₺", "")
+    val cleaned = MONEY_INPUT_CURRENCY_MARKS.replace(raw.trim(), "")
         .replace("\u00A0", "")
         .replace("\u202F", "")
         .replace(" ", "")
@@ -147,6 +146,19 @@ internal fun parseMoneyInput(
     return rounded.toDouble().takeIf { it.isFinite() && (allowZero || it > 0.0) }
 }
 
+/**
+ * Tutar alanına yazılan ya da yapıştırılan para birimi işaretleri ("R$ 45,90", "12,50 zł", "£12",
+ * "100 PLN"); eskiden yalnızca "₺" atılıyor, diğerlerinde tutar geçersiz sayılıyordu.
+ * Uzun işaretler önce denenir ki "R$" içindeki "$" ayrı kalmasın.
+ */
+private val MONEY_INPUT_CURRENCY_MARKS: Regex = run {
+    val marks = (AppCurrency.entries.flatMap { listOf(it.symbol, it.code) } + listOf("TL", "zl"))
+        .filter { it.isNotBlank() }
+        .distinct()
+        .sortedByDescending { it.length }
+    Regex(marks.joinToString("|") { Regex.escape(it) } + "|\\p{Sc}", RegexOption.IGNORE_CASE)
+}
+
 /** Binlik ayraçtan önceki ilk grup: 1–3 rakam, sıfırla başlamaz ("1", "12", "123"). */
 private val GROUPED_INTEGER_PART = Regex("^[1-9][0-9]{0,2}$")
 
@@ -168,6 +180,36 @@ internal fun formatNetCurrency(net: Double): String {
         else -> ""
     }
     return "$prefix${formatCurrency(net, showDecimals = true)}"
+}
+
+/**
+ * CSV dışa aktarımının ayraçları ülkenin sayı biçimine göre seçilir: ondalık ayracı virgül olan
+ * ülkelerde (Türkiye, Brezilya, Polonya) Excel alanları ";" ile ayırır, nokta olanlarda (ABD,
+ * Birleşik Krallık) "," ile. Eskiden her ülkede ";" ve ondalık virgül yazılıyordu; ABD/İngiltere
+ * Excel'inde tüm satır tek sütuna düşüyor, tutarlar metin sayılıyordu.
+ */
+internal data class CsvFormat(val delimiter: Char, val decimalSeparator: Char) {
+    /** Bilimsel gösterim ("1.0E7") olmadan, ülkenin ondalık ayracıyla, binlik ayracı olmadan yazar. */
+    fun amount(value: Double): String =
+        BigDecimal.valueOf(if (value.isFinite()) value else 0.0)
+            .setScale(2, RoundingMode.HALF_UP)
+            .toPlainString()
+            .replace('.', decimalSeparator)
+
+    /** Ayraç, tırnak ya da satır sonu içeren alanı tırnak içine alır. */
+    fun escape(value: String): String =
+        if (value.any { it == delimiter || it == '"' || it == '\n' || it == '\r' }) {
+            "\"" + value.replace("\"", "\"\"") + "\""
+        } else {
+            value
+        }
+
+    companion object {
+        fun forLocale(locale: Locale): CsvFormat {
+            val decimal = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+            return if (decimal == ',') CsvFormat(';', ',') else CsvFormat(',', '.')
+        }
+    }
 }
 
 /** Düzenleme/arama alanına yazılacak tutar metni (binlik ayracsız, virgüllü, gereksiz sıfırlar atılmış). */
