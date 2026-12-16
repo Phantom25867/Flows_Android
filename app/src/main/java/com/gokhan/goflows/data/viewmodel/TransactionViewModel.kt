@@ -10,6 +10,7 @@ import androidx.core.content.edit
 import com.gokhan.goflows.data.cloud.CloudModels
 import com.gokhan.goflows.data.cloud.CloudSyncRepository
 import com.gokhan.goflows.data.cloud.CollectionMirror
+import com.gokhan.goflows.data.family.FamilyRepository
 import com.gokhan.goflows.data.local.DefaultCategoriesSeeder
 import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.data.accounts.AccountBalances
@@ -51,6 +52,9 @@ class TransactionViewModel(
      * [com.gokhan.goflows.ui.screen.CloudSyncEffects] içinde eşitlenir.
      */
     val cloud = CloudSyncRepository(userId)
+
+    /** Aile bütçesi (ortak alan). Dinleme ana ekran açıkken [FamilyRepository.start] ile başlar. */
+    val family = FamilyRepository(userId, userPrefs)
     private var cloudListeners: List<ListenerRegistration> = emptyList()
     private val cloudJobs = mutableListOf<Job>()
 
@@ -412,6 +416,8 @@ class TransactionViewModel(
      */
     suspend fun deleteCloudData() = withContext(Dispatchers.IO) {
         stopCloudSync()
+        // Kişisel veriden önce aileden çıkılır (tek üyeyse aile silinir, yöneticiyse yöneticilik devredilir).
+        family.leaveAllForAccountDeletion()
         cloud.deleteAllUserData()
     }
 
@@ -477,6 +483,7 @@ class TransactionViewModel(
 
     override fun onCleared() {
         stopCloudSync()
+        family.stop()
         super.onCleared()
     }
 

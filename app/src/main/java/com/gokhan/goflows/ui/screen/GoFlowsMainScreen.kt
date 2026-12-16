@@ -97,6 +97,9 @@ fun GoFlowsMainScreen(
     val assetEntities by transactionViewModel.assets.collectAsState()
     val tradeEntities by transactionViewModel.assetTrades.collectAsState()
     var showInvestments by rememberSaveable { mutableStateOf(false) }
+    // Aile bütçesi (ortak alan): Genel Bakış kartından ve Ayarlar'dan açılır.
+    var showFamily by rememberSaveable { mutableStateOf(false) }
+    val familyState by transactionViewModel.family.state.collectAsState()
     // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
     val settingsPrefs = remember(context) { SettingsPreferences(context) }
@@ -212,6 +215,18 @@ fun GoFlowsMainScreen(
     // her zaman [transactions] içindeki özgün kayıt üzerinden yapılır (bkz. originalOf).
     val displayTransactions = remember(transactions.toList(), mainCurrency, exchangeRates) {
         transactions.map { it.inMainCurrency(mainCurrency, exchangeRates) }
+    }
+    // Genel Bakış'taki Aile kartı: bu dönemin aile harcaması, ailenin para biriminde.
+    val familyPeriod = yearMonthOf(System.currentTimeMillis())
+    val familyCardSummary = remember(familyState, exchangeRates, familyPeriod) {
+        familyState.household?.let { household ->
+            FamilyCardSummary(
+                name = household.name,
+                memberCount = household.memberUids.size,
+                expense = familySummaryOf(familyState, exchangeRates)?.expense ?: 0.0,
+                currency = familyCurrencyOf(household)
+            )
+        }
     }
     val unconvertedCount = displayTransactions.count {
         it.type != TransactionType.TRANSFER &&
@@ -338,6 +353,11 @@ fun GoFlowsMainScreen(
     var cloudSyncEnabled by remember { mutableStateOf(true) }
     // Hesap silme yarıda kalınca artırılır: eşitleme baştan (ilk eşitleme gibi) kurulur.
     var cloudSyncGeneration by remember { mutableIntStateOf(0) }
+    // Ailenin dinlenmesi ana ekran açıkken sürer; hesap silme yarıda kalırsa yeni nesille yeniden başlar.
+    DisposableEffect(userId, cloudSyncGeneration) {
+        transactionViewModel.family.start()
+        onDispose { transactionViewModel.family.stop() }
+    }
     CloudSyncEffects(
         viewModel = transactionViewModel,
         enabled = cloudSyncEnabled,
@@ -770,7 +790,7 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
-    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts && !showInvestments) {
+    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showBudgetChartDialog && !showAiInputHub && !showAccounts && !showInvestments && !showFamily) {
         activity?.moveTaskToBack(true)
     }
 
@@ -873,7 +893,9 @@ fun GoFlowsMainScreen(
                         accountCount = activeAccounts.size,
                         onAccountsCardClick = { showAccounts = true },
                         portfolio = portfolio,
-                        onInvestmentsCardClick = { showInvestments = true }
+                        onInvestmentsCardClick = { showInvestments = true },
+                        family = familyCardSummary,
+                        onFamilyCardClick = { showFamily = true }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
@@ -1094,6 +1116,9 @@ fun GoFlowsMainScreen(
                 onNewTransfer = { transferEditor = TransferEditorRequest(null) }
             )
         }
+
+        // Aile bütçesi ekranı (tam ekran overlay): ortak işlemler, limitler ve üyeler.
+        // Ayarlar'dan da açıldığı için Ayarlar'ın üstünde çizilir (aşağıda).
 
         // Yatırımlar ekranı (tam ekran overlay): altın, hisse, kripto; fiyatlar otomatik.
         if (showInvestments) {
@@ -1329,7 +1354,19 @@ fun GoFlowsMainScreen(
                 },
                 onLogout = onLogout,
                 accountUsesPassword = accountUsesPassword,
-                onDeleteAccount = deleteAccount
+                onDeleteAccount = deleteAccount,
+                onOpenFamily = { showFamily = true }
+            )
+        }
+
+        if (showFamily) {
+            FamilyScreen(
+                repository = transactionViewModel.family,
+                myUid = userId,
+                myName = profileName.ifBlank { profileEmail.substringBefore('@') },
+                defaultCurrency = mainCurrency,
+                rates = exchangeRates,
+                onBack = { showFamily = false }
             )
         }
 

@@ -124,6 +124,7 @@ import androidx.compose.material.icons.filled.CurrencyBitcoin
 import androidx.compose.material.icons.filled.Backup
 
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.FamilyRestroom
 
 import androidx.compose.material.icons.filled.CameraAlt
 
@@ -338,7 +339,9 @@ fun SettingsScreen(
     /** Hesabı ve buluttaki bütün veriyi siler; sonuç hata mesajıyla (başarıda null) döner. */
     onDeleteAccount: ((password: String, onResult: (String?) -> Unit) -> Unit)? = null,
     /** Firebase kullanıcısının kendi tercihleri (Drive bağlantısı burada tutulur). */
-    userPrefs: SharedPreferences? = null
+    userPrefs: SharedPreferences? = null,
+    /** Aile bütçesi ekranını açar (Bütçe ve Gizlilik bölümündeki satır). */
+    onOpenFamily: (() -> Unit)? = null
 ) {
 
     BackHandler(onBack = onBack)
@@ -1105,6 +1108,18 @@ fun SettingsScreen(
                 )
             }
             if (isBudgetExpanded) {
+                if (onOpenFamily != null) {
+                    item {
+                        SettingsCard {
+                            SettingsNavRow(
+                                icon = Icons.Default.FamilyRestroom,
+                                title = txt(R.string.fam_title),
+                                subtitle = txt(R.string.fam_settings_subtitle),
+                                onClick = onOpenFamily
+                            )
+                        }
+                    }
+                }
                 item {
                     SettingsCard {
                         SettingsExpandableRow(

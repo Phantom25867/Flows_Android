@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.toOffset
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
 import com.gokhan.goflows.data.reminders.UpcomingPayments
+import com.gokhan.goflows.data.family.FamilyModels
 import com.gokhan.goflows.data.model.TransactionType
 import kotlin.math.roundToInt
 import com.gokhan.goflows.i18n.txt
@@ -144,7 +145,9 @@ fun GenelBakisContent(
     accountCount: Int = 0,
     onAccountsCardClick: () -> Unit = {},
     portfolio: PortfolioSummary? = null,
-    onInvestmentsCardClick: () -> Unit = {}
+    onInvestmentsCardClick: () -> Unit = {},
+    family: FamilyCardSummary? = null,
+    onFamilyCardClick: () -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -163,7 +166,7 @@ fun GenelBakisContent(
     val upcoming = remember(transactions.toList(), upcomingHorizonDays) {
         UpcomingPayments.compute(transactions.toRecurringRecords(), upcomingHorizonDays)
     }
-    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount, portfolio) {
+    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount, portfolio, family) {
         val monthExpenses = currentMonthTransactions.filter { it.type == TransactionType.EXPENSE }
         val trackedSpent = monthExpenses.filter { it.category in categoryLimits }.sumOf { it.amount }
         DashboardFigures(
@@ -182,7 +185,8 @@ fun GenelBakisContent(
             accountsTotal = accountsTotal,
             accountsTotalApproximate = accountsTotalApproximate,
             accountCount = accountCount,
-            portfolio = portfolio
+            portfolio = portfolio,
+            family = family
         )
     }
 
@@ -366,6 +370,8 @@ fun GenelBakisContent(
                                 onAccountsCardClick()
                             } else if (card.type == DashboardCardType.INVESTMENTS && selectedId == null) {
                                 onInvestmentsCardClick()
+                            } else if (card.type == DashboardCardType.FAMILY && selectedId == null) {
+                                onFamilyCardClick()
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null
@@ -596,7 +602,8 @@ data class DashboardFigures(
     val accountsTotal: Double = 0.0,
     val accountsTotalApproximate: Boolean = false,
     val accountCount: Int = 0,
-    val portfolio: PortfolioSummary? = null
+    val portfolio: PortfolioSummary? = null,
+    val family: FamilyCardSummary? = null
 ) {
     val savingsPercent: Int?
         get() = if (savingsTarget > 0.0) ((savingsCurrent / savingsTarget) * 100).roundToInt() else null
@@ -637,6 +644,19 @@ internal fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigure
                 (if (portfolio?.approximate == true) "≈ " else "") + formatCurrency(portfolio?.total ?: 0.0),
                 portfolio?.takeIf { it.count > 0 }?.let { txtPlural(R.plurals.inv_count, it.count) } ?: txt(R.string.inv_card_empty),
                 GoldAccent
+            )
+        }
+        DashboardCardType.FAMILY -> {
+            val family = figures.family
+            CompactCardContent(
+                txt(R.string.fam_title),
+                if (family != null) formatCurrency(family.expense, currency = family.currency) else "—",
+                if (family != null) {
+                    "${family.name} · ${txt(R.string.fam_members_count, family.memberCount, FamilyModels.MAX_MEMBERS)}"
+                } else {
+                    txt(R.string.fam_card_empty)
+                },
+                themed(dark = Color(0xFFE29AAE), light = Color(0xFFB04A68))
             )
         }
         DashboardCardType.CARDS -> CompactCardContent(

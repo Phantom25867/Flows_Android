@@ -81,6 +81,7 @@ enum class DashboardCardType(
     PAYMENTS("payments", R.string.odemeler, R.string.yaklasan_faturalar_ve_sabit, false, true),
     ACCOUNTS("accounts", R.string.acc_title, R.string.acc_card_desc, false, true),
     INVESTMENTS("investments", R.string.inv_title, R.string.inv_card_desc, false, true),
+    FAMILY("family", R.string.fam_title, R.string.fam_card_desc, false, true),
     CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, false, false),
     LIMITS("limits", R.string.kategori_limitleri, R.string.market_yakit_ve_fatura, true, false),
     GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, false);
