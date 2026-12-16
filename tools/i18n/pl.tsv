@@ -809,3 +809,9 @@ cokme_raporlari_aciklama	Po awarii wysyłane są dane techniczne, bez kwot i wpi
 tekrarlayanlari_otomatik_isle	Automatycznie zapisuj płatności cykliczne
 tekrarlayanlari_otomatik_isle_aciklama	Dodaje wpis w dniu płatności; usuń go, jeśli nie zapłacono
 tekrarlayan_otomatik_islendi	Automatycznie zapisano płatności cykliczne: %1$d
+gunluk_hatirlatici	Codzienne przypomnienie
+gunluk_hatirlatici_aciklama	Przypomnij o wybranej porze, jeśli dziś nic nie zapisano
+gonderim_saati	Godzina przypomnienia
+gunluk_hatirlatici_metin	Dzisiaj nic jeszcze nie zapisałeś. Nie zapomnij dodać wydatków!
+gunluk_hatirlatici_test	Przetestuj przypomnienie teraz
+n_3_acik	Włączone: %1$s/3

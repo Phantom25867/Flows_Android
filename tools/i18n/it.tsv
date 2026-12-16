@@ -793,3 +793,9 @@ cokme_raporlari_aciklama	Se l'app si arresta, vengono inviati dati tecnici; mai 
 tekrarlayanlari_otomatik_isle	Registra automaticamente i pagamenti ricorrenti
 tekrarlayanlari_otomatik_isle_aciklama	Aggiunge la voce nel giorno previsto; eliminala se non è stata pagata
 tekrarlayan_otomatik_islendi	%1$d pagamento/i ricorrente/i registrato/i automaticamente
+gunluk_hatirlatici	Promemoria giornaliero
+gunluk_hatirlatici_aciklama	Ti avvisa all'orario scelto se oggi non hai registrato nulla
+gonderim_saati	Orario del promemoria
+gunluk_hatirlatici_metin	Oggi non hai ancora registrato nulla. Non dimenticare di aggiungere le tue spese!
+gunluk_hatirlatici_test	Prova il promemoria ora
+n_3_acik	%1$s/3 attivi

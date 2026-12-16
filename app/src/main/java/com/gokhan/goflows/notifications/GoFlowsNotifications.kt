@@ -30,6 +30,7 @@ object GoFlowsNotifications {
 
     const val CHANNEL_BUDGET = "budget_alerts"
     const val CHANNEL_PAYMENTS = "payment_reminders"
+    const val CHANNEL_DAILY = "daily_reminder"
 
     fun ensureChannels(context: Context) {
         Strings.ensure(context)
@@ -42,6 +43,11 @@ object GoFlowsNotifications {
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_PAYMENTS, txt(R.string.odeme_hatirlaticilari), NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = txt(R.string.yaklasan_sabit_odemeler)
+            }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL_DAILY, txt(R.string.gunluk_hatirlatici), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = txt(R.string.gunluk_hatirlatici_aciklama)
             }
         )
     }

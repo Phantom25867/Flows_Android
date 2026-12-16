@@ -793,3 +793,9 @@ cokme_raporlari_aciklama	Se o app falhar, são enviados dados técnicos; nunca v
 tekrarlayanlari_otomatik_isle	Registrar pagamentos recorrentes automaticamente
 tekrarlayanlari_otomatik_isle_aciklama	Adiciona o registro no dia; apague se não foi pago
 tekrarlayan_otomatik_islendi	%1$d pagamento(s) recorrente(s) registrado(s) automaticamente
+gunluk_hatirlatici	Lembrete diário
+gunluk_hatirlatici_aciklama	Avisa no horário escolhido se nada foi registrado hoje
+gonderim_saati	Horário do lembrete
+gunluk_hatirlatici_metin	Você ainda não registrou nada hoje. Não esqueça de adicionar seus gastos!
+gunluk_hatirlatici_test	Testar o lembrete agora
+n_3_acik	%1$s/3 ativados

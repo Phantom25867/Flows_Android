@@ -793,3 +793,9 @@ cokme_raporlari_aciklama	En cas de plantage, des détails techniques sont envoy�
 tekrarlayanlari_otomatik_isle	Enregistrer les paiements récurrents automatiquement
 tekrarlayanlari_otomatik_isle_aciklama	Ajoute l'opération le jour prévu ; supprime-la si elle n'a pas été payée
 tekrarlayan_otomatik_islendi	%1$d paiement(s) récurrent(s) enregistré(s) automatiquement
+gunluk_hatirlatici	Rappel quotidien
+gunluk_hatirlatici_aciklama	Rappel à l'heure choisie si rien n'a été saisi aujourd'hui
+gonderim_saati	Heure du rappel
+gunluk_hatirlatici_metin	Vous n'avez encore rien saisi aujourd'hui. N'oubliez pas d'ajouter vos dépenses !
+gunluk_hatirlatici_test	Tester le rappel maintenant
+n_3_acik	%1$s/3 activé(s)

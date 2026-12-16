@@ -748,6 +748,12 @@
     <string name="tekrarlayanlari_otomatik_isle">정기 결제 자동 기록</string>
     <string name="tekrarlayanlari_otomatik_isle_aciklama">결제일에 기록을 추가합니다. 결제하지 않았다면 삭제하세요</string>
     <string name="tekrarlayan_otomatik_islendi">정기 결제 %1$d건이 자동으로 기록되었습니다</string>
+    <string name="gunluk_hatirlatici">매일 알림</string>
+    <string name="gunluk_hatirlatici_aciklama">오늘 아직 기록이 없으면 선택한 시간에 알려줘요</string>
+    <string name="gonderim_saati">알림 시간</string>
+    <string name="gunluk_hatirlatici_metin">오늘 아직 기록하지 않았어요. 지출 기록을 잊지 마세요!</string>
+    <string name="gunluk_hatirlatici_test">지금 알림 테스트</string>
+    <string name="n_3_acik">%1$s/3 켬</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>

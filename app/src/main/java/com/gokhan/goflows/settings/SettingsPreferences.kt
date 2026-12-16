@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.first
+import com.gokhan.goflows.data.reminders.DailyReminderSchedule
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -34,7 +35,9 @@ data class SettingsUiState(
     val budgetAlertsEnabled: Boolean = true,
     val paymentRemindersEnabled: Boolean = true,
     val crashReportsEnabled: Boolean = true,
-    val autoRecordRecurring: Boolean = true
+    val autoRecordRecurring: Boolean = true,
+    val dailyReminderEnabled: Boolean = true,
+    val dailyReminderMinutes: Int = DailyReminderSchedule.DEFAULT_MINUTES
 )
 
 // -----------------------------------------------------------------------------
@@ -73,6 +76,10 @@ class SettingsPreferences(private val context: Context) {
         val CRASH_REPORTS = booleanPreferencesKey("crash_reports_enabled")
         val AUTO_RECORD_RECURRING = booleanPreferencesKey("auto_record_recurring")
         val DISMISSED_AUTO_RECORDS = stringSetPreferencesKey("dismissed_auto_records")
+        val DAILY_REMINDER = booleanPreferencesKey("daily_reminder_enabled")
+        val DAILY_REMINDER_MINUTES = intPreferencesKey("daily_reminder_minutes")
+        val DEVICE_TIME_ZONE = stringPreferencesKey("device_time_zone")
+        val FCM_TOKEN = stringPreferencesKey("fcm_token")
     }
 
     /** Ayarlar akışı; herhangi bir alan değiştiğinde yeni durum yayılır. */
@@ -86,7 +93,11 @@ class SettingsPreferences(private val context: Context) {
             budgetAlertsEnabled = prefs[Keys.BUDGET_ALERTS] ?: true,
             paymentRemindersEnabled = prefs[Keys.PAYMENT_REMINDERS] ?: true,
             crashReportsEnabled = prefs[Keys.CRASH_REPORTS] ?: true,
-            autoRecordRecurring = prefs[Keys.AUTO_RECORD_RECURRING] ?: true
+            autoRecordRecurring = prefs[Keys.AUTO_RECORD_RECURRING] ?: true,
+            dailyReminderEnabled = prefs[Keys.DAILY_REMINDER] ?: true,
+            dailyReminderMinutes = DailyReminderSchedule.normalize(
+                prefs[Keys.DAILY_REMINDER_MINUTES] ?: DailyReminderSchedule.DEFAULT_MINUTES
+            )
         )
     }
 
@@ -116,6 +127,20 @@ class SettingsPreferences(private val context: Context) {
 
     suspend fun setAutoRecordRecurring(value: Boolean) =
         context.settingsDataStore.edit { it[Keys.AUTO_RECORD_RECURRING] = value }
+
+    suspend fun setDailyReminderEnabled(value: Boolean) =
+        context.settingsDataStore.edit { it[Keys.DAILY_REMINDER] = value }
+
+    suspend fun setDailyReminderMinutes(value: Int) =
+        context.settingsDataStore.edit { it[Keys.DAILY_REMINDER_MINUTES] = DailyReminderSchedule.normalize(value) }
+
+    /** Cihazın saat dilimi (ör. Europe/Istanbul); her açılışta güncellenir. */
+    suspend fun setDeviceTimeZone(value: String) =
+        context.settingsDataStore.edit { it[Keys.DEVICE_TIME_ZONE] = value }
+
+    /** FCM kayıt belirteci; Firebase yenilediğinde güncellenir. */
+    suspend fun setFcmToken(value: String) =
+        context.settingsDataStore.edit { it[Keys.FCM_TOKEN] = value }
 
     /** Kaydedilmiş (varsayılanları değil) güncel ayarlar; açılışta tek seferlik okumak için. */
     suspend fun currentSettings(): SettingsUiState = settings.first()

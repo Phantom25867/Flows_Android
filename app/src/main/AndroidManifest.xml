@@ -56,6 +56,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Günlük hatırlatıcı: sunucudan gelen FCM veri mesajları ve belirteç yenilemeleri. -->
+        <service
+            android:name=".notifications.DailyReminderService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <!-- Tam çözünürlüklü fiş fotoğrafının kamera uygulamasına yazdırılması için gerekli. -->
         <provider
             android:name="androidx.core.content.FileProvider"

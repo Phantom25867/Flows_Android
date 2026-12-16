@@ -157,6 +157,10 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.runtime.DisposableEffect
 import com.gokhan.goflows.notifications.GoFlowsNotifications
+import com.gokhan.goflows.notifications.DailyReminder
+import com.gokhan.goflows.data.reminders.DailyReminderSchedule
+import androidx.compose.material.icons.filled.AccessTime
+import androidx.compose.material.icons.filled.Schedule
 import com.gokhan.goflows.notifications.ReminderWorker
 import androidx.compose.material.icons.filled.Public
 
@@ -407,6 +411,11 @@ fun SettingsScreen(
     var showPhotoSourceDialog by remember { mutableStateOf(false) }
     var showHorizonDialog by remember { mutableStateOf(false) }
     var showBudgetDialog by remember { mutableStateOf(false) }
+    var showReminderTimeDialog by remember { mutableStateOf(false) }
+    // Geliştirici derlemesinde "şimdi test et" satırı görünür (yayın derlemesinde gizli).
+    val isDebuggable = remember {
+        (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    }
     var isRegionalSettingsExpanded by remember { mutableStateOf(false) }
     var isBudgetSettingsExpanded by remember { mutableStateOf(false) }
     var isPrivacyExpanded by remember { mutableStateOf(false) }
@@ -1051,15 +1060,19 @@ fun SettingsScreen(
                 }
                 item {
                     SettingsCard {
-                        val enabledCount = listOf(state.budgetAlertsEnabled, state.paymentRemindersEnabled).count { it }
+                        val enabledCount = listOf(
+                            state.budgetAlertsEnabled,
+                            state.paymentRemindersEnabled,
+                            state.dailyReminderEnabled
+                        ).count { it }
                         SettingsExpandableRow(
                             icon = Icons.Default.NotificationsActive,
                             title = txt(R.string.bildirimler),
                             subtitle = txt(R.string.butce_ve_odeme_hatirlatici),
                             summary = when (enabledCount) {
                                 0 -> txt(R.string.kapali)
-                                2 -> txt(R.string.acik)
-                                else -> txt(R.string.n_2_acik, enabledCount)
+                                3 -> txt(R.string.acik)
+                                else -> txt(R.string.n_3_acik, enabledCount)
                             },
                             expanded = isNotificationsExpanded,
                             onToggle = { isNotificationsExpanded = !isNotificationsExpanded }
@@ -1096,6 +1109,34 @@ fun SettingsScreen(
                                     if (checked && !canPostNotifications) requestNotificationAccess()
                                 }
                             )
+                            SettingsSubDivider()
+                            SettingsSubSwitchRow(
+                                icon = Icons.Default.Schedule,
+                                title = txt(R.string.gunluk_hatirlatici),
+                                subtitle = txt(R.string.gunluk_hatirlatici_aciklama),
+                                checked = state.dailyReminderEnabled,
+                                onCheckedChange = { checked ->
+                                    scope.launch { settingsPrefs.setDailyReminderEnabled(checked) }
+                                    if (checked && !canPostNotifications) requestNotificationAccess()
+                                }
+                            )
+                            if (state.dailyReminderEnabled) {
+                                SettingsSubDivider()
+                                SettingsSubRow(
+                                    icon = Icons.Default.AccessTime,
+                                    title = txt(R.string.gonderim_saati),
+                                    value = DailyReminderSchedule.format(state.dailyReminderMinutes),
+                                    onClick = { showReminderTimeDialog = true }
+                                )
+                            }
+                            if (isDebuggable) {
+                                SettingsSubDivider()
+                                SettingsSubRow(
+                                    icon = Icons.Default.NotificationsActive,
+                                    title = txt(R.string.gunluk_hatirlatici_test),
+                                    onClick = { scope.launch { DailyReminder.handle(context, force = true) } }
+                                )
+                            }
                         }
                     }
                 }
@@ -2104,6 +2145,17 @@ fun SettingsScreen(
 
 
 
+    if (showReminderTimeDialog) {
+        ReminderTimeDialog(
+            selectedMinutes = state.dailyReminderMinutes,
+            onSelect = { minutes ->
+                scope.launch { settingsPrefs.setDailyReminderMinutes(minutes) }
+                showReminderTimeDialog = false
+            },
+            onDismiss = { showReminderTimeDialog = false }
+        )
+    }
+
     if (resetStep == 1) {
 
         AlertDialog(
@@ -2723,6 +2775,47 @@ private fun SettingsSubDivider() {
 }
 
 /** Alt panel satırı: ana satırlardan daha küçük ve sade, böylece hiyerarşi net görünür. */
+/** Günlük hatırlatıcı saatini 15 dakikalık adımlarla (19:00–23:30) seçtiren diyalog. */
+@Composable
+private fun ReminderTimeDialog(
+    selectedMinutes: Int,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = GoFlowsColors.card,
+        title = { Text(txt(R.string.gonderim_saati), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                DailyReminderSchedule.options.forEach { minutes ->
+                    val selected = minutes == selectedMinutes
+                    Text(
+                        text = DailyReminderSchedule.format(minutes),
+                        color = if (selected) GoFlowsColors.accent else GoFlowsColors.textPrimary,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                        fontSize = 16.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onSelect(minutes) }
+                            .padding(horizontal = 12.dp, vertical = 12.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+            }
+        }
+    )
+}
+
 @Composable
 private fun SettingsSubRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,

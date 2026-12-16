@@ -777,3 +777,9 @@ cokme_raporlari_aciklama	Uygulama çökerse teknik bilgi gönderilir; tutar ve k
 tekrarlayanlari_otomatik_isle	Tekrarlayanları kendiliğinden işle
 tekrarlayanlari_otomatik_isle_aciklama	Günü gelince kaydı ekler; ödenmediyse silebilirsin
 tekrarlayan_otomatik_islendi	%1$d tekrarlayan ödeme kendiliğinden işlendi
+gunluk_hatirlatici	Günlük hatırlatıcı
+gunluk_hatirlatici_aciklama	Gün içinde kayıt girilmediyse seçtiğin saatte hatırlat
+gonderim_saati	Gönderim saati
+gunluk_hatirlatici_metin	Bugün henüz kayıt girmedin. Harcamalarını eklemeyi unutma!
+gunluk_hatirlatici_test	Hatırlatıcıyı şimdi test et
+n_3_acik	%1$s/3 açık

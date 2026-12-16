@@ -1,6 +1,7 @@
 package com.gokhan.goflows
 
 import android.content.Context
+import androidx.lifecycle.lifecycleScope
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -53,6 +54,7 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         Strings.bind(this)
+        com.gokhan.goflows.notifications.DailyReminder.registerDevice(this, lifecycleScope)
         // Tema ilk kareden önce okunur; böylece açılışta yanlış temanın renkleri görünmez.
         ThemeState.load(this)
         ThemeState.systemDark =

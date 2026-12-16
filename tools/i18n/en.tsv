@@ -777,3 +777,9 @@ cokme_raporlari_aciklama	If the app crashes, technical details are sent; no amou
 tekrarlayanlari_otomatik_isle	Record recurring payments automatically
 tekrarlayanlari_otomatik_isle_aciklama	Adds the record on its day; delete it if it wasn't paid
 tekrarlayan_otomatik_islendi	%1$d recurring payment(s) recorded automatically
+gunluk_hatirlatici	Daily reminder
+gunluk_hatirlatici_aciklama	Remind me at the chosen time if nothing was logged today
+gonderim_saati	Reminder time
+gunluk_hatirlatici_metin	You haven't logged anything today. Don't forget to add your spending!
+gunluk_hatirlatici_test	Test the reminder now
+n_3_acik	%1$s/3 on
