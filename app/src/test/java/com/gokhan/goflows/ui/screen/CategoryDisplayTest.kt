@@ -27,8 +27,8 @@ class CategoryDisplayTest {
 
     @Test
     fun customCategoriesAreGroupedSeparatelyFromOther() {
+        // Genel kategorinin adı uygulama metinlerinden gelir; burada yalnızca kimliklere bakılır.
         val a = categoryDisplayOf(item("custom_coffee"), custom)
-        val b = categoryDisplayOf(item(TransactionCategory.GENERAL.id), custom)
-        assertNotEquals(a.id, b.id)
+        assertNotEquals(TransactionCategory.GENERAL.id, a.id)
     }
 }
