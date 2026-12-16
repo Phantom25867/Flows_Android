@@ -174,7 +174,7 @@ class ReceiptOcrParseTest {
 
         val result = parseReceiptText(receipt)
 
-        assertEquals("CarrefourSA", result.title)
+        assertEquals("Carrefour", result.title)
         assertEquals(20.00, result.amount!!, 0.001)
     }
 }

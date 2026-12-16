@@ -551,9 +551,8 @@ fun SettingsScreen(
 
     val backupTimeText = if (state.lastBackupAtMillis > 0L) {
 
-        txt(R.string.son) + SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr"))
-
-            .format(Date(state.lastBackupAtMillis))
+        // Arayüz dilinin tarih/saat biçimi (en-US: "Dec 16, 2026, 2:30 PM"; pt-BR: "16 de dez. de 2026 14:30").
+        txt(R.string.son) + formatLocalized("yMMMdjmm", state.lastBackupAtMillis)
 
     } else {
 
@@ -3142,36 +3141,32 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 
 
-/** Noktalı virgül ayraçlı, Türkçe Excel uyumlu CSV üretir. */
+/** Ülkenin sayı biçimine uygun ayraçlarla (bkz. [CsvFormat]) Excel uyumlu CSV üretir. */
 
 private fun buildTransactionsCsv(
     transactions: List<TransactionItem>,
     customCategories: Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity> = emptyMap()
 ): String {
 
-    fun escape(value: String): String =
+    val csv = CsvFormat.forLocale(CurrencyPreference.locale)
 
-        if (value.any { it == ';' || it == '"' || it == '\n' || it == '\r' }) {
-
-            "\"" + value.replace("\"", "\"\"") + "\""
-
-        } else {
-
-            value
-
-        }
+    fun escape(value: String): String = csv.escape(value)
 
 
 
-    val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.forLanguageTag("tr"))
+    // ISO tarih (2026-12-16 14:30) her dildeki Excel'de tarih olarak okunur; "dd.MM.yyyy" ABD'de okunmuyordu.
+    val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.ROOT)
 
     return buildString {
+
+        // UTF-8 BOM: masaüstü Excel'i onsuz dosyayı ANSI sanıyor, "Alimentação", "Żabka", "Ulaşım" bozuk görünüyordu.
+        append('\uFEFF')
 
         appendLine(
 
             listOf(txt(R.string.tarih), txt(R.string.baslik), txt(R.string.kategori), txt(R.string.tur), txt(R.string.tutar), txt(R.string.odeme_yontemi), txt(R.string.tekrarlayan))
 
-                .joinToString(";") { escape(it) }
+                .joinToString(csv.delimiter.toString()) { escape(it) }
 
         )
 
@@ -3193,13 +3188,13 @@ private fun buildTransactionsCsv(
                         TransactionType.TRANSFER -> txt(R.string.transfer)
                     },
 
-                    item.amount.toString().replace('.', ','),
+                    csv.amount(item.amount),
 
                     item.paymentMethod.label,
 
                     if (item.isRecurring) item.recurringFrequency.name else "-"
 
-                ).joinToString(";") { escape(it) }
+                ).joinToString(csv.delimiter.toString()) { escape(it) }
 
             )
 

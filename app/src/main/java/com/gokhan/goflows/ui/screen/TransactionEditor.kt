@@ -611,7 +611,7 @@ internal fun TransactionEditorSheet(
                     },
                 singleLine = true,
                 label = { Text(txt(R.string.tutar)) },
-                placeholder = { Text("0,00", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GoFlowsColors.textSecondary.copy(alpha = 0.5f)) },
+                placeholder = { Text(formatAmount(0.0, stripZeros = false), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GoFlowsColors.textSecondary.copy(alpha = 0.5f)) },
                 suffix = {
                     // Para birimi seçici: farklı birimde (ör. yurt dışı) harcama girilebilir.
                     Box {

@@ -52,4 +52,25 @@ class CurrencyModelsTest {
         assertEquals(AppCurrency.EUR, AppCountry.fromName("Almanya").defaultCurrency)
         assertEquals(AppCountry.TURKEY, AppCountry.fromName("Atlantis"))
     }
+
+    @Test
+    fun `hedef pazarlarin bolgeden ulke para birimi ve sayi bicimi`() {
+        val expected = mapOf(
+            "BR" to Triple(AppCountry.BRAZIL, AppCurrency.BRL, "pt-BR"),
+            "PL" to Triple(AppCountry.POLAND, AppCurrency.PLN, "pl-PL"),
+            "GB" to Triple(AppCountry.UK, AppCurrency.GBP, "en-GB"),
+            "US" to Triple(AppCountry.USA, AppCurrency.USD, "en-US"),
+            "TR" to Triple(AppCountry.TURKEY, AppCurrency.TRY, "tr-TR")
+        )
+        expected.forEach { (region, value) ->
+            val (country, currency, tag) = value
+            assertEquals(country, AppCountry.deviceDefault(region))
+            assertEquals(country, AppCountry.fromRegion(region.lowercase()))
+            assertEquals(currency, country.defaultCurrency)
+            assertEquals(tag, country.locale.toLanguageTag())
+        }
+        // Bölgesiz yerel ayar (uygulamaya özel dil "pl") ABD'ye düşer; bu yüzden ekran sistem bölgesini verir.
+        assertEquals(AppCountry.USA, AppCountry.deviceDefault(""))
+        assertEquals(AppCountry.USA, AppCountry.deviceDefault(null))
+    }
 }

@@ -438,7 +438,7 @@ object VoiceExpenseParser {
         "it" to setOf("oggi", "ieri", "speso", "pagato", "comprato", "per", "al", "alla", "in", "il", "lo", "la", "i", "gli", "le", "un",
             "una", "e", "di", "del", "della", "euro", "centesimi", "ho", "con"),
         "pl" to setOf("dzisiaj", "dziś", "wczoraj", "wydałem", "wydałam", "zapłaciłem", "zapłaciłam", "kupiłem", "kupiłam", "za", "w", "na",
-            "do", "i", "z", "złotych", "złote", "zł", "groszy", "euro"),
+            "do", "i", "z", "złotych", "złote", "złoty", "zł", "groszy", "grosze", "euro"),
         "ja" to setOf("円", "で", "に", "を", "の", "は", "今日", "昨日", "払った", "買った"),
         "ko" to setOf("원", "에서", "에", "을", "를", "의", "은", "는", "오늘", "어제")
     )
@@ -499,8 +499,11 @@ object VoiceExpenseParser {
     )
 
     private val MINOR_UNIT = Regex(
-        """(?<!\p{IsLatin})(?:kuruş|cents?|centimes?|céntimos?|centavos?|centesimi|groszy|grosz|pence|penny|pennies|pfennig)(?!\p{L})|센트|セント"""
+        """(?<!\p{IsLatin})(?:kuruş|cents?|centimes?|céntimos?|centavos?|centesimi|groszy|grosze|grosz|pence|penny|pennies|pfennig)(?!\p{L})|센트|セント"""
     )
+
+    /** Büyük ve küçük birim arasındaki bağlaç: it/pt "e", pl "i", es "y", fr "et", de "und", en "and", tr "ve". */
+    private val MINOR_CONNECTOR = Regex("""^\s+(?:e|i|y|et|und|and|ve)(?=\s)""")
 
     private class Mention(val start: Int, val end: Int, val codes: List<String>)
 
@@ -571,7 +574,9 @@ object VoiceExpenseParser {
             var text = value
             // Büyük birimden sonra gelen küçük birim: "12 lira 50 kuruş", "12 euros 50", "£12 and 50 pence" değil.
             if (mention.start >= end && '.' !in value) {
-                val rest = flat.substring(mention.end)
+                // "12 euro e 50", "12 zł i 50 groszy": aradaki bağlaç atlanır.
+                val skip = MINOR_CONNECTOR.find(flat.substring(mention.end))?.value?.length ?: 0
+                val rest = flat.substring(mention.end + skip)
                 val minorNumber = SMALL_NUMBER.find(rest)
                 if (minorNumber != null && rest.substring(0, minorNumber.range.first).all { it.isWhitespace() }) {
                     val afterNumber = rest.substring(minorNumber.range.last + 1)
@@ -579,7 +584,7 @@ object VoiceExpenseParser {
                     val isLast = afterNumber.all { !it.isLetterOrDigit() }
                     if (minorWord != null || (isLast && minorNumber.value.length == 2)) {
                         text = "$value." + minorNumber.value.padStart(2, '0')
-                        val base = mention.end
+                        val base = mention.end + skip
                         consumed += (base + minorNumber.range.first) until (base + minorNumber.range.last + 1)
                         if (minorWord != null) {
                             val wordStart = base + minorNumber.range.last + 1 + minorWord.range.first
