@@ -65,7 +65,7 @@ class ReceiptOcrTest {
         assertEquals("EUR", result.currencyCode)
         assertEquals(1_250.50, result.totalAmount ?: 0.0, 0.001)
         assertEquals(ValidationStatus.EXACT_MATCH, result.validationStatus)
-        assertEquals("CarrefourSA", result.merchantName)
+        assertEquals("Carrefour", result.merchantName)
     }
 
     @Test

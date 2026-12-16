@@ -94,6 +94,78 @@ class ReceiptOcrMultilingualTest {
 
     private val brazil = ReceiptTextAnalyzer(Locale.forLanguageTag("pt-BR"))
     private val poland = ReceiptTextAnalyzer(Locale.forLanguageTag("pl-PL"))
+    private val italy = ReceiptTextAnalyzer(Locale.forLanguageTag("it-IT"))
+
+    @Test
+    fun `italya documento commerciale fisinde contante ve resto toplam sayilmaz`() {
+        val receipt = """
+            ESSELUNGA S.P.A.
+            PARTITA IVA 01255720169
+            DOCUMENTO COMMERCIALE
+            DESCRIZIONE IVA PREZZO(€)
+            LATTE INTERO 4,00% 1,29
+            PANE 4,00% 2,50
+            DETERSIVO 22,00% 5,99
+            TOTALE COMPLESSIVO 9,78
+            DI CUI IVA 1,23
+            PAGAMENTO CONTANTE 20,00
+            RESTO 10,22
+            IMPORTO PAGATO 9,78
+        """.trimIndent()
+
+        val result = italy.analyze(receipt)
+
+        assertEquals(9.78, result.amount!!, 0.001)
+        assertEquals("EUR", result.currencyCode)
+        assertEquals(1.23, result.taxAmount, 0.001)
+        assertEquals(PaymentMethod.CASH, result.paymentMethod)
+        assertEquals("Esselunga", result.merchantName)
+        assertEquals(listOf(1.29, 2.5, 5.99), result.items.map { it.amount })
+    }
+
+    @Test
+    fun `italya fisinde bancomat banka karti ve noktali binlik okunur`() {
+        val receipt = """
+            CONAD SUPERSTORE
+            TELEVISORE 1.234,56
+            TOTALE COMPLESSIVO 1.234,56
+            PAGAMENTO ELETTRONICO 1.234,56
+            BANCOMAT
+        """.trimIndent()
+
+        val result = italy.analyze(receipt)
+
+        assertEquals(1234.56, result.amount!!, 0.001)
+        assertEquals(PaymentMethod.DEBIT_CARD, result.paymentMethod)
+        assertEquals("Conad", result.merchantName)
+        assertEquals(listOf(1234.56), result.items.map { it.amount })
+    }
+
+    @Test
+    fun `carta igienica urun olarak kalir ve srl sirket eki atilir`() {
+        val receipt = """
+            ALIMENTARI ROSSI SRL
+            CARTA IGIENICA 3,49
+            ACQUA 0,99
+            TOTALE 4,48
+        """.trimIndent()
+
+        val result = italy.analyze(receipt)
+
+        assertEquals(4.48, result.amount!!, 0.001)
+        assertEquals(listOf(3.49, 0.99), result.items.map { it.amount })
+        assertEquals("Alimentari Rossi", result.merchantName)
+    }
+
+    @Test
+    fun `turkiye disindaki carrefour fisi CarrefourSA olarak adlandirilmaz`() {
+        assertEquals("Carrefour", italy.analyze("CARREFOUR MARKET\nACQUA 0,99\nTOTALE 0,99").merchantName)
+        assertEquals(
+            "CarrefourSA",
+            ReceiptTextAnalyzer(Locale.forLanguageTag("tr-TR")).analyze("CARREFOURSA\nEKMEK 15,00\nTOPLAM 15,00").merchantName
+        )
+    }
+
 
     @Test
     fun `brezilya nfce fisinde Lei 12741 RON sanilmaz ve odenecek tutar secilir`() {

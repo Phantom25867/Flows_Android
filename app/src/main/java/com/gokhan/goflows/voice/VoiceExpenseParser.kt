@@ -502,6 +502,9 @@ object VoiceExpenseParser {
         """(?<!\p{IsLatin})(?:kuruş|cents?|centimes?|céntimos?|centavos?|centesimi|groszy|grosze|grosz|pence|penny|pennies|pfennig)(?!\p{L})|센트|セント"""
     )
 
+    /** Büyük ve küçük birim arasındaki bağlaç: it/pt "e", pl "i", es "y", fr "et", de "und", en "and", tr "ve". */
+    private val MINOR_CONNECTOR = Regex("""^\s+(?:e|i|y|et|und|and|ve)(?=\s)""")
+
     private class Mention(val start: Int, val end: Int, val codes: List<String>)
 
     private fun currencyMentions(flat: String): List<Mention> {
@@ -571,7 +574,9 @@ object VoiceExpenseParser {
             var text = value
             // Büyük birimden sonra gelen küçük birim: "12 lira 50 kuruş", "12 euros 50", "£12 and 50 pence" değil.
             if (mention.start >= end && '.' !in value) {
-                val rest = flat.substring(mention.end)
+                // "12 euro e 50", "12 zł i 50 groszy": aradaki bağlaç atlanır.
+                val skip = MINOR_CONNECTOR.find(flat.substring(mention.end))?.value?.length ?: 0
+                val rest = flat.substring(mention.end + skip)
                 val minorNumber = SMALL_NUMBER.find(rest)
                 if (minorNumber != null && rest.substring(0, minorNumber.range.first).all { it.isWhitespace() }) {
                     val afterNumber = rest.substring(minorNumber.range.last + 1)
@@ -579,7 +584,7 @@ object VoiceExpenseParser {
                     val isLast = afterNumber.all { !it.isLetterOrDigit() }
                     if (minorWord != null || (isLast && minorNumber.value.length == 2)) {
                         text = "$value." + minorNumber.value.padStart(2, '0')
-                        val base = mention.end
+                        val base = mention.end + skip
                         consumed += (base + minorNumber.range.first) until (base + minorNumber.range.last + 1)
                         if (minorWord != null) {
                             val wordStart = base + minorNumber.range.last + 1 + minorWord.range.first

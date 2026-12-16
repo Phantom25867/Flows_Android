@@ -722,7 +722,7 @@ private val TOTAL_POSITIVE_KEYWORDS = listOf(
     "TPLM", "TOPLAM", "SUMME", "GESAMTBETRAG", "GESAMT", "ENDSUMME", "ZU ZAHLEN",
     "TOTAL TTC", "TOTAL DUE", "TOTAL AMOUNT", "TOTAL PAID", "AMOUNT DUE",
     "BALANCE DUE", "GRAND TOTAL", "MONTANT TOTAL", "TOTAL A PAGAR", "NET A PAYER",
-    "TOTAL", "TOTALE", "IMPORTE TOTAL", "IMPORTE", "VALOR TOTAL", "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "RAZEM", "SUMA", "合計", "お会計", "お買上計", "합계", "총액", "결제금액", "받을금액"
+    "TOTALE COMPLESSIVO", "TOTAL", "TOTALE", "IMPORTE TOTAL", "IMPORTE", "VALOR TOTAL", "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "RAZEM", "SUMA", "合計", "お会計", "お買上計", "합계", "총액", "결제금액", "받을금액"
 )
 
 private val TOTAL_HARD_MASK_KEYWORDS = listOf(
@@ -736,7 +736,9 @@ private val TOTAL_HARD_MASK_KEYWORDS = listOf(
     // pt-BR: para üstü, ödeme şekilleri, ürün adedi satırı ("Qtd. total de itens 3"), vergi bilgisi
     "TROCO", "DINHEIRO", "CARTÃO", "CARTAO", "PIX", "QTD", "QTDE", "QUANTIDADE", "TRIBUTOS",
     // pl: para üstü, ödeme şekilleri, KDV matrahı ("Sprzedaż opodatkowana A")
-    "RESZTA", "GOTÓWKA", "GOTOWKA", "KARTA", "SPRZEDAŻ", "SPRZEDAZ", "小計", "消費税", "内税", "外税", "お預り", "お釣り", "소계", "부가세", "거스름돈"
+    "RESZTA", "GOTÓWKA", "GOTOWKA", "KARTA", "SPRZEDAŻ", "SPRZEDAZ",
+    // it: para üstü ("RESTO"), ödeme şekilleri ve ödenen tutar satırı; asıl toplam TOTALE COMPLESSIVO'dur
+    "RESTO", "CONTANTE", "CONTANTI", "PAGAMENTO", "IMPORTO PAGATO", "BANCOMAT", "CARTA DI CREDITO", "CARTA DI DEBITO", "NON RISCOSSO", "小計", "消費税", "内税", "外税", "お預り", "お釣り", "소계", "부가세", "거스름돈"
 )
 
 private val TAX_KEYWORDS = listOf(
@@ -759,7 +761,8 @@ private val PAYMENT_KEYWORDS = listOf(
     "NAKİT", "NAKIT", "CASH", "KREDİ KARTI", "KREDI KARTI", "CREDIT CARD",
     "DEBIT CARD", "BANKA KARTI", "VISA", "MASTERCARD", "AMEX", "PARA ÜSTÜ",
     "PARA USTU", "CHANGE", "RÜCKGELD", "RUCKGELD", "RENDU", "CARD",
-    "DINHEIRO", "TROCO", "CARTÃO", "CARTAO", "PIX", "GOTÓWKA", "GOTOWKA", "RESZTA", "KARTA"
+    "DINHEIRO", "TROCO", "CARTÃO", "CARTAO", "PIX", "GOTÓWKA", "GOTOWKA", "RESZTA", "KARTA",
+    "RESTO", "CONTANTE", "CONTANTI", "PAGAMENTO", "IMPORTO PAGATO", "BANCOMAT", "CARTA DI CREDITO", "CARTA DI DEBITO", "NON RISCOSSO"
 )
 
 private val DEPOSIT_KEYWORDS = listOf(
@@ -770,7 +773,8 @@ private val HEADER_KEYWORDS = listOf(
     "RECEIPT", "INVOICE", "FİŞ", "FIS", "TARİH", "TARIH", "DATE", "SAAT", "TIME",
     "MERSİS", "MERSIS", "VKN", "TCKN", "TEL", "PHONE", "CASHIER", "KASİYER",
     "KASIYER", "STORE", "MAĞAZA", "MAGAZA", "ADDRESS", "ADRES", "WELCOME",
-    "THANK YOU", "WWW", "HTTP", "FATURA NO", "CNPJ", "CPF", "CUPOM", "NIP", "REGON", "PARAGON"
+    "THANK YOU", "WWW", "HTTP", "FATURA NO", "CNPJ", "CPF", "CUPOM", "NIP", "REGON", "PARAGON",
+    "PARTITA IVA", "CODICE FISCALE", "DOCUMENTO COMMERCIALE", "SCONTRINO"
 )
 
 private val PERCENT_REGEX = Regex("""%\s*\d{1,2}""")
@@ -794,7 +798,13 @@ private val KNOWN_MERCHANTS: List<Pair<List<String>, String>> = listOf(
     listOf("BİM", "BIM", "B1M") to "BİM Market",
     listOf("A1O1", "A101", "4101") to "A101",
     listOf("MİGROS", "MIGROS", "MACROCENTER", "41R0S") to "Migros",
-    listOf("CARREFOUR") to "CarrefourSA",
+    // CarrefourSA yalnızca Türkiye'deki ortaklıktır; diğer ülkelerin fişlerinde "CARREFOUR" yazar.
+    listOf("CARREFOURSA") to "CarrefourSA",
+    listOf("CARREFOUR") to "Carrefour",
+    listOf("ESSELUNGA") to "Esselunga",
+    listOf("CONAD") to "Conad",
+    listOf("EUROSPIN") to "Eurospin",
+    listOf("IPERCOOP", "COOP") to "Coop",
     listOf("FİLE", "FILE") to "File Market",
     listOf("TARIM KREDİ", "TARIM KREDI") to "Tarım Kredi",
     listOf("HAKMAR") to "Hakmar",
@@ -821,7 +831,7 @@ private val KNOWN_MERCHANTS: List<Pair<List<String>, String>> = listOf(
 )
 
 private val LEGAL_SUFFIX_REGEX = Regex(
-    """(?i)\b(?:A\.Ş\.|T\.A\.Ş\.|LTD\.?|ŞTİ\.?|TİC\.?|TIC\.?|A\.S\.?|STI\.?|MAGAZACILIK|MAĞAZACILIK|ANONİM|ŞİRKETİ|SIRKETI|INC\.?|CORP\.?|LLC|GMBH|S\.A\.)\b"""
+    """(?i)\b(?:A\.Ş\.|T\.A\.Ş\.|LTD\.?|ŞTİ\.?|TİC\.?|TIC\.?|A\.S\.?|STI\.?|MAGAZACILIK|MAĞAZACILIK|ANONİM|ŞİRKETİ|SIRKETI|INC\.?|CORP\.?|LLC|GMBH|S\.P\.A\.?|S\.R\.L\.?|SRL|S\.A\.)\b"""
 )
 
 private val CJK_KEYWORD_SCRIPTS = setOf(
@@ -887,7 +897,7 @@ private fun totalKeywordScore(text: String): Float = when {
         listOf(
             "GENEL TOPLAM", "GRAND TOTAL", "ZU ZAHLEN", "AMOUNT DUE",
             "BALANCE DUE", "TOTAL TTC", "NET A PAYER", "GESAMTBETRAG",
-            "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY"
+            "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "TOTALE COMPLESSIVO"
         )
     ) -> 30f
 
@@ -1309,25 +1319,28 @@ private fun detectCategory(text: String): TransactionCategory {
         "MERCADONA", "MIGROS", "MİGROS", "BIM", "BİM", "A101", "SOK", "ŞOK",
         "GIDA", "FOOD", "SEKER", "ŞEKER",
         "SUPERMERCADO", "HIPERMERCADO", "ATACAD", "HORTIFRUTI", "BIEDRONKA", "ŻABKA", "ZABKA",
-        "STOKROTKA", "LEWIATAN", "SPOŻYWCZ", "SPOZYWCZ"
+        "STOKROTKA", "LEWIATAN", "SPOŻYWCZ", "SPOZYWCZ",
+        "ESSELUNGA", "CONAD", "EUROSPIN", "COOP", "SUPERMERCATO", "IPERMERCATO", "ALIMENTARI"
     )
     val fuel = listOf(
         "GAS", "FUEL", "PETROL", "SHELL", "BP", "EXXON", "MOBIL", "CHEVRON",
         "OPET", "AKARYAKIT", "BENZIN", "BENZİN", "DIESEL", "MOTORIN", "LPG",
         "STATION", "ISTASYON", "İSTASYON",
-        "COMBUSTIVEL", "COMBUSTÍVEL", "ETANOL", "IPIRANGA", "PETROBRAS", "ORLEN", "PALIWO", "PALIWA"
+        "COMBUSTIVEL", "COMBUSTÍVEL", "ETANOL", "IPIRANGA", "PETROBRAS", "ORLEN", "PALIWO", "PALIWA",
+        "CARBURANT", "GASOLIO", "TAMOIL", "DISTRIBUTORE"
     )
     val bills = listOf(
         "UTILITY", "ELECTRIC", "WATER", "POWER", "ENERGY", "BILL", "FATURA",
         "TELEKOM", "INTERNET", "PHONE", "MOBILE", "ELEKTRIK", "DOGALGAZ",
-        "SU FATURASI"
+        "SU FATURASI", "BOLLETTA"
     )
     val dining = listOf(
         "RESTAURANT", "DINING", "CAFE", "COFFEE", "BISTRO", "STARBUCKS",
         "MCDONALD", "BURGER KING", "KFC", "SUBWAY", "DOMINO", "PIZZA", "PUB",
-        "BAR", "BAKERY", "RESTORAN", "LOKANTA", "KAHVE", "YEMEK"
+        "BAR", "BAKERY", "RESTORAN", "LOKANTA", "KAHVE", "YEMEK",
+        "RISTORANTE", "TRATTORIA", "OSTERIA", "PASTICCERIA", "GELATERIA"
     )
-    val rent = listOf("RENT", "DUES", "LEASE", "HOUSING", "APARTMENT", "PROPERTY", "KIRA", "AIDAT")
+    val rent = listOf("RENT", "DUES", "LEASE", "HOUSING", "APARTMENT", "PROPERTY", "KIRA", "AIDAT", "AFFITTO", "CONDOMINIO")
 
     return when {
         grocery.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.DINING
@@ -1350,7 +1363,7 @@ private fun detectPaymentMethodOrNull(text: String): PaymentMethod? {
         "DINHEIRO", "GOTÓWKA", "GOTOWKA"
     )
     val debit = listOf(
-        "DEBIT", "DÉBITO", "BANKA KARTI", "BANK CARD", "EC-KARTE", "CARTE BANCAIRE", "GIROCARD", "DEBETOWA"
+        "DEBIT", "DÉBITO", "BANKA KARTI", "BANK CARD", "EC-KARTE", "CARTE BANCAIRE", "GIROCARD", "DEBETOWA", "BANCOMAT"
     )
 
     return when {
