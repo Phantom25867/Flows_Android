@@ -782,3 +782,5 @@ geri_bildirim_gonder	Invia feedback
 geri_bildirim_aciklama	Scrivici per un errore, un'idea o una domanda
 geri_bildirim_konu	Feedback su Flows
 e_posta_uygulamasi_yok	Nessuna app email trovata. Indirizzo: %1$s
+cokme_raporlari	Invia report sugli arresti anomali
+cokme_raporlari_aciklama	Se l'app si arresta, vengono inviati dati tecnici; mai importi o movimenti

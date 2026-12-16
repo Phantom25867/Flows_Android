@@ -1173,6 +1173,16 @@ fun SettingsScreen(
                             )
                             SettingsSubDivider()
                             SettingsSubSwitchRow(
+                                icon = Icons.Default.BugReport,
+                                title = txt(R.string.cokme_raporlari),
+                                subtitle = txt(R.string.cokme_raporlari_aciklama),
+                                checked = state.crashReportsEnabled,
+                                onCheckedChange = { checked ->
+                                    scope.launch { settingsPrefs.setCrashReportsEnabled(checked) }
+                                }
+                            )
+                            SettingsSubDivider()
+                            SettingsSubSwitchRow(
                                 icon = Icons.Default.Fingerprint,
                                 title = txt(R.string.uygulama_kilidi),
                                 subtitle = txt(R.string.uygulama_kilidi_aciklama),

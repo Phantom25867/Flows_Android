@@ -766,3 +766,5 @@ geri_bildirim_gonder	Send feedback
 geri_bildirim_aciklama	Write to us about a bug, idea or question
 geri_bildirim_konu	Flows feedback
 e_posta_uygulamasi_yok	No email app found. Address: %1$s
+cokme_raporlari	Send crash reports
+cokme_raporlari_aciklama	If the app crashes, technical details are sent; no amounts or records

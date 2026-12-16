@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 // Yayın imzası: keystore.properties (git'e girmez) varsa release derlemesi onunla imzalanır.
@@ -44,6 +45,11 @@ android {
     buildTypes {
         release {
             signingConfigs.findByName("release")?.let { signingConfig = it }
+            // Çökme raporlarının okunabilmesi için eşleme dosyası Firebase'e yüklenir.
+            // Otomatik derlemede (CI) yükleme yapılmaz; yalnızca yerel yayın derlemesinde.
+            configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
+                mappingFileUploadEnabled = System.getenv("CI") == null
+            }
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -121,6 +127,7 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
+    implementation("com.google.firebase:firebase-crashlytics")
 
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))

@@ -750,3 +750,5 @@ geri_bildirim_gonder	フィードバックを送信
 geri_bildirim_aciklama	不具合・提案・質問をお送りください
 geri_bildirim_konu	Flows フィードバック
 e_posta_uygulamasi_yok	メールアプリが見つかりません。アドレス: %1$s
+cokme_raporlari	クラッシュレポートを送信
+cokme_raporlari_aciklama	クラッシュ時に技術情報のみ送信します。金額や記録は送信しません

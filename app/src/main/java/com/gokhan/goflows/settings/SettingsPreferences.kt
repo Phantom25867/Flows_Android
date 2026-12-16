@@ -30,7 +30,8 @@ data class SettingsUiState(
     val budgetStartDay: Int = 1,
     val lastBackupAtMillis: Long = 0L,
     val budgetAlertsEnabled: Boolean = true,
-    val paymentRemindersEnabled: Boolean = true
+    val paymentRemindersEnabled: Boolean = true,
+    val crashReportsEnabled: Boolean = true
 )
 
 // -----------------------------------------------------------------------------
@@ -66,6 +67,7 @@ class SettingsPreferences(private val context: Context) {
         val LAST_BACKUP_AT = longPreferencesKey("last_backup_at")
         val BUDGET_ALERTS = booleanPreferencesKey("budget_alerts_enabled")
         val PAYMENT_REMINDERS = booleanPreferencesKey("payment_reminders_enabled")
+        val CRASH_REPORTS = booleanPreferencesKey("crash_reports_enabled")
     }
 
     /** Ayarlar akışı; herhangi bir alan değiştiğinde yeni durum yayılır. */
@@ -77,7 +79,8 @@ class SettingsPreferences(private val context: Context) {
             budgetStartDay = (prefs[Keys.BUDGET_START_DAY] ?: 1).coerceIn(1, 28),
             lastBackupAtMillis = prefs[Keys.LAST_BACKUP_AT] ?: 0L,
             budgetAlertsEnabled = prefs[Keys.BUDGET_ALERTS] ?: true,
-            paymentRemindersEnabled = prefs[Keys.PAYMENT_REMINDERS] ?: true
+            paymentRemindersEnabled = prefs[Keys.PAYMENT_REMINDERS] ?: true,
+            crashReportsEnabled = prefs[Keys.CRASH_REPORTS] ?: true
         )
     }
 
@@ -101,4 +104,7 @@ class SettingsPreferences(private val context: Context) {
 
     suspend fun setPaymentRemindersEnabled(value: Boolean) =
         context.settingsDataStore.edit { it[Keys.PAYMENT_REMINDERS] = value }
+
+    suspend fun setCrashReportsEnabled(value: Boolean) =
+        context.settingsDataStore.edit { it[Keys.CRASH_REPORTS] = value }
 }

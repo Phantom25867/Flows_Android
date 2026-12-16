@@ -750,3 +750,5 @@ geri_bildirim_gonder	의견 보내기
 geri_bildirim_aciklama	오류, 제안, 질문을 보내 주세요
 geri_bildirim_konu	Flows 의견
 e_posta_uygulamasi_yok	이메일 앱이 없습니다. 주소: %1$s
+cokme_raporlari	충돌 보고서 보내기
+cokme_raporlari_aciklama	앱이 멈추면 기술 정보만 보내며 금액과 기록은 보내지 않습니다

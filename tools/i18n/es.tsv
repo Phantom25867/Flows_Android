@@ -782,3 +782,5 @@ geri_bildirim_gonder	Enviar comentarios
 geri_bildirim_aciklama	Escríbenos sobre un error, idea o pregunta
 geri_bildirim_konu	Comentarios sobre Flows
 e_posta_uygulamasi_yok	No se encontró una app de correo. Dirección: %1$s
+cokme_raporlari	Enviar informes de fallos
+cokme_raporlari_aciklama	Si la app falla, se envían datos técnicos; nunca importes ni registros

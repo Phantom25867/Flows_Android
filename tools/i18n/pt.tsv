@@ -782,3 +782,5 @@ geri_bildirim_gonder	Enviar feedback
 geri_bildirim_aciklama	Escreva-nos sobre um erro, ideia ou dúvida
 geri_bildirim_konu	Feedback do Flows
 e_posta_uygulamasi_yok	Nenhum app de e-mail encontrado. Endereço: %1$s
+cokme_raporlari	Enviar relatórios de falhas
+cokme_raporlari_aciklama	Se o app falhar, são enviados dados técnicos; nunca valores ou registros
