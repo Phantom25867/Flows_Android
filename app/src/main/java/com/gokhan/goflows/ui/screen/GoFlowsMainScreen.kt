@@ -7,7 +7,6 @@ import com.gokhan.goflows.data.auth.GoogleSignInHelper
 import com.gokhan.goflows.data.auth.AuthUserManager
 import android.app.Application
 import com.gokhan.goflows.data.backup.BackupValidation
-import android.util.Log
 import android.content.Intent
 import android.net.Uri
 import android.speech.RecognizerIntent
