@@ -103,7 +103,7 @@ import java.util.UUID
 // -----------------------------------------------------------------------------
 
 /** Genel Bakış'taki Aile kartının değerleri; aile yoksa null. */
-internal data class FamilyCardSummary(
+data class FamilyCardSummary(
     val name: String,
     val memberCount: Int,
     val expense: Double,
