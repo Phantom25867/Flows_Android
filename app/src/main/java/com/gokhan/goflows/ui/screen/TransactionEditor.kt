@@ -248,6 +248,7 @@ internal fun TransactionEditorSheet(
     initialTitle: String? = null,
     presetSubCategoryId: String? = null,
     presetCurrencyCode: String? = null,
+    presetPaymentMethod: PaymentMethod? = null,
     showTypeSelector: Boolean = true,
     pendingExitRequest: Boolean = false,
     onCancelPendingExit: () -> Unit = {},
@@ -389,7 +390,7 @@ internal fun TransactionEditorSheet(
             }
         }
     }
-    var paymentMethod by remember { mutableStateOf<PaymentMethod?>(existingItem?.paymentMethod) }
+    var paymentMethod by remember { mutableStateOf<PaymentMethod?>(existingItem?.paymentMethod ?: presetPaymentMethod) }
     var isRecurring by remember { mutableStateOf(existingItem?.isRecurring ?: false) }
     var recurringFrequency by remember { mutableStateOf(existingItem?.recurringFrequency ?: RecurringFrequency.MONTHLY) }
     var recurringDayOfWeek by remember { mutableIntStateOf(existingItem?.recurringDayOfWeek ?: 1) }

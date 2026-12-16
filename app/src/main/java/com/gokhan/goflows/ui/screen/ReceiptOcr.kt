@@ -176,7 +176,9 @@ enum class ValidationStatus {
 data class CurrencyInfo(
     val code: String,
     val symbol: String,
-    val fractionDigits: Int
+    val fractionDigits: Int,
+    /** false: fişte para birimi bulunamadı, cihaz/uygulama varsayılanı kullanıldı. */
+    val detected: Boolean = true
 )
 
 data class MoneyToken(
@@ -218,7 +220,12 @@ data class ReceiptScanResult(
     val validationStatus: ValidationStatus,
     val suggestedCategory: TransactionCategory,
     val paymentMethod: PaymentMethod = PaymentMethod.CREDIT_CARD,
-    val rawText: String = ""
+    val rawText: String = "",
+    val currencyDetected: Boolean = true,
+    /** false: mağaza adı okunamadı, [merchantName] kategori adıdır. */
+    val merchantDetected: Boolean = true,
+    /** false: ödeme yöntemi fişte yazmıyor, [paymentMethod] varsayılandır. */
+    val paymentMethodDetected: Boolean = true
 ) {
     /** GoFlows ana ekranının mevcut sözleşmesiyle uyumluluk alanları. */
     val title: String get() = merchantName
@@ -390,7 +397,7 @@ object CurrencyDetector {
         }
 
         val fallback = localeCurrency(locale) ?: Currency.getInstance("USD")
-        return fromCurrency(fallback, locale, fallback.getSymbol(locale))
+        return fromCurrency(fallback, locale, fallback.getSymbol(locale)).copy(detected = false)
     }
 
     private fun fromCode(code: String, locale: Locale, symbolOverride: String?): CurrencyInfo {
@@ -1291,7 +1298,11 @@ private fun detectCategory(text: String): TransactionCategory {
     }
 }
 
-private fun detectPaymentMethod(text: String): PaymentMethod {
+private fun detectPaymentMethod(text: String): PaymentMethod =
+    detectPaymentMethodOrNull(text) ?: PaymentMethod.CREDIT_CARD
+
+/** Fişte nakit ya da banka kartı açıkça yazıyorsa onu, yazmıyorsa null döner. */
+private fun detectPaymentMethodOrNull(text: String): PaymentMethod? {
     val normalized = normalizeForMatch(text)
     val cash = listOf("CASH", "NAKİT", "NAKIT", "EFEKTIV", "ESPECIES", "EFECTIVO", "CONTANT", "PEŞİN", "PESIN")
     val debit = listOf("DEBIT", "BANKA KARTI", "BANK CARD", "EC-KARTE", "CARTE BANCAIRE", "GIROCARD")
@@ -1299,7 +1310,7 @@ private fun detectPaymentMethod(text: String): PaymentMethod {
     return when {
         cash.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.CASH
         debit.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.DEBIT_CARD
-        else -> PaymentMethod.CREDIT_CARD
+        else -> null
     }
 }
 
@@ -1356,6 +1367,7 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
         val category = detectCategory("$fullText\n$rawText")
         val merchant = extractMerchant(rows, currency, category)
         val paymentMethod = detectPaymentMethod(fullText)
+        val paymentMethodDetected = detectPaymentMethodOrNull(fullText) != null
 
         return ReceiptScanResult(
             merchantName = merchant,
@@ -1369,7 +1381,10 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
             validationStatus = resolution.validationStatus,
             suggestedCategory = category,
             paymentMethod = paymentMethod,
-            rawText = rawText
+            rawText = rawText,
+            currencyDetected = currency.detected,
+            merchantDetected = merchant != category.label,
+            paymentMethodDetected = paymentMethodDetected
         )
     }
 }
@@ -1708,10 +1723,39 @@ suspend fun analyzeReceiptFile(
     }
 }
 
+/**
+ * Fişten düzenleyiciye taşınan bilgiler. Yalnızca fişte gerçekten okunanlar doludur;
+ * okunamayan alan null kalır ve düzenleyici kendi varsayılanını kullanır.
+ */
+data class ReceiptCapture(
+    val file: File,
+    val totalText: String?,
+    val merchant: String? = null,
+    val currencyCode: String? = null,
+    val category: TransactionCategory? = null,
+    val paymentMethod: PaymentMethod? = null
+)
+
+/** Tarama sonucunu düzenleyicinin güvenle kullanabileceği alanlara indirger. */
+internal fun receiptCaptureOf(file: File, scan: ReceiptScanResult?, totalText: String?): ReceiptCapture {
+    if (scan == null) return ReceiptCapture(file, totalText)
+    return ReceiptCapture(
+        file = file,
+        totalText = totalText,
+        merchant = scan.merchantName.trim().takeIf { scan.merchantDetected && it.isNotBlank() },
+        // Uygulamanın desteklediği bir birimse ve fişte açıkça yazıyorsa taşınır.
+        currencyCode = scan.currencyCode.takeIf {
+            scan.currencyDetected && com.gokhan.goflows.data.currency.AppCurrency.fromCode(it) != null
+        },
+        category = scan.suggestedCategory.takeIf { it != TransactionCategory.GENERAL },
+        paymentMethod = scan.paymentMethod.takeIf { scan.paymentMethodDetected }
+    )
+}
+
 suspend fun analyzeReceiptUri(
     context: Context,
     uri: Uri
-): Pair<File, String?>? {
+): ReceiptCapture? {
     val file = createReceiptCacheFile(context, "gallery")
     val copied = runCatching {
         context.contentResolver.openInputStream(uri)?.use { input ->
@@ -1736,7 +1780,7 @@ suspend fun analyzeReceiptUri(
         grouping = false
     )
 
-    return Pair(file, formattedTotal)
+    return receiptCaptureOf(file, scanResult, formattedTotal)
 }
 
 // -----------------------------------------------------------------------------
@@ -1746,7 +1790,7 @@ suspend fun analyzeReceiptUri(
 @Composable
 fun ReceiptScanScreen(
     onClose: () -> Unit,
-    onCaptured: (File, String?) -> Unit,
+    onCaptured: (ReceiptCapture) -> Unit,
     onManualEntry: () -> Unit
 ) {
     ReceiptScanScreenContent(
@@ -1759,7 +1803,7 @@ fun ReceiptScanScreen(
 @Composable
 private fun ReceiptScanScreenContent(
     onClose: () -> Unit,
-    onCaptured: (File, String?) -> Unit,
+    onCaptured: (ReceiptCapture) -> Unit,
     onManualEntry: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1829,7 +1873,7 @@ private fun ReceiptScanScreenContent(
                     )
 
                     isAnalyzing = false
-                    onCaptured(file, formattedTotal)
+                    onCaptured(receiptCaptureOf(file, scanResult, formattedTotal))
                 }
             }
         }

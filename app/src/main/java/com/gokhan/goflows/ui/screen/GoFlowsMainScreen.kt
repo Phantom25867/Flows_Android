@@ -482,6 +482,20 @@ fun GoFlowsMainScreen(
     var showReceiptScanner by remember { mutableStateOf(false) }
     var scannedPhotoPath by remember { mutableStateOf<String?>(null) }
     var scannedTotalText by remember { mutableStateOf<String?>(null) }
+    var presetPaymentMethod by remember { mutableStateOf<PaymentMethod?>(null) }
+
+    /** Fişten okunan tutar, mağaza, para birimi, kategori ve ödeme yöntemiyle taslak açar. */
+    fun openReceiptDraft(capture: ReceiptCapture) {
+        openNewDraft(
+            TransactionType.EXPENSE,
+            photoPath = capture.file.absolutePath,
+            totalText = capture.totalText,
+            title = capture.merchant,
+            category = capture.category,
+            currencyCode = capture.currencyCode,
+            paymentMethod = capture.paymentMethod
+        )
+    }
 
     // Düzenleyici oturumu: her yeni giriş (ses, fiş, galeri, elle) sayacı artırır ve düzenleyici
     // key(editorSession) ile sıfırdan kurulur. Böylece açık bir taslağın açıklama/tutar/kategori
@@ -497,7 +511,8 @@ fun GoFlowsMainScreen(
         title: String? = null,
         category: TransactionCategory? = null,
         subCategoryId: String? = null,
-        currencyCode: String? = null
+        currencyCode: String? = null,
+        paymentMethod: PaymentMethod? = null
     ) {
         scannedPhotoPath = photoPath
         scannedTotalText = totalText
@@ -505,6 +520,7 @@ fun GoFlowsMainScreen(
         voicePresetCategory = category
         voicePresetSubCategoryId = subCategoryId
         voicePresetCurrencyCode = currencyCode
+        presetPaymentMethod = paymentMethod
         showAiInputHub = false
         editingTransaction = null
         editorFromAiFlow = fromAiFlow
@@ -522,11 +538,7 @@ fun GoFlowsMainScreen(
                 isProcessingGallery = false
                 showAiInputHub = false
                 if (result != null) {
-                    openNewDraft(
-                        TransactionType.EXPENSE,
-                        photoPath = result.first.absolutePath,
-                        totalText = result.second
-                    )
+                    openReceiptDraft(result)
                 } else {
                     snackbarHostState.currentSnackbarData?.dismiss()
                     snackbarHostState.showSnackbar(txt(R.string.secilen_fotograf_okunamadi))
@@ -1025,6 +1037,7 @@ fun GoFlowsMainScreen(
                             scannedTotalText = scannedTotalText,
                             initialTitle = voicePrefillTitle,
                             presetCurrencyCode = voicePresetCurrencyCode,
+                            presetPaymentMethod = presetPaymentMethod,
                             // AI fiş akışında tür zaten giderdir; üstteki Gelir/Gider seçici gösterilmez.
                             showTypeSelector = !editorFromAiFlow,
                             pendingExitRequest = pendingTabAfterEditor != null || pendingProfileAfterEditor,
@@ -1058,6 +1071,7 @@ fun GoFlowsMainScreen(
                                 voicePresetCategory = null
                                 voicePresetSubCategoryId = null
                                 voicePresetCurrencyCode = null
+                                presetPaymentMethod = null
                                 editorFromAiFlow = false
                             },
                             onDelete = if (!isFreshCategoryPreset && editingTransaction != null) {
@@ -1072,6 +1086,7 @@ fun GoFlowsMainScreen(
                                     voicePresetCategory = null
                                     voicePresetSubCategoryId = null
                                     voicePresetCurrencyCode = null
+                                    presetPaymentMethod = null
                                     editorFromAiFlow = false
                                 }
                             } else null,
@@ -1084,6 +1099,7 @@ fun GoFlowsMainScreen(
                                 voicePresetCategory = null
                                 voicePresetSubCategoryId = null
                                 voicePresetCurrencyCode = null
+                                presetPaymentMethod = null
                                 editorFromAiFlow = false
                             }
                         )
@@ -1222,9 +1238,9 @@ fun GoFlowsMainScreen(
             ) {
                 ReceiptScanScreen(
                     onClose = { showReceiptScanner = false },
-                    onCaptured = { photoFile, totalText ->
+                    onCaptured = { capture ->
                         showReceiptScanner = false
-                        openNewDraft(TransactionType.EXPENSE, photoPath = photoFile.absolutePath, totalText = totalText)
+                        openReceiptDraft(capture)
                     },
                     onManualEntry = {
                         showReceiptScanner = false
