@@ -730,6 +730,7 @@
     <string name="fam_err_code_expired">Ten kod zaproszenia wygasł. Poproś o nowy.</string>
     <string name="fam_err_already">Należysz już do rodziny. Najpierw ją opuść.</string>
     <string name="fam_err_full">Nie udało się dołączyć: rodzina może być pełna albo kod jest już nieważny.</string>
+    <string name="fam_err_denied">Serwer nie przyjął tej operacji. Zaktualizuj aplikację i spróbuj ponownie; jeśli to się powtarza, napisz do nas.</string>
     <string name="fam_sync_error">Nie udało się zapisać niektórych zmian rodziny. Dotknij, aby zamknąć.</string>
     <string name="aylik_toplam_butce">Łączny budżet miesięczny</string>
     <string name="aylik_toplam_butce_yok">Ustaw jeden limit wydatków na cały okres</string>

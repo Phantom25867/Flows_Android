@@ -730,6 +730,7 @@
     <string name="fam_err_code_expired">This invite code has expired. Ask for a new one.</string>
     <string name="fam_err_already">You already belong to a family. Leave it first.</string>
     <string name="fam_err_full">Couldn\'t join: the family may be full or the code is no longer valid.</string>
+    <string name="fam_err_denied">The server didn\'t accept this action. Update the app and try again; if it keeps happening, let us know.</string>
     <string name="fam_sync_error">Some family changes couldn\'t be saved. Tap to dismiss.</string>
     <string name="aylik_toplam_butce">Monthly total budget</string>
     <string name="aylik_toplam_butce_yok">Set one spending limit for the whole period</string>

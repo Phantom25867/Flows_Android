@@ -130,8 +130,14 @@ internal fun familySummaryOf(state: FamilyRepository.State, rates: ExchangeRates
 private fun familyErrorText(error: Throwable): String = when (error) {
     is FamilyRepository.OfflineException -> txt(R.string.fam_err_offline)
     is FamilyRepository.AlreadyInFamilyException -> txt(R.string.fam_err_already)
-    else -> txt(R.string.fam_err_generic)
+    else -> if (isPermissionDenied(error)) txt(R.string.fam_err_denied) else txt(R.string.fam_err_generic)
 }
+
+/** Sunucu kuralları işlemi reddetti mi (ör. kurallar güncel değil)? Sarılmış hataları da açar. */
+private fun isPermissionDenied(error: Throwable): Boolean =
+    generateSequence(error) { it.cause }.take(5).any {
+        it is FirebaseFirestoreException && it.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+    }
 
 private fun memberDisplayName(household: Household, uid: String): String = when {
     uid in household.memberUids -> household.nameOf(uid) ?: txt(R.string.fam_unnamed_member)

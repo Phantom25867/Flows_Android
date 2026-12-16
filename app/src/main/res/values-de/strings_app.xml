@@ -730,6 +730,7 @@
     <string name="fam_err_code_expired">Dieser Einladungscode ist abgelaufen. Bitte um einen neuen.</string>
     <string name="fam_err_already">Du gehörst schon zu einer Familie. Verlasse sie zuerst.</string>
     <string name="fam_err_full">Beitritt fehlgeschlagen: Die Familie ist vielleicht voll oder der Code nicht mehr gültig.</string>
+    <string name="fam_err_denied">Der Server hat diese Aktion nicht angenommen. Aktualisiere die App und versuch es erneut; wenn es weiter passiert, schreib uns.</string>
     <string name="fam_sync_error">Einige Familienänderungen konnten nicht gespeichert werden. Zum Schließen tippen.</string>
     <string name="aylik_toplam_butce">Monatliches Gesamtbudget</string>
     <string name="aylik_toplam_butce_yok">Lege ein Ausgabenlimit für den ganzen Zeitraum fest</string>

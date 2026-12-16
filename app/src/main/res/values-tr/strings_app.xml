@@ -730,6 +730,7 @@
     <string name="fam_err_code_expired">Bu davet kodunun süresi dolmuş. Yeni bir kod iste.</string>
     <string name="fam_err_already">Zaten bir aileye üyesin. Önce o aileden ayrılmalısın.</string>
     <string name="fam_err_full">Katılınamadı: aile dolu olabilir ya da kod artık geçerli değil.</string>
+    <string name="fam_err_denied">Sunucu bu işlemi kabul etmedi. Uygulamayı güncelleyip tekrar dene; sürerse bize yaz.</string>
     <string name="fam_sync_error">Bazı aile değişiklikleri kaydedilemedi. Dokunarak kapat.</string>
     <string name="aylik_toplam_butce">Aylık Toplam Bütçe</string>
     <string name="aylik_toplam_butce_yok">Dönemin tamamı için tek bir harcama sınırı koy</string>

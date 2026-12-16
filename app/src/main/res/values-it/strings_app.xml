@@ -730,6 +730,7 @@
     <string name="fam_err_code_expired">Questo codice d\'invito è scaduto. Chiedine uno nuovo.</string>
     <string name="fam_err_already">Fai già parte di una famiglia. Esci prima da quella.</string>
     <string name="fam_err_full">Impossibile unirsi: la famiglia potrebbe essere al completo o il codice non è più valido.</string>
+    <string name="fam_err_denied">Il server non ha accettato questa operazione. Aggiorna l\'app e riprova; se continua, scrivici.</string>
     <string name="fam_sync_error">Alcune modifiche della famiglia non sono state salvate. Tocca per chiudere.</string>
     <string name="aylik_toplam_butce">Budget mensile totale</string>
     <string name="aylik_toplam_butce_yok">Imposta un limite di spesa per tutto il periodo</string>

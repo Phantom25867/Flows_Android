@@ -730,6 +730,7 @@
     <string name="fam_err_code_expired">Ce code d\'invitation a expiré. Demandes-en un nouveau.</string>
     <string name="fam_err_already">Tu fais déjà partie d\'une famille. Quitte-la d\'abord.</string>
     <string name="fam_err_full">Impossible de rejoindre : la famille est peut-être complète ou le code n\'est plus valable.</string>
+    <string name="fam_err_denied">Le serveur n\'a pas accepté cette action. Mets l\'appli à jour et réessaie ; si cela continue, écris-nous.</string>
     <string name="fam_sync_error">Certaines modifications familiales n\'ont pas pu être enregistrées. Touche pour fermer.</string>
     <string name="aylik_toplam_butce">Budget mensuel total</string>
     <string name="aylik_toplam_butce_yok">Fixe une limite de dépenses pour toute la période</string>
