@@ -319,18 +319,24 @@ object CloudModels {
         val budgetStartDay: Int,
         val storyHorizonDays: Int,
         val budgetAlertsEnabled: Boolean,
-        val paymentRemindersEnabled: Boolean
+        val paymentRemindersEnabled: Boolean,
+        /**
+         * Fişten fiyatları isimsiz paylaşma onayı. null: hiç sorulmadı (varsayılan false gibi davranır).
+         * Bulutta alan yoksa yazılmaz; kurallar alan varsa bool ister.
+         */
+        val sharePrices: Boolean? = null
     )
 
-    fun settingsToMap(s: SharedSettings): Map<String, Any?> = mapOf(
-        "mainCurrency" to currencyOr(s.mainCurrency, "TRY"),
-        "country" to s.country.take(8),
-        "budgetStartDay" to s.budgetStartDay.coerceIn(1, 28),
-        "storyHorizonDays" to s.storyHorizonDays.coerceIn(3, 30),
-        "budgetAlertsEnabled" to s.budgetAlertsEnabled,
-        "paymentRemindersEnabled" to s.paymentRemindersEnabled,
-        "updatedBy" to SOURCE
-    )
+    fun settingsToMap(s: SharedSettings): Map<String, Any?> = buildMap {
+        put("mainCurrency", currencyOr(s.mainCurrency, "TRY"))
+        put("country", s.country.take(8))
+        put("budgetStartDay", s.budgetStartDay.coerceIn(1, 28))
+        put("storyHorizonDays", s.storyHorizonDays.coerceIn(3, 30))
+        put("budgetAlertsEnabled", s.budgetAlertsEnabled)
+        put("paymentRemindersEnabled", s.paymentRemindersEnabled)
+        s.sharePrices?.let { put("sharePrices", it) }
+        put("updatedBy", SOURCE)
+    }
 
     /** Eksik alanlar [fallback] değerlerinden alınır (web ayarları kısmen yazabilir). */
     fun settingsFromMap(d: Map<String, Any?>, fallback: SharedSettings): SharedSettings = SharedSettings(
@@ -339,7 +345,8 @@ object CloudModels {
         budgetStartDay = (d["budgetStartDay"] as? Number)?.toInt()?.coerceIn(1, 28) ?: fallback.budgetStartDay,
         storyHorizonDays = (d["storyHorizonDays"] as? Number)?.toInt()?.coerceIn(3, 30) ?: fallback.storyHorizonDays,
         budgetAlertsEnabled = d["budgetAlertsEnabled"] as? Boolean ?: fallback.budgetAlertsEnabled,
-        paymentRemindersEnabled = d["paymentRemindersEnabled"] as? Boolean ?: fallback.paymentRemindersEnabled
+        paymentRemindersEnabled = d["paymentRemindersEnabled"] as? Boolean ?: fallback.paymentRemindersEnabled,
+        sharePrices = d["sharePrices"] as? Boolean ?: fallback.sharePrices
     )
 
     private fun currencyOr(code: String, fallback: String): String =

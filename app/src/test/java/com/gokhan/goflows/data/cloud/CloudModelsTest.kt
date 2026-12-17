@@ -137,4 +137,17 @@ class CloudModelsTest {
         assertEquals(28, s["budgetStartDay"])
         assertEquals(3, s["storyHorizonDays"])
     }
+
+    @Test
+    fun `fiyat paylaşımı onayı yalnızca seçildiyse yazılır`() {
+        val base = CloudModels.SharedSettings("TRY", "tr-TR", 1, 7, true, true)
+        assertFalse(CloudModels.settingsToMap(base).containsKey("sharePrices"))
+        assertEquals(true, CloudModels.settingsToMap(base.copy(sharePrices = true))["sharePrices"])
+        assertEquals(false, CloudModels.settingsToMap(base.copy(sharePrices = false))["sharePrices"])
+        // Bulutta alan yoksa yerel değer korunur; varsa bulut kazanır.
+        val local = base.copy(sharePrices = true)
+        assertEquals(true, CloudModels.settingsFromMap(CloudModels.settingsToMap(base), local).sharePrices)
+        assertEquals(false, CloudModels.settingsFromMap(mapOf("sharePrices" to false), local).sharePrices)
+        assertNull(CloudModels.settingsFromMap(mapOf("sharePrices" to "evet"), base).sharePrices)
+    }
 }

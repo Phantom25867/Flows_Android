@@ -11,6 +11,7 @@ import com.gokhan.goflows.data.cloud.CloudModels
 import com.gokhan.goflows.data.cloud.CloudSyncRepository
 import com.gokhan.goflows.data.cloud.CollectionMirror
 import com.gokhan.goflows.data.family.FamilyRepository
+import com.gokhan.goflows.data.prices.MarketPriceRepository
 import com.gokhan.goflows.data.local.DefaultCategoriesSeeder
 import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.data.accounts.AccountBalances
@@ -55,6 +56,9 @@ class TransactionViewModel(
 
     /** Aile bütçesi (ortak alan). Dinleme ana ekran açıkken [FamilyRepository.start] ile başlar. */
     val family = FamilyRepository(userId, userPrefs)
+
+    /** Ortak market fiyatları ve fiş tarama hakkı. Dinleme ana ekran açıkken başlar. */
+    val marketPrices = MarketPriceRepository(userId)
     private var cloudListeners: List<ListenerRegistration> = emptyList()
     private val cloudJobs = mutableListOf<Job>()
 
@@ -416,6 +420,7 @@ class TransactionViewModel(
      */
     suspend fun deleteCloudData() = withContext(Dispatchers.IO) {
         stopCloudSync()
+        marketPrices.stop()
         // Kişisel veriden önce aileden çıkılır (tek üyeyse aile silinir, yöneticiyse yöneticilik devredilir).
         family.leaveAllForAccountDeletion()
         cloud.deleteAllUserData()
@@ -484,6 +489,7 @@ class TransactionViewModel(
     override fun onCleared() {
         stopCloudSync()
         family.stop()
+        marketPrices.stop()
         super.onCleared()
     }
 

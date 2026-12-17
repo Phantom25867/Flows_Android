@@ -255,6 +255,55 @@ class MarketPricesTest {
         assertEquals(30, MarketPrices.receiptReports(lines, "bim", "TRY", now).size)
     }
 
+    // ---------- Firestore alanları ----------
+
+    @Test
+    fun `firestore maps follow the rules' field lists and types`() {
+        val r = MarketPrices.buildReport("abc123DEF456ghi789JK", "Süt 1 LT", 32.5, "TRY", "bim", null, "label", now)!!
+        val report = MarketPrices.reportToMap(r)
+        assertEquals(
+            setOf("id", "productKey", "productName", "price", "currency", "chain", "storeName", "city", "source", "observedAt"),
+            report.keys
+        )
+        assertNull(report["city"])
+        assertTrue(report["observedAt"] is Long)
+        assertTrue(report["price"] is Double)
+
+        val index = MarketPrices.indexToMap(r, 4)
+        assertEquals(
+            setOf("key", "chain", "productKey", "productName", "storeName", "price", "currency", "lastReportId", "observedAt", "count"),
+            index.keys
+        )
+        assertEquals("bim__sut-1-l", index["key"])
+        assertEquals(r.id, index["lastReportId"])
+        assertEquals(4L, index["count"])
+        // İndeks alanları rapora birebir eşit olmalı (kurallar karşılaştırır).
+        for (field in listOf("chain", "productKey", "productName", "storeName", "price", "currency", "observedAt")) {
+            assertEquals(field, report[field], index[field])
+        }
+
+        val state = MarketPrices.CreditState(1, 0, 20439, 1, 202612, 2, "bim__sut-1-l")
+        val map = MarketPrices.creditStateToMap(state)
+        assertEquals(setOf("earned", "spent", "dayIndex", "dayLabels", "monthKey", "monthUsed", "lastLabelKey"), map.keys)
+        assertTrue(map.values.filterNot { it is String }.all { it is Long })
+        assertEquals(state, MarketPrices.creditStateFromMap(map))
+        assertNull(MarketPrices.creditStateFromMap(null))
+    }
+
+    @Test
+    fun `index entry parsing`() {
+        val e = MarketPrices.indexEntryFromMap(
+            "bim__sut-1-l",
+            mapOf("chain" to "bim", "productKey" to "sut-1-l", "productName" to "Süt 1 L", "storeName" to null,
+                "price" to 30L, "currency" to "TRY", "observedAt" to now, "count" to 3L),
+            lastAtMillis = now
+        )!!
+        assertEquals(30.0, e.price, 0.0)
+        assertEquals(3L, e.count)
+        assertEquals(now, e.lastAt)
+        assertNull(MarketPrices.indexEntryFromMap("x", mapOf("chain" to "bim"), null))
+    }
+
     // ---------- Gösterim ----------
 
     private fun entry(chain: String, price: Double, ageDays: Long = 1, currency: String = "TRY", key: String = "sut-1-l") = IndexEntry(

@@ -1,6 +1,7 @@
 package com.gokhan.goflows.data.cloud
 
 import android.util.Log
+import com.gokhan.goflows.data.prices.MarketPriceRepository
 import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
@@ -125,15 +126,41 @@ class CloudSyncRepository(
      */
     suspend fun deleteAllUserData() {
         userDoc.set(mapOf("uid" to uid, "deletingAt" to FieldValue.serverTimestamp()), SetOptions.merge()).await()
-        for (name in ALL_COLLECTIONS) {
-            val docs = col(name).get(Source.SERVER).await().documents
-            docs.chunked(BATCH_LIMIT).forEach { chunk ->
-                val batch = firestore.batch()
-                chunk.forEach { batch.delete(it.reference) }
-                batch.commit().await()
-            }
+        deleteSharedPrices()
+        for (name in ALL_COLLECTIONS + MARKET_COLLECTIONS) {
+            deleteCollection(name)
         }
         userDoc.delete().await()
+    }
+
+    private suspend fun deleteCollection(name: String) {
+        val docs = col(name).get(Source.SERVER).await().documents
+        docs.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { batch.delete(it.reference) }
+            batch.commit().await()
+        }
+    }
+
+    /**
+     * Ortak market fiyatları: kullanıcının paylaştığı her `prices/{id}` raporu silinir. Kurallar silmeyi
+     * sahiplik kaydı (priceClaims) dururken izin verdiği için bu adım priceClaims'ten önce gelir.
+     * Tek tek raporların silme hataları yutulur (rapor zaten silinmiş olabilir).
+     */
+    private suspend fun deleteSharedPrices() {
+        val prices = firestore.collection(MarketPriceRepository.PRICES)
+        val ids = col(MarketPriceRepository.PRICE_CLAIMS).get(Source.SERVER).await().documents.map { it.id }
+        ids.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { batch.delete(prices.document(it)) }
+            val committed = runCatching { batch.commit().await() }.isSuccess
+            if (!committed) {
+                chunk.forEach { id ->
+                    runCatching { prices.document(id).delete().await() }
+                        .onFailure { Log.w(TAG, "Fiyat raporu silinemedi", it) }
+                }
+            }
+        }
     }
 
     /** Silme yarıda kaldıysa profildeki `deletingAt` işareti kaldırılır (en iyi çaba). */
@@ -168,6 +195,11 @@ class CloudSyncRepository(
         const val TRADES = "assetTrades"
         const val BUDGET = "budget"
         const val SETTINGS = "settings"
+
+        /** Ortak market fiyatlarının kişiye ait kayıtları; hesap silinirken raporlardan sonra silinir. */
+        val MARKET_COLLECTIONS = listOf(
+            MarketPriceRepository.PRICE_CLAIMS, MarketPriceRepository.LABEL_KEYS, MarketPriceRepository.SCAN_CREDITS
+        )
 
         /** Hesap silinirken temizlenen bütün alt koleksiyonlar. */
         val ALL_COLLECTIONS = listOf(

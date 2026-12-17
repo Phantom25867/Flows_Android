@@ -405,6 +405,84 @@ object MarketPrices {
     }
 
     // ---------------------------------------------------------------------
+    // Firestore alanları (sunucu zaman damgaları ve updatedAt/updatedBy yazımda eklenir)
+    // ---------------------------------------------------------------------
+
+    /** `prices/{id}` alanları; `createdAt` (serverTimestamp) hariç. `city` şimdilik hep null. */
+    fun reportToMap(r: PriceReport): Map<String, Any?> = mapOf(
+        "id" to r.id,
+        "productKey" to r.productKey,
+        "productName" to r.productName,
+        "price" to r.price,
+        "currency" to r.currency,
+        "chain" to r.chain,
+        "storeName" to r.storeName,
+        "city" to null,
+        "source" to r.source,
+        "observedAt" to r.observedAt
+    )
+
+    /** `priceIndex/{key}` alanları; `lastAt` (serverTimestamp) hariç. Alanlar rapora birebir eşittir. */
+    fun indexToMap(r: PriceReport, count: Long): Map<String, Any?> = mapOf(
+        "key" to r.indexKey,
+        "chain" to r.chain,
+        "productKey" to r.productKey,
+        "productName" to r.productName,
+        "storeName" to r.storeName,
+        "price" to r.price,
+        "currency" to r.currency,
+        "lastReportId" to r.id,
+        "observedAt" to r.observedAt,
+        "count" to count
+    )
+
+    /** `scanCredits/state` sayaçları; `updatedAt`/`updatedBy` hariç. Hepsi tam sayı (Long). */
+    fun creditStateToMap(s: CreditState): Map<String, Any?> = mapOf(
+        "earned" to s.earned,
+        "spent" to s.spent,
+        "dayIndex" to s.dayIndex,
+        "dayLabels" to s.dayLabels,
+        "monthKey" to s.monthKey,
+        "monthUsed" to s.monthUsed,
+        "lastLabelKey" to s.lastLabelKey
+    )
+
+    private fun Map<String, Any?>.long(name: String): Long = (this[name] as? Number)?.toLong()?.coerceAtLeast(0) ?: 0
+
+    fun creditStateFromMap(d: Map<String, Any?>?): CreditState? {
+        if (d == null) return null
+        return CreditState(
+            earned = d.long("earned"),
+            spent = d.long("spent"),
+            dayIndex = d.long("dayIndex"),
+            dayLabels = d.long("dayLabels"),
+            monthKey = d.long("monthKey"),
+            monthUsed = d.long("monthUsed"),
+            lastLabelKey = d["lastLabelKey"] as? String ?: ""
+        )
+    }
+
+    /** İndeks belgesini okur; bozuksa null. [lastAtMillis] sunucu zaman damgasından çevrilmiş değerdir. */
+    fun indexEntryFromMap(id: String, d: Map<String, Any?>, lastAtMillis: Long?): IndexEntry? {
+        val chain = d["chain"] as? String ?: return null
+        val productKey = d["productKey"] as? String ?: return null
+        val price = (d["price"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
+        val currency = d["currency"] as? String ?: return null
+        return IndexEntry(
+            key = id,
+            chain = chain,
+            productKey = productKey,
+            productName = (d["productName"] as? String)?.takeIf { it.isNotBlank() } ?: productKey,
+            storeName = d["storeName"] as? String,
+            price = price,
+            currency = currency,
+            observedAt = (d["observedAt"] as? Number)?.toLong() ?: 0L,
+            lastAt = lastAtMillis,
+            count = (d["count"] as? Number)?.toLong() ?: 0L
+        )
+    }
+
+    // ---------------------------------------------------------------------
     // Gösterim: ürün başına en ucuz zincir
     // ---------------------------------------------------------------------
 
