@@ -295,6 +295,13 @@
     <string name="oneri_icin_bu_aya">Füge die Einnahmen dieses Monats hinzu, um eine Empfehlung zu erhalten.</string>
     <string name="haftalik_harcama_onerisi">Wöchentliche Ausgabenempfehlung</string>
     <string name="aylik_harcama_onerisi">Monatliche Ausgabenempfehlung</string>
+    <string name="oneri_birikim_payi">Für dein Sparziel werden in diesem Zeitraum %1$s zurückgelegt.</string>
+    <string name="oneri_birikim_ayrildi">Du hast den Sparanteil für diesen Zeitraum schon zurückgelegt.</string>
+    <string name="oneri_hedef_tamam">Du hast dein Sparziel erreicht, daher wird nichts zurückgelegt.</string>
+    <string name="oneri_hedef_yok">Leg ein Sparziel fest, dann richtet sich die Empfehlung danach.</string>
+    <string name="oneri_harcanan">Ausgegeben</string>
+    <string name="oneri_cizgisi">Empfehlung</string>
+    <string name="oneri_grafik_aciklama">%1$s: %2$s ausgegeben, Empfehlung %3$s</string>
     <string name="gun_3">%1$s / Tag</string>
     <string name="bu_ayki_harcanabilir_butcen">Dein verfügbares Budget für diesen Monat ist aufgebraucht.</string>
     <string name="hafta">%1$s / Woche</string>

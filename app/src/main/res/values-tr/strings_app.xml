@@ -295,6 +295,13 @@
     <string name="oneri_icin_bu_aya">Öneri için bu aya ait gelirini ekle.</string>
     <string name="haftalik_harcama_onerisi">Haftalık Harcama Önerisi</string>
     <string name="aylik_harcama_onerisi">Aylık Harcama Önerisi</string>
+    <string name="oneri_birikim_payi">Birikim hedefin için bu dönem %1$s ayrıldı.</string>
+    <string name="oneri_birikim_ayrildi">Bu dönemin birikim payını ayırdın.</string>
+    <string name="oneri_hedef_tamam">Birikim hedefine ulaştın; öneriden birikim payı düşülmedi.</string>
+    <string name="oneri_hedef_yok">Birikim hedefi koyarsan öneri ona göre ayarlanır.</string>
+    <string name="oneri_harcanan">Harcanan</string>
+    <string name="oneri_cizgisi">Öneri</string>
+    <string name="oneri_grafik_aciklama">%1$s: %2$s harcandı, öneri %3$s</string>
     <string name="gun_3">%1$s / gün</string>
     <string name="bu_ayki_harcanabilir_butcen">Bu ayki harcanabilir bütçen tükendi.</string>
     <string name="hafta">%1$s / hafta</string>

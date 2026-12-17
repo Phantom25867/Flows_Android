@@ -295,6 +295,13 @@
     <string name="oneri_icin_bu_aya">Add this month\'s income to get a suggestion.</string>
     <string name="haftalik_harcama_onerisi">Weekly Spending Guide</string>
     <string name="aylik_harcama_onerisi">Monthly Spending Guide</string>
+    <string name="oneri_birikim_payi">%1$s set aside this period for your savings goal.</string>
+    <string name="oneri_birikim_ayrildi">You\'ve set aside this period\'s savings share.</string>
+    <string name="oneri_hedef_tamam">You\'ve reached your savings goal, so nothing is set aside.</string>
+    <string name="oneri_hedef_yok">Set a savings goal and the guide adjusts to it.</string>
+    <string name="oneri_harcanan">Spent</string>
+    <string name="oneri_cizgisi">Guide</string>
+    <string name="oneri_grafik_aciklama">%1$s: %2$s spent, guide %3$s</string>
     <string name="gun_3">%1$s / day</string>
     <string name="bu_ayki_harcanabilir_butcen">You\'ve used up this month\'s spendable budget.</string>
     <string name="hafta">%1$s / week</string>
