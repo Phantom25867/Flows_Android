@@ -678,7 +678,7 @@ drive_baglanti_kes_uyari	Deine Sicherungen in Drive bleiben erhalten; du kannst 
 baglantiyi_kes	Trennen
 hesabi_sil	Konto löschen
 hesabi_sil_aciklama	Löscht dein Konto und alle deine Cloud-Daten dauerhaft
-hesabi_sil_uyari	Dein Konto und alle deine Cloud-Daten (Buchungen, Kategorien, Budget, Konten, Investments, Einstellungen) werden dauerhaft gelöscht. Auch die Daten auf diesem Gerät werden gelöscht. Deine Google-Drive-Sicherungen bleiben erhalten. Dies kann nicht rückgängig gemacht werden.
+hesabi_sil_uyari	Dein Konto und alle deine Cloud-Daten (Buchungen, Kategorien, Budget, Konten, Investments, Einstellungen, von dir geteilte Supermarktpreise) werden dauerhaft gelöscht. Auch die Daten auf diesem Gerät werden gelöscht. Deine Google-Drive-Sicherungen bleiben erhalten. Dies kann nicht rückgängig gemacht werden.
 hesap_silme_sifre	Dein Passwort zur Bestätigung
 hesap_silme_google	Zur Bestätigung wirst du gebeten, dich erneut mit deinem Google-Konto anzumelden.
 kalici_olarak_sil	Endgültig löschen
@@ -797,3 +797,44 @@ gunluk_hatirlatici_test	Erinnerung jetzt testen
 n_3_acik	%1$s/3 an
 region_setup_country_hint	Wähle das Land, in dem du die App nutzt. Beträge werden im Format dieses Landes angezeigt.
 region_setup_currency_hint	Wir haben die Währung deines Landes vorgeschlagen. Ändere sie bei Bedarf; das geht auch später in den Einstellungen.
+market_prices_title	Supermarktpreise
+market_prices_empty	Noch keine geteilten Preise. Fotografiere ein Regaletikett und verdiene Beleg-Scans.
+market_prices_add_label	Etikett hinzufügen
+market_prices_open_list	Preisliste
+market_prices_search	Produkt suchen
+market_prices_cheapest	Am günstigsten: %1$s
+market_prices_days_ago#one	vor %1$s Tag
+market_prices_days_ago#other	vor %1$s Tagen
+market_prices_today	Heute
+scan_credits_left	Verbleibende Scans: %1$s
+scan_credits_detail	Diesen Monat %1$s gratis + %2$s verdient
+scan_credits_unlimited	Unbegrenzte Beleg-Scans
+scan_credits_none_title	Keine Scans mehr
+scan_credits_none_body	Deine kostenlosen Beleg-Scans für diesen Monat sind aufgebraucht. Füge Regaletiketten hinzu und verdiene 1 Scan pro Etikett.
+label_scan_title	Regaletikett hinzufügen
+label_scan_hint	Fotografiere das ganze Etikett so, dass der Preis gut zu sehen ist.
+label_unreadable	Etikett konnte nicht gelesen werden. Fotografiere es erneut, sodass der Preis zu sehen ist.
+label_product	Produkt
+label_price	Preis
+label_store	Markt
+label_store_other	Anderer Markt
+label_store_other_name	Name des Markts
+label_share	Teilen
+label_credit_earned	Danke! Du hast 1 Beleg-Scan verdient.
+label_credit_none_duplicate	Preis geteilt. Kein Scan, da du dieses Produkt in diesem Markt in den letzten 7 Tagen schon hinzugefügt hast.
+label_credit_none_daily	Preis geteilt. Du hast das heutige Limit von 10 Etiketten erreicht.
+label_credit_none_outlier	Preis geteilt, aber kein Scan, weil er stark vom bekannten Preis abweicht.
+label_share_failed	Preis konnte nicht geteilt werden. Prüfe deine Verbindung und versuche es erneut.
+share_prices_setting	Belegpreise anonym teilen
+share_prices_setting_desc	Produkte, Preise, Markt und Datum deiner gescannten Belege werden zur gemeinsamen Preisliste hinzugefügt. Name, Kartendaten, Belegnummer und Gesamtbetrag werden nicht geteilt.
+share_prices_ask_title	Preise teilen?
+share_prices_ask_body	Wir können die Produktpreise dieses Belegs anonym zur gemeinsamen Liste hinzufügen. Geteilt werden nur Produkt, Preis, Markt und Datum. Du kannst das jederzeit in den Einstellungen ausschalten.
+share_prices_ask_yes	Teilen
+share_prices_ask_no	Nicht teilen
+android_market_card_desc	Preise per Regaletikett teilen, Beleg-Scans verdienen
+android_label_reading	Etikett wird gelesen...
+android_label_credit_none	Preis geteilt, aber für dieses Etikett gab es keinen Scan.
+android_label_retake	Erneut aufnehmen
+android_market_prices_recent	Zuletzt von dir geteilt
+android_market_prices_no_results	Keine Preise für diese Suche gefunden.
+android_market_prices_load_failed	Preise konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.
