@@ -152,7 +152,11 @@ fun GenelBakisContent(
     onSavingsCardClick: () -> Unit = {},
     onPaymentsCardClick: () -> Unit = {},
     onLimitsCardClick: () -> Unit = {},
-    onCardsCardClick: () -> Unit = {}
+    onCardsCardClick: () -> Unit = {},
+    // Ortak market fiyatları kartı: doluyken fiyat listesi, boşken etiket ekleme açılır.
+    market: MarketCardSummary? = null,
+    onMarketCardClick: () -> Unit = {},
+    onMarketAddLabelClick: () -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -171,7 +175,7 @@ fun GenelBakisContent(
     val upcoming = remember(transactions.toList(), upcomingHorizonDays) {
         UpcomingPayments.compute(transactions.toRecurringRecords(), upcomingHorizonDays)
     }
-    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount, portfolio, family) {
+    val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount, portfolio, family, market) {
         val monthExpenses = currentMonthTransactions.filter { it.type == TransactionType.EXPENSE }
         val trackedSpent = monthExpenses.filter { it.category in categoryLimits }.sumOf { it.amount }
         DashboardFigures(
@@ -191,7 +195,8 @@ fun GenelBakisContent(
             accountsTotalApproximate = accountsTotalApproximate,
             accountCount = accountCount,
             portfolio = portfolio,
-            family = family
+            family = family,
+            market = market
         )
     }
 
@@ -385,6 +390,8 @@ fun GenelBakisContent(
                                 onLimitsCardClick()
                             } else if (card.type == DashboardCardType.CARDS && selectedId == null) {
                                 onCardsCardClick()
+                            } else if (card.type == DashboardCardType.MARKET_PRICES && selectedId == null) {
+                                if (market?.products.isNullOrEmpty()) onMarketAddLabelClick() else onMarketCardClick()
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null
@@ -616,7 +623,8 @@ data class DashboardFigures(
     val accountsTotalApproximate: Boolean = false,
     val accountCount: Int = 0,
     val portfolio: PortfolioSummary? = null,
-    val family: FamilyCardSummary? = null
+    val family: FamilyCardSummary? = null,
+    val market: MarketCardSummary? = null
 ) {
     val savingsPercent: Int?
         get() = if (savingsTarget > 0.0) ((savingsCurrent / savingsTarget) * 100).roundToInt() else null
@@ -690,6 +698,7 @@ internal fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigure
             if (savingsPercent != null) txt(R.string.birikim_hedefi, formatCurrency(figures.savingsTarget, showDecimals = false)) else txt(R.string.hedef_belirlenmedi_2),
             GoFlowsColors.green
         )
+        DashboardCardType.MARKET_PRICES -> MarketPricesCardContent(card.isExpanded, figures.market)
     }
 }
 

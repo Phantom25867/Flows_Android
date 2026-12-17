@@ -1872,7 +1872,9 @@ data class ReceiptCapture(
     val merchant: String? = null,
     val currencyCode: String? = null,
     val category: TransactionCategory? = null,
-    val paymentMethod: PaymentMethod? = null
+    val paymentMethod: PaymentMethod? = null,
+    /** Ham tarama sonucu (ortak fiyat paylaşımı ve tarama hakkı için); OCR başarısızsa null. */
+    val scan: ReceiptScanResult? = null
 )
 
 /** Tarama sonucunu düzenleyicinin güvenle kullanabileceği alanlara indirger. */
@@ -1887,7 +1889,8 @@ internal fun receiptCaptureOf(file: File, scan: ReceiptScanResult?, totalText: S
             scan.currencyDetected && com.gokhan.goflows.data.currency.AppCurrency.fromCode(it) != null
         },
         category = scan.suggestedCategory.takeIf { it != TransactionCategory.GENERAL },
-        paymentMethod = scan.paymentMethod.takeIf { scan.paymentMethodDetected }
+        paymentMethod = scan.paymentMethod.takeIf { scan.paymentMethodDetected },
+        scan = scan
     )
 }
 
@@ -1939,11 +1942,60 @@ fun ReceiptScanScreen(
     )
 }
 
+/**
+ * Raf etiketi fotoğrafı: fişle aynı kamera/belge tarayıcı altyapısı. Okunan satırlar
+ * [onRead]'e verilir; metin hiç okunamazsa satır listesi boş gelir. Elle giriş yoktur.
+ */
+@Composable
+fun LabelCaptureScreen(
+    onClose: () -> Unit,
+    onRead: (List<OcrLine>) -> Unit
+) {
+    val context = LocalContext.current
+    ReceiptScanScreenContent(
+        onClose = onClose,
+        onCaptured = {},
+        onManualEntry = onClose,
+        processFile = { file -> onRead(recognizeLabelLines(context, file)) },
+        analyzingText = txt(R.string.android_label_reading),
+        hintText = txt(R.string.label_scan_hint),
+        showManualEntry = false
+    )
+}
+
+/**
+ * Etiketteki satırları koordinatlarıyla okur. Önce fişteki iyileştirilmiş görüntüyle, rakam
+ * çıkmazsa iyileştirmesiz görüntüyle dener (renkli etiketlerde kontrast ayarı yazıyı silebilir).
+ */
+suspend fun recognizeLabelLines(context: Context, file: File): List<OcrLine> {
+    val decoded = runCatching { decodeOrientedBitmap(context, Uri.fromFile(file)) }.getOrNull()
+        ?: return emptyList()
+    val scaled = withContext(Dispatchers.Default) { scaleForOcr(decoded) }
+    if (scaled !== decoded) decoded.recycle()
+    return try {
+        val enhanced = withContext(Dispatchers.Default) { enhanceForOcr(scaled) }
+        val first = try {
+            runCatching { recognizeText(enhanced).toOcrLines() }.getOrDefault(emptyList())
+        } finally {
+            if (enhanced !== scaled) enhanced.recycle()
+        }
+        if (first.any { line -> line.text.any { it.isDigit() } }) first
+        else runCatching { recognizeText(scaled).toOcrLines() }.getOrDefault(emptyList()).ifEmpty { first }
+    } finally {
+        scaled.recycle()
+    }
+}
+
 @Composable
 private fun ReceiptScanScreenContent(
     onClose: () -> Unit,
     onCaptured: (ReceiptCapture) -> Unit,
-    onManualEntry: () -> Unit
+    onManualEntry: () -> Unit,
+    // Verilirse fiş analizi yerine çekilen dosya bununla işlenir (raf etiketi).
+    processFile: (suspend (File) -> Unit)? = null,
+    analyzingText: String? = null,
+    hintText: String? = null,
+    showManualEntry: Boolean = true
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -1989,9 +2041,18 @@ private fun ReceiptScanScreenContent(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    val processReceiptFile: (File) -> Unit = remember(context, onCaptured, coroutineScope) {
+    val processReceiptFile: (File) -> Unit = remember(context, onCaptured, coroutineScope, processFile) {
         { file ->
-            if (!isAnalyzing) {
+            if (!isAnalyzing && processFile != null) {
+                isAnalyzing = true
+                coroutineScope.launch {
+                    try {
+                        processFile(file)
+                    } finally {
+                        isAnalyzing = false
+                    }
+                }
+            } else if (!isAnalyzing) {
                 isAnalyzing = true
                 coroutineScope.launch {
                     val scanResult = runCatching {
@@ -2210,7 +2271,7 @@ private fun ReceiptScanScreenContent(
                         ) {
                             CircularProgressIndicator(color = GoFlowsColors.accent)
                             Text(
-                                text = txt(R.string.fis_analiz_ediliyor),
+                                text = analyzingText ?: txt(R.string.fis_analiz_ediliyor),
                                 color = Color.White,
                                 fontWeight = FontWeight.Medium,
                                 fontSize = 15.sp,
@@ -2299,6 +2360,22 @@ private fun ReceiptScanScreenContent(
                 }
             }
 
+            if (hintText != null && showCamera && !isAnalyzing) {
+                Text(
+                    text = hintText,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .statusBarsPadding()
+                        .padding(start = 56.dp, end = 56.dp, top = 16.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
+
             IconButton(
                 onClick = onManualEntry,
                 modifier = Modifier
@@ -2352,7 +2429,7 @@ private fun ReceiptScanScreenContent(
                     }
 
                     galleryBtn()
-                    manualBtn()
+                    if (showManualEntry) manualBtn()
                 }
             }
         } else if (isAnalyzing) {
@@ -2366,7 +2443,7 @@ private fun ReceiptScanScreenContent(
                 ) {
                     CircularProgressIndicator(color = GoFlowsColors.accent)
                     Text(
-                        text = txt(R.string.fis_analiz_ediliyor),
+                        text = analyzingText ?: txt(R.string.fis_analiz_ediliyor),
                         color = Color.White,
                         fontWeight = FontWeight.Medium,
                         fontSize = 15.sp,

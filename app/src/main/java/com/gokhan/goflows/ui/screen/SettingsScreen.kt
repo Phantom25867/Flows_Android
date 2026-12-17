@@ -177,6 +177,7 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Storefront
 
 import androidx.compose.material3.AlertDialog
 
@@ -350,7 +351,10 @@ fun SettingsScreen(
     /** Aile bütçesi ekranını açar (Bütçe ve Gizlilik bölümündeki satır). */
     onOpenFamily: (() -> Unit)? = null,
     onOpenAccounts: (() -> Unit)? = null,
-    onOpenInvestments: (() -> Unit)? = null
+    onOpenInvestments: (() -> Unit)? = null,
+    /** Fişten fiyat paylaşımı onayı (null = sorulmadı, kapalı sayılır); verilmezse satır gösterilmez. */
+    sharePrices: Boolean? = null,
+    onSharePricesChange: ((Boolean) -> Unit)? = null
 ) {
 
     BackHandler(onBack = onBack)
@@ -1260,6 +1264,16 @@ fun SettingsScreen(
                                     scope.launch { settingsPrefs.setCrashReportsEnabled(checked) }
                                 }
                             )
+                            if (onSharePricesChange != null) {
+                                SettingsSubDivider()
+                                SettingsSubSwitchRow(
+                                    icon = Icons.Default.Storefront,
+                                    title = txt(R.string.share_prices_setting),
+                                    subtitle = txt(R.string.share_prices_setting_desc),
+                                    checked = sharePrices == true,
+                                    onCheckedChange = onSharePricesChange
+                                )
+                            }
                             SettingsSubDivider()
                             SettingsSubSwitchRow(
                                 icon = Icons.Default.Fingerprint,

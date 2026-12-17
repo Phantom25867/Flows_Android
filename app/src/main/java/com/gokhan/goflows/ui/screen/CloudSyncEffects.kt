@@ -60,6 +60,9 @@ internal fun CloudSyncEffects(
     onCountryChange: (String) -> Unit,
     settingsPrefs: SettingsPreferences,
     settingsState: SettingsUiState,
+    /** Fişten fiyat paylaşımı onayı (kullanıcıya özel); null = henüz sorulmadı. */
+    sharePrices: Boolean? = null,
+    onSharePricesChange: (Boolean) -> Unit = {},
     /** Bu cihazdaki ilk sunucu yanıtında bulutta ayar belgesi varsa bir kez çağrılır. */
     onExistingCloudSettings: () -> Unit = {}
 ) {
@@ -79,6 +82,8 @@ internal fun CloudSyncEffects(
     val setCurrency by rememberUpdatedState(onCurrencyChange)
     val setCountry by rememberUpdatedState(onCountryChange)
     val existingCloudSettings by rememberUpdatedState(onExistingCloudSettings)
+    val latestSharePrices by rememberUpdatedState(sharePrices)
+    val setSharePrices by rememberUpdatedState(onSharePricesChange)
     // Ayar belgesinin ilk sunucu yanıtı görüldü mü (yerel yazımdan önceki hâli gösterir).
     var settingsServerSeen by remember(viewModel, generation) { mutableStateOf(false) }
 
@@ -101,7 +106,8 @@ internal fun CloudSyncEffects(
         budgetStartDay = latestSettings.budgetStartDay,
         storyHorizonDays = latestSettings.storyHorizonDays,
         budgetAlertsEnabled = latestSettings.budgetAlertsEnabled,
-        paymentRemindersEnabled = latestSettings.paymentRemindersEnabled
+        paymentRemindersEnabled = latestSettings.paymentRemindersEnabled,
+        sharePrices = latestSharePrices
     )
 
     val transactionMirror = remember(viewModel, generation) {
@@ -197,6 +203,7 @@ internal fun CloudSyncEffects(
                 // burada yalnızca gösterim birimi güncellenir.
                 AppCurrency.fromCode(remote.mainCurrency)?.let { setCurrency(it.displayLabel) }
                 AppCountry.entries.firstOrNull { it.localeTag == remote.country }?.let { setCountry(it.storageName) }
+                remote.sharePrices?.let { if (it != latestSharePrices) setSharePrices(it) }
                 val local = latestSettings
                 scope.launch {
                     if (local.budgetStartDay != remote.budgetStartDay) settingsPrefs.setBudgetStartDay(remote.budgetStartDay)
@@ -251,7 +258,7 @@ internal fun CloudSyncEffects(
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         budgetMirror.onLocal(localBudget())
     }
-    LaunchedEffect(active, generation, currency, country, settingsState) {
+    LaunchedEffect(active, generation, currency, country, settingsState, sharePrices) {
         if (!active) return@LaunchedEffect
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         settingsMirror.onLocal(localSettings())
