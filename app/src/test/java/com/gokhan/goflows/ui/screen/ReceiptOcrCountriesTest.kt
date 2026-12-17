@@ -1100,7 +1100,7 @@ class ReceiptOcrCountriesTest {
 
     @Test
     fun `yen isareti Cin tercihinde CNY olur`() {
-        assertEquals("CNY", scan("zh-CN", "超市\n面包 6.80\n合计 ¥6.80").currencyCode)
+        assertEquals("CNY", scan("zh-CN", "永辉超市\n面包 6.80\n合计 ¥6.80").currencyCode)
         assertEquals("JPY", scan("ja-JP", "ローソン\nパン ¥150\n合計 ¥150").currencyCode)
     }
 
