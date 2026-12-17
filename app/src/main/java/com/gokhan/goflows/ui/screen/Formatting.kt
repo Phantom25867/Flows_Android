@@ -109,16 +109,46 @@ internal fun parseMoneyInput(
     allowZero: Boolean = false,
     locale: Locale = CurrencyPreference.locale
 ): Double? {
-    val cleaned = MONEY_INPUT_CURRENCY_MARKS.replace(raw.trim(), "")
-        .replace("\u00A0", "")
-        .replace("\u202F", "")
-        .replace(" ", "")
-        .replace("'", "")
+    val cleaned = stripNumberSpacing(MONEY_INPUT_CURRENCY_MARKS.replace(raw.trim(), ""))
     if (cleaned.isEmpty()) return null
+    val value = normalizeSeparators(cleaned, locale).toBigDecimalOrNull() ?: return null
+    if (value < BigDecimal.ZERO || (!allowZero && value.signum() == 0)) return null
+    val rounded = value.setScale(2, RoundingMode.HALF_UP)
+    return rounded.toDouble().takeIf { it.isFinite() && (allowZero || it > 0.0) }
+}
 
+/**
+ * Tutar alanına yazılan ya da yapıştırılan para birimi işaretleri ("R$ 45,90", "12,50 zł", "£12",
+ * "100 PLN"); eskiden yalnızca "₺" atılıyor, diğerlerinde tutar geçersiz sayılıyordu.
+ * Uzun işaretler önce denenir ki "R$" içindeki "$" ayrı kalmasın.
+ */
+private val MONEY_INPUT_CURRENCY_MARKS: Regex = run {
+    val marks = (AppCurrency.entries.flatMap { listOf(it.symbol, it.code) } + listOf("TL", "zl"))
+        .filter { it.isNotBlank() }
+        .distinct()
+        .sortedByDescending { it.length }
+    Regex(marks.joinToString("|") { Regex.escape(it) } + "|\\p{Sc}", RegexOption.IGNORE_CASE)
+}
+
+/**
+ * Binlik ayracı olarak kullanılan boşluk ve kesme işaretlerini atar: normal ve bölünmez boşluk
+ * (sv, pl, cs), dar bölünmez boşluk (fr), ince boşluk, "'" ve "’" (İsviçre: 60’000.00).
+ */
+internal fun stripNumberSpacing(text: String): String =
+    text.filterNot { it == ' ' || it == '\u00A0' || it == '\u202F' || it == '\u2009' || it == '\u2007' || it == '\'' || it == '\u2019' }
+
+/**
+ * "1.234,56", "1,234.56", "60.000" gibi metni nokta ondalıklı sade sayıya çevirir ("1234.56").
+ *
+ * - İki ayraç birlikteyse sonda olan ondalıktır.
+ * - Tek tür ayraç birden çok kez geçiyorsa binliktir ("1.234.567").
+ * - Tek ayraç bir kez geçiyorsa: [locale]'in ondalık ayracıysa ondalıktır. Değilse ve ardından
+ *   tam 3 rakam, önünde 1–3 rakam varsa binliktir (Türkiye "60.000" → 60000, ABD "1,500" → 1500).
+ */
+internal fun normalizeSeparators(cleaned: String, locale: Locale): String {
     val hasComma = cleaned.contains(',')
     val hasDot = cleaned.contains('.')
-    val normalized = when {
+    return when {
         hasComma && hasDot -> {
             if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) {
                 cleaned.replace(".", "").replace(',', '.')
@@ -139,24 +169,18 @@ internal fun parseMoneyInput(
         }
         else -> cleaned
     }
-
-    val value = normalized.toBigDecimalOrNull() ?: return null
-    if (value < BigDecimal.ZERO || (!allowZero && value.signum() == 0)) return null
-    val rounded = value.setScale(2, RoundingMode.HALF_UP)
-    return rounded.toDouble().takeIf { it.isFinite() && (allowZero || it > 0.0) }
 }
 
 /**
- * Tutar alanına yazılan ya da yapıştırılan para birimi işaretleri ("R$ 45,90", "12,50 zł", "£12",
- * "100 PLN"); eskiden yalnızca "₺" atılıyor, diğerlerinde tutar geçersiz sayılıyordu.
- * Uzun işaretler önce denenir ki "R$" içindeki "$" ayrı kalmasın.
+ * Birim fiyat girişi: tutar alanları gibi ülkenin binlik ayracını tanır. Eskiden "60.000"
+ * (Türkiye) ya da "1,500" (ABD) yazılan fiyat 60 ve 1,5 olarak kaydediliyordu.
  */
-private val MONEY_INPUT_CURRENCY_MARKS: Regex = run {
-    val marks = (AppCurrency.entries.flatMap { listOf(it.symbol, it.code) } + listOf("TL", "zl"))
-        .filter { it.isNotBlank() }
-        .distinct()
-        .sortedByDescending { it.length }
-    Regex(marks.joinToString("|") { Regex.escape(it) } + "|\\p{Sc}", RegexOption.IGNORE_CASE)
+internal fun parsePriceInput(raw: String, locale: Locale = CurrencyPreference.locale): Double? {
+    val cleaned = stripNumberSpacing(raw.trim())
+    if (cleaned.isEmpty()) return null
+    val value = normalizeSeparators(cleaned, locale).toBigDecimalOrNull() ?: return null
+    if (value <= BigDecimal.ZERO) return null
+    return value.setScale(8, RoundingMode.HALF_UP).toDouble().takeIf { it.isFinite() && it > 0.0 }
 }
 
 /** Binlik ayraçtan önceki ilk grup: 1–3 rakam, sıfırla başlamaz ("1", "12", "123"). */
@@ -212,9 +236,29 @@ internal data class CsvFormat(val delimiter: Char, val decimalSeparator: Char) {
     }
 }
 
-/** Düzenleme/arama alanına yazılacak tutar metni (binlik ayracsız, virgüllü, gereksiz sıfırlar atılmış). */
+/** Limit, birikim ve açılış bakiyesi alanlarına yazılacak tutar: binlik ayraçlı, gereksiz sıfırlar atılmış ("60.000", "1.250,5"). */
 internal fun formatAmountForInput(value: Double): String =
-    formatAmount(value, stripZeros = true, groupDigits = false)
+    formatAmount(value, stripZeros = true, groupDigits = true)
+
+/**
+ * İşlem tutarı alanının metni: binlik ayraçlı ve para biriminin ondalık basamağıyla
+ * (Türkiye "60.000,00", ABD "60,000.00", JPY "60.000"). Eskiden binlik ayracı atılıyordu;
+ * kullanıcı "60.000,00" yazıp alandan çıkınca "60000,00" görüyordu.
+ */
+internal fun formatMoneyInput(value: Double, currency: AppCurrency = CurrencyPreference.main): String {
+    val digits = currency.fractionDigits
+    return NumberFormat.getNumberInstance(CurrencyPreference.locale).apply {
+        roundingMode = RoundingMode.HALF_UP
+        minimumFractionDigits = digits
+        maximumFractionDigits = digits
+        isGroupingUsed = true
+    }.format(if (value.isFinite()) value else 0.0)
+}
+
+/** Tutarı para biriminin ondalık basamağına yuvarlar (JPY/KRW tam sayı, diğerleri 2 basamak). */
+internal fun roundToCurrency(value: Double, currency: AppCurrency): Double =
+    if (!value.isFinite()) 0.0
+    else BigDecimal.valueOf(value).setScale(currency.fractionDigits, RoundingMode.HALF_UP).toDouble()
 
 /**
 - Arama ve başlık eşleştirme anahtarı: Türkçe'ye uygun küçük harfe çevirir (İ/I sorunu olmaz)

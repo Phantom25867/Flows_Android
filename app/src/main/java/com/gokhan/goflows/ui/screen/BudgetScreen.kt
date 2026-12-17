@@ -790,8 +790,21 @@ internal data class LimitScale(val step: Float, val max: Float, val presets: Lis
 internal fun limitScaleFor(currency: AppCurrency): LimitScale = when (currency) {
     AppCurrency.TRY -> LimitScale(250f, 300_000f, listOf(1_500.0, 3_000.0, 5_000.0, 10_000.0))
     AppCurrency.JPY -> LimitScale(1_000f, 1_500_000f, listOf(10_000.0, 30_000.0, 50_000.0, 100_000.0))
+    // Değeri düşük birimlerde eski 20.000 üst sınırı gerçekçi bir aylık limite bile yetmiyordu.
+    AppCurrency.KRW -> LimitScale(10_000f, 30_000_000f, listOf(200_000.0, 500_000.0, 1_000_000.0, 2_000_000.0))
+    AppCurrency.HUF -> LimitScale(5_000f, 10_000_000f, listOf(50_000.0, 100_000.0, 200_000.0, 500_000.0))
+    AppCurrency.INR -> LimitScale(500f, 2_000_000f, listOf(5_000.0, 10_000.0, 20_000.0, 50_000.0))
+    AppCurrency.CZK, AppCurrency.TWD, AppCurrency.MXN, AppCurrency.ZAR ->
+        LimitScale(100f, 500_000f, listOf(2_000.0, 5_000.0, 10_000.0, 20_000.0))
+    AppCurrency.SEK, AppCurrency.NOK, AppCurrency.DKK, AppCurrency.CNY, AppCurrency.HKD ->
+        LimitScale(50f, 200_000f, listOf(1_000.0, 2_500.0, 5_000.0, 10_000.0))
+    AppCurrency.BRL, AppCurrency.PLN, AppCurrency.RON ->
+        LimitScale(25f, 100_000f, listOf(500.0, 1_000.0, 2_500.0, 5_000.0))
     else -> LimitScale(10f, 20_000f, listOf(100.0, 250.0, 500.0, 1_000.0))
 }
+
+/** Elle yazılabilecek en yüksek limit; kaydırıcının üst sınırından bağımsızdır. */
+internal const val MAX_TYPED_LIMIT = 999_999_999.0
 
 @Composable
 internal fun CategoryLimitEditorSheet(
@@ -805,10 +818,12 @@ internal fun CategoryLimitEditorSheet(
     val scale = limitScaleFor(CurrencyPreference.main)
     val initialLimit = currentLimit ?: (currentSpent * 1.25).takeIf { it > 0.0 } ?: scale.presets[1]
     var sliderLimit by remember { mutableFloatStateOf(initialLimit.toFloat().coerceIn(scale.step, scale.max)) }
-    var textLimit by remember { mutableStateOf(initialLimit.roundToInt().toString()) }
+    var textLimit by remember { mutableStateOf(formatAmountForInput(initialLimit)) }
 
-    val parsed = textLimit.toDoubleOrNull()
-    val isValidLimit = parsed != null && parsed.isFinite() && parsed > 0.0 && parsed <= scale.max
+    // Eskiden yalnızca rakam kabul ediliyordu: "60.000,50" yazınca 6000050 oluyordu ve kaydırıcının
+    // üst sınırını aşan limit kaydedilemiyordu. Artık diğer tutar alanları gibi ayraçlar okunur.
+    val parsed = parseMoneyInput(textLimit)?.let { roundToCurrency(it, CurrencyPreference.main) }
+    val isValidLimit = parsed != null && parsed > 0.0 && parsed <= MAX_TYPED_LIMIT
     val presets = scale.presets
 
     Column(
@@ -846,16 +861,18 @@ internal fun CategoryLimitEditorSheet(
         OutlinedTextField(
             value = textLimit,
             onValueChange = { raw ->
-                val digits = raw.filter { it.isDigit() }.take(9)
-                textLimit = digits
-                digits.toFloatOrNull()?.let { value ->
-                    sliderLimit = value.coerceIn(scale.step, scale.max)
+                if (raw.length <= 16) {
+                    textLimit = raw
+                    parseMoneyInput(raw)?.let { value ->
+                        sliderLimit = value.toFloat().coerceIn(scale.step, scale.max)
+                    }
                 }
             },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
             label = { Text(txt(R.string.aylik_tavan_tutar, CurrencyPreference.symbol)) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            isError = textLimit.isNotBlank() && !isValidLimit,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             shape = RoundedCornerShape(14.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = GoFlowsColors.surface,
@@ -874,7 +891,7 @@ internal fun CategoryLimitEditorSheet(
             onValueChange = {
                 val stepped = (it / scale.step).roundToInt() * scale.step
                 sliderLimit = stepped
-                textLimit = stepped.roundToInt().toString()
+                textLimit = formatAmountForInput(stepped.toDouble())
             },
             valueRange = scale.step..scale.max,
             colors = SliderDefaults.colors(
@@ -895,7 +912,7 @@ internal fun CategoryLimitEditorSheet(
                         .clip(RoundedCornerShape(10.dp))
                         .clickable {
                             sliderLimit = preset.toFloat()
-                            textLimit = preset.roundToInt().toString()
+                            textLimit = formatAmountForInput(preset)
                         },
                     shape = RoundedCornerShape(10.dp),
                     color = GoFlowsColors.surface,
