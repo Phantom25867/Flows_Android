@@ -295,6 +295,13 @@
     <string name="oneri_icin_bu_aya">Aggiungi le entrate di questo mese per ricevere un consiglio.</string>
     <string name="haftalik_harcama_onerisi">Consiglio di spesa settimanale</string>
     <string name="aylik_harcama_onerisi">Consiglio di spesa mensile</string>
+    <string name="oneri_birikim_payi">In questo periodo %1$s vengono messi da parte per il tuo obiettivo di risparmio.</string>
+    <string name="oneri_birikim_ayrildi">Hai già messo da parte la quota di risparmio di questo periodo.</string>
+    <string name="oneri_hedef_tamam">Hai raggiunto il tuo obiettivo di risparmio, quindi non si accantona nulla.</string>
+    <string name="oneri_hedef_yok">Imposta un obiettivo di risparmio e il suggerimento si adatta.</string>
+    <string name="oneri_harcanan">Speso</string>
+    <string name="oneri_cizgisi">Suggerimento</string>
+    <string name="oneri_grafik_aciklama">%1$s: %2$s spesi, suggerimento %3$s</string>
     <string name="gun_3">%1$s / giorno</string>
     <string name="bu_ayki_harcanabilir_butcen">Hai esaurito il budget disponibile di questo mese.</string>
     <string name="hafta">%1$s / settimana</string>

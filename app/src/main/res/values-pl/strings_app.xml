@@ -295,6 +295,13 @@
     <string name="oneri_icin_bu_aya">Dodaj przychody z tego miesiąca, aby otrzymać sugestię.</string>
     <string name="haftalik_harcama_onerisi">Sugerowany wydatek tygodniowy</string>
     <string name="aylik_harcama_onerisi">Sugerowany wydatek miesięczny</string>
+    <string name="oneri_birikim_payi">W tym okresie na cel oszczędnościowy odkładane jest %1$s.</string>
+    <string name="oneri_birikim_ayrildi">Część oszczędności na ten okres jest już odłożona.</string>
+    <string name="oneri_hedef_tamam">Cel oszczędnościowy osiągnięty, więc nic nie jest odkładane.</string>
+    <string name="oneri_hedef_yok">Ustaw cel oszczędnościowy, a sugestia się do niego dopasuje.</string>
+    <string name="oneri_harcanan">Wydano</string>
+    <string name="oneri_cizgisi">Sugestia</string>
+    <string name="oneri_grafik_aciklama">%1$s: wydano %2$s, sugestia %3$s</string>
     <string name="gun_3">%1$s / dzień</string>
     <string name="bu_ayki_harcanabilir_butcen">Dostępny budżet na ten miesiąc został wyczerpany.</string>
     <string name="hafta">%1$s / tydzień</string>

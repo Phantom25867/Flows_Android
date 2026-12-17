@@ -53,6 +53,7 @@ State lives in `GoFlowsMainScreen` as Compose state, and `LaunchedEffect` blocks
 - Category limits, savings target and contributions, and profile fields are saved only in the user's SharedPreferences. A new user starts with no category limits and a savings target of 0.
 - Some settings are kept both in the user's SharedPreferences and in the DataStore (currency, language). `LaunchedEffect` bridges in `GoFlowsMainScreen` keep the two copies in sync.
 - The Genel Bakış cards and the spending suggestion pager compute their values from user data. They use `computeMonthBudgetSnapshot`, the same calculation as the Bütçe screen. Don't put hard-coded sample amounts back into the dashboard.
+- The spending suggestion card (`ui/screen/SpendingSuggestionCard.kt`) shows daily / weekly / monthly bar charts of variable (non-recurring) spending against a dashed suggested limit, and slides right to left on its own every 5 s (an endless pager; manual swipes still work, and it stays still when system animations are off). The limits come from `data/budget/SpendingSuggestions.kt` (pure Kotlin, unit-tested): when a savings goal is set and not yet reached, up to 20 % of the period's income (minus what was already put into savings this period, capped at what is left to the goal) is set aside before the safe daily limit is computed. Web and iOS use the same rules.
 
 ### Cloud sync (Firestore) and account deletion
 

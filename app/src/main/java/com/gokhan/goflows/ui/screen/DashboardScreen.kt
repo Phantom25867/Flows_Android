@@ -20,8 +20,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -278,7 +276,7 @@ fun GenelBakisContent(
             }
 
             item(key = "spending_suggestion", span = { GridItemSpan(maxLineSpan) }) {
-                SpendingSuggestionPagerCard(snapshot)
+                SpendingSuggestionPagerCard(snapshot, transactions, savingsTarget, savingsCurrent)
             }
 
             items(
@@ -751,79 +749,6 @@ internal fun CompactCardContent(title: String, value: String, subtitle: String, 
         Text(value, color = valueColor, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, maxLines = 1)
         // Uzun dillerde (Almanca, Japonca) alt yazı iki satıra sığsın diye satır aralığı sıkı tutulur.
         Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-// -----------------------------------------------------------------------------
-// HARCAMA ÖNERİSİ
-// -----------------------------------------------------------------------------
-
-@Composable
-internal fun SpendingSuggestionPagerCard(snapshot: MonthBudgetSnapshot) {
-    val pages = when {
-        snapshot.income <= 0.0 -> listOf(
-            Triple(txt(R.string.gunluk_harcama_onerisi), "—", txt(R.string.oneri_icin_bu_aya)),
-            Triple(txt(R.string.haftalik_harcama_onerisi), "—", txt(R.string.oneri_icin_bu_aya)),
-            Triple(txt(R.string.aylik_harcama_onerisi), "—", txt(R.string.oneri_icin_bu_aya))
-        )
-        snapshot.safeToSpend <= 0.0 -> listOf(
-            Triple(txt(R.string.gunluk_harcama_onerisi), txt(R.string.gun_3, formatCurrency(0.0, showDecimals = false)), txt(R.string.bu_ayki_harcanabilir_butcen)),
-            Triple(txt(R.string.haftalik_harcama_onerisi), txt(R.string.hafta, formatCurrency(0.0, showDecimals = false)), txt(R.string.bu_ayki_harcanabilir_butcen)),
-            Triple(txt(R.string.aylik_harcama_onerisi), txt(R.string.ay, formatCurrency(0.0, showDecimals = false)), txt(R.string.giderler_ve_planli_odemeler))
-        )
-        else -> {
-            val weekly = snapshot.dailySafeLimit * minOf(7, snapshot.remainingDays)
-            listOf(
-                Triple(
-                    txt(R.string.gunluk_harcama_onerisi),
-                    txt(R.string.gun_3, formatCurrency(snapshot.dailySafeLimit, showDecimals = false)),
-                    txtPlural(R.plurals.ay_sonuna_kadar_kalan, snapshot.remainingDays)
-                ),
-                Triple(
-                    txt(R.string.haftalik_harcama_onerisi),
-                    txt(R.string.hafta, formatCurrency(weekly, showDecimals = false)),
-                    txtPlural(R.plurals.onumuzdeki_gun_icin_harcanabilir, minOf(7, snapshot.remainingDays))
-                ),
-                Triple(
-                    txt(R.string.aylik_harcama_onerisi),
-                    txt(R.string.ay, formatCurrency(snapshot.safeToSpend, showDecimals = false)),
-                    txt(R.string.giderler_planli_odemeler_ve)
-                )
-            )
-        }
-    }
-    val pagerState = rememberPagerState(pageCount = { pages.size })
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card)
-    ) {
-        Column(Modifier.padding(14.dp)) {
-            HorizontalPager(state = pagerState) { page ->
-                val (title, amount, description) = pages[page]
-                Column(Modifier.fillMaxWidth()) {
-                    Text(title, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
-                    Spacer(Modifier.height(5.dp))
-                    Text(amount, color = GoFlowsColors.textPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(3.dp))
-                    Text(description, color = GoFlowsColors.textPrimary.copy(alpha = 0.82f), fontSize = 12.sp)
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                repeat(pages.size) { index ->
-                    val active = pagerState.currentPage == index
-                    Box(
-                        Modifier
-                            .padding(horizontal = 3.dp)
-                            .size(if (active) 8.dp else 6.dp)
-                            .clip(CircleShape)
-                            .background(if (active) GoFlowsColors.accent else GoFlowsColors.textSecondary.copy(alpha = 0.45f))
-                    )
-                }
-            }
-        }
     }
 }
 

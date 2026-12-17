@@ -295,6 +295,13 @@
     <string name="oneri_icin_bu_aya">Adicione a receita deste mês para ver uma sugestão.</string>
     <string name="haftalik_harcama_onerisi">Sugestão de gasto semanal</string>
     <string name="aylik_harcama_onerisi">Sugestão de gasto mensal</string>
+    <string name="oneri_birikim_payi">Neste período, %1$s ficam reservados para sua meta de economia.</string>
+    <string name="oneri_birikim_ayrildi">Você já reservou a parte de economia deste período.</string>
+    <string name="oneri_hedef_tamam">Você atingiu sua meta de economia, então nada é reservado.</string>
+    <string name="oneri_hedef_yok">Defina uma meta de economia e a sugestão se ajusta a ela.</string>
+    <string name="oneri_harcanan">Gasto</string>
+    <string name="oneri_cizgisi">Sugestão</string>
+    <string name="oneri_grafik_aciklama">%1$s: %2$s gastos, sugestão %3$s</string>
     <string name="gun_3">%1$s / dia</string>
     <string name="bu_ayki_harcanabilir_butcen">Seu orçamento disponível deste mês acabou.</string>
     <string name="hafta">%1$s / semana</string>
