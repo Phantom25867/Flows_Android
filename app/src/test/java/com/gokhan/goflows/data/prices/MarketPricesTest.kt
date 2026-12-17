@@ -262,10 +262,11 @@ class MarketPricesTest {
         val r = MarketPrices.buildReport("abc123DEF456ghi789JK", "Süt 1 LT", 32.5, "TRY", "bim", null, "label", now)!!
         val report = MarketPrices.reportToMap(r)
         assertEquals(
-            setOf("id", "productKey", "productName", "price", "currency", "chain", "storeName", "city", "source", "observedAt"),
+            setOf("id", "productKey", "productName", "price", "currency", "chain", "storeName", "city", "source", "observedAt", "tokens"),
             report.keys
         )
         assertNull(report["city"])
+        assertEquals(listOf("202612:sut"), report["tokens"])
         assertTrue(report["observedAt"] is Long)
         assertTrue(report["price"] is Double)
 
@@ -343,5 +344,174 @@ class MarketPricesTest {
         assertEquals("sut", MarketPrices.searchPrefix("Süt"))
         assertNull(MarketPrices.searchPrefix(" - "))
         assertEquals(20.0, MarketPrices.median(listOf(10.0, 30.0)), 0.0)
+    }
+
+    // ---------- EK 2: arama kelimeleri, şehir, havuz anahtarları ----------
+
+    @Test
+    fun `search words spec examples`() {
+        assertEquals(listOf("pinar", "sut", "yagli"), MarketPrices.searchWords("PINAR SUT 1L YAGLI"))
+        assertEquals(listOf("sut"), MarketPrices.searchWords("Süt"))
+        assertEquals(listOf("yumurta"), MarketPrices.searchWords("Yumurta 10'lu"))
+        assertEquals(listOf("ekmek"), MarketPrices.searchWords("Ekmek 350 gr"))
+        assertEquals(listOf("su"), MarketPrices.searchWords("Su 5 L"))
+        // Tekrarlar atılır, en çok 8 kelime; tek harfler ve birimler atılır.
+        assertEquals(listOf("cay"), MarketPrices.searchWords("ÇAY çay 1 KG x"))
+        assertEquals(8, MarketPrices.searchWords("aa bb cc dd ee ff gg hh ii jj").size)
+        assertTrue(MarketPrices.searchWords("  1 L ").isEmpty())
+        assertTrue(MarketPrices.searchWords(null).isEmpty())
+    }
+
+    @Test
+    fun `city key and month key`() {
+        assertEquals("istanbul", MarketPrices.cityKey("İstanbul"))
+        assertEquals("izmir", MarketPrices.cityKey("İZMİR"))
+        assertNull(MarketPrices.cityKey(""))
+        assertNull(MarketPrices.cityKey("   "))
+        assertNull(MarketPrices.cityKey(null))
+        assertEquals(202612L, MarketPrices.monthKey(utc(2026, 12, 17)))
+        assertEquals(202601L, MarketPrices.monthKey(utc(2026, 1, 1, 0)))
+        assertEquals(202512L, MarketPrices.previousMonthKey(202601))
+        assertEquals(202611L, MarketPrices.previousMonthKey(202612))
+    }
+
+    @Test
+    fun `price tokens spec example`() {
+        assertEquals(
+            listOf("202612:pin", "202612:istanbul:pin", "202612:sut", "202612:istanbul:sut", "202612:yag", "202612:istanbul:yag"),
+            MarketPrices.priceTokens("PINAR SUT 1L YAGLI", "İstanbul", utc(2026, 12, 5))
+        )
+        assertEquals(listOf("202612:su"), MarketPrices.priceTokens("Su 5 L", null, now))
+        assertEquals(listOf("202612:sut"), MarketPrices.priceTokens("Süt", "  ", now))
+        // Gözlem ayı kullanılır.
+        assertEquals(listOf("202611:ekm"), MarketPrices.priceTokens("Ekmek 350 gr", null, utc(2026, 11, 30)))
+        // Aynı kök bir kez.
+        assertEquals(listOf("202612:yog"), MarketPrices.priceTokens("Yoğurt yoğurtlu", null, now))
+    }
+
+    @Test
+    fun `match word spec examples`() {
+        assertTrue(MarketPrices.matchWord("sut", "sut"))
+        assertTrue(MarketPrices.matchWord("yogurt", "yogrt"))
+        assertTrue(MarketPrices.matchWord("yog", "yogurt"))
+        assertFalse(MarketPrices.matchWord("sut", "sucuk"))
+        assertTrue(MarketPrices.matchWord("peynir", "pynr"))
+        assertTrue(MarketPrices.matchWord("su", "sut"))
+        // İlk harf farklıysa kısaltma sayılmaz; kısa belge kelimesi ön ek olamaz.
+        assertFalse(MarketPrices.matchWord("ayran", "yran"))
+        assertFalse(MarketPrices.matchWord("sut", "su"))
+        assertTrue(MarketPrices.matchesQuery(listOf("pinar", "sut"), "PINAR SUT 1L YAGLI"))
+        assertFalse(MarketPrices.matchesQuery(listOf("pinar", "ayran"), "PINAR SUT 1L YAGLI"))
+        assertFalse(MarketPrices.matchesQuery(emptyList(), "Süt"))
+    }
+
+    @Test
+    fun `report carries city and tokens, no search word means no report`() {
+        val r = MarketPrices.buildReport("id1", "Pınar Süt 1 L", 40.0, "TRY", "migros", null, "voice", now, city = " İstanbul ")!!
+        assertEquals("İstanbul", r.city)
+        assertEquals(
+            listOf("202612:pin", "202612:istanbul:pin", "202612:sut", "202612:istanbul:sut"),
+            r.tokens
+        )
+        val map = MarketPrices.reportToMap(r)
+        assertEquals("İstanbul", map["city"])
+        assertEquals("voice", map["source"])
+        assertEquals(r.tokens, map["tokens"])
+        assertNull(MarketPrices.buildReport("id2", "X 5", 10.0, "TRY", "bim", null, "receipt", now))
+        assertEquals("a".repeat(40), MarketPrices.cleanCity("a".repeat(50)))
+        assertNull(MarketPrices.cleanCity("  "))
+    }
+
+    @Test
+    fun `search plan uses longest word stem, this and last month, city first`() {
+        val plan = MarketPrices.searchPlan("pınar süt", "İstanbul", utc(2026, 1, 10))!!
+        assertEquals(listOf("pinar", "sut"), plan.words)
+        assertEquals(listOf("202601:istanbul:pin", "202512:istanbul:pin"), plan.cityTokens)
+        assertEquals(listOf("202601:pin", "202512:pin"), plan.globalTokens)
+        assertNull(MarketPrices.searchPlan("süt", null, now)!!.cityTokens)
+        assertNull(MarketPrices.searchPlan(" 1 L ", null, now))
+    }
+
+    private fun pool(id: String, name: String, chain: String, price: Double, ageDays: Long, city: String? = null) =
+        MarketPrices.PoolPrice(id, MarketPrices.productKey(name)!!, name, price, "TRY", chain, null, city, "receipt", now - ageDays * day)
+
+    @Test
+    fun `search rows filter, dedupe, keep newest per chain and sort by price`() {
+        val poolPrices = listOf(
+            pool("p1", "PINAR SUT 1L YAGLI", "bim", 40.0, 2),
+            pool("p2", "PINAR SUT 1L YAGLI", "bim", 38.0, 5),       // aynı zincir+ürün, daha eski → atılır
+            pool("p3", "Pınar Süt 1 L Yağlı", "migros", 45.0, 1),
+            pool("p4", "Sucuk", "a101", 10.0, 1),                    // eşleşmez
+            pool("p5", "Süt 1 L", "sok", 30.0, 31),                  // 30 günden eski
+            pool("own", "Süt 1 L", "a101", 35.0, 3)
+        )
+        val local = listOf(
+            MarketPrices.LocalPriceItem("own", "A101", "a101", "Süt 1 L", 35.0, "TRY", now - 3 * day, "receipt"),
+            MarketPrices.LocalPriceItem("l2", "Köşe Bakkal", null, "Süt", 33.0, "TRY", now - day, "voice"),
+            MarketPrices.LocalPriceItem("l3", "Migros", "migros", "Süt", 20.0, "TRY", now - 40 * day, "voice")
+        )
+        val rows = MarketPrices.searchRows(listOf("sut"), poolPrices, local, now)
+        assertEquals(listOf("l2", "own", "p1", "p3"), rows.map { it.id })
+        assertEquals(listOf(true, true, false, false), rows.map { it.mine })
+        assertEquals("x-kose-bakkal", rows[0].chain)
+        assertEquals("Köşe Bakkal", rows[0].chainLabel)
+        assertEquals("BİM", rows[2].chainLabel)
+        assertTrue(MarketPrices.searchRows(emptyList(), poolPrices, local, now).isEmpty())
+        assertTrue(MarketPrices.hasFreshMatch(listOf("sut"), poolPrices, now))
+        assertFalse(MarketPrices.hasFreshMatch(listOf("sut"), listOf(pool("p5", "Süt 1 L", "sok", 30.0, 31)), now))
+    }
+
+    @Test
+    fun `search rows are capped at 50`() {
+        val poolPrices = (1..60).map { pool("p$it", "Süt $it", "x-market-$it", it.toDouble(), 1) }
+        assertEquals(50, MarketPrices.searchRows(listOf("sut"), poolPrices, emptyList(), now).size)
+    }
+
+    @Test
+    fun `pool price parsing`() {
+        val p = MarketPrices.poolPriceFromMap("r1", mapOf(
+            "productKey" to "sut-1-l", "productName" to "Süt 1 L", "price" to 30L, "currency" to "TRY",
+            "chain" to "bim", "storeName" to null, "city" to "Ankara", "source" to "voice", "observedAt" to now
+        ))!!
+        assertEquals(30.0, p.price, 0.0)
+        assertEquals("Ankara", p.city)
+        assertNull(MarketPrices.poolPriceFromMap("r2", mapOf("productName" to "Süt", "price" to 1.0)))
+    }
+
+    // ---------- EK 2: telefondaki 1 aylık kayıt ----------
+
+    @Test
+    fun `local items older than 30 days are pruned, newest first, ids unique`() {
+        val items = listOf(
+            MarketPrices.LocalPriceItem("a", "BİM", "bim", "Süt", 30.0, "TRY", now - 31 * day, "receipt"),
+            MarketPrices.LocalPriceItem("b", "BİM", "bim", "Un", 30.0, "TRY", now - 2 * day, "receipt"),
+            MarketPrices.LocalPriceItem("c", "BİM", "bim", "Yağ", 30.0, "TRY", now - day, "voice"),
+            MarketPrices.LocalPriceItem("c", "BİM", "bim", "Yağ eski", 30.0, "TRY", now - 3 * day, "voice")
+        )
+        val pruned = MarketPrices.pruneLocal(items, now)
+        assertEquals(listOf("c", "b"), pruned.map { it.id })
+        assertEquals("Yağ", pruned[0].productName)
+    }
+
+    @Test
+    fun `receipt local items keep unknown chains and share the report ids`() {
+        var n = 0
+        val lines = listOf(
+            MarketPrices.ReceiptLine("SUT", "SÜT 1 LT", 32.5, null, null, false),
+            MarketPrices.ReceiptLine("DEPOZITO", null, 1.0, null, null, true),
+            MarketPrices.ReceiptLine("SU", "SU 0,5 LT", 30.0, 3.0, null, false)
+        )
+        val local = MarketPrices.receiptLocalItems(lines, "Köşe Bakkal", null, "TRY", now, newId = { "id${n++}" })
+        assertEquals(listOf("id0", "id1"), local.map { it.id })
+        assertEquals(listOf(32.5, 10.0), local.map { it.price })
+        assertTrue(local.all { it.chain == null && it.source == "receipt" })
+        // Zincir yoksa havuza gitmez; zincir varsa aynı kimlikle rapor olur.
+        assertNull(MarketPrices.reportFromLocal(local[0], null))
+        val withChain = local[0].copy(chain = "migros")
+        val report = MarketPrices.reportFromLocal(withChain, "Ankara")!!
+        assertEquals("id0", report.id)
+        assertEquals("Ankara", report.city)
+        assertEquals("receipt", report.source)
+        assertEquals(withChain, MarketPrices.localFromReport(report, "Köşe Bakkal"))
     }
 }

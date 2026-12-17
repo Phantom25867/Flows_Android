@@ -41,6 +41,16 @@ object MarketPrices {
 
     const val SOURCE_LABEL = "label"
     const val SOURCE_RECEIPT = "receipt"
+    /** Sesle girilen fiyat: havuza gider ama hak kazandırmaz, indeksi güncellemez. */
+    const val SOURCE_VOICE = "voice"
+
+    /** Havuzdaki ve telefondaki fiyatlar bu kadar gün aranır/tutulur. */
+    const val POOL_MAX_AGE_DAYS = 30
+    const val MAX_CITY = 40
+    const val MAX_SEARCH_WORDS = 8
+    const val MAX_TOKENS = 40
+    /** Arama ekranında en çok satır. */
+    const val MAX_SEARCH_ROWS = 50
 
     // ---------------------------------------------------------------------
     // Ürün ve zincir anahtarı
@@ -67,18 +77,23 @@ object MarketPrices {
      */
     fun productKey(name: String?): String? {
         if (name == null) return null
-        // 1. Türkçe katlama (yerel ayarsız), sonra aksan temizliği.
-        val lowered = name.replace('İ', 'i').replace('I', 'ı').lowercase(Locale.ROOT)
-        val folded = buildString(lowered.length) { lowered.forEach { append(TURKISH_FOLD[it] ?: it) } }
-        val ascii = COMBINING_MARKS.replace(Normalizer.normalize(folded, Normalizer.Form.NFD), "")
-        // 2. Rakam ↔ harf geçişine boşluk.
-        val spaced = DIGIT_LETTER.replace(ascii, " ")
-        // 3–4. Parçalara böl, birimleri eşle, "x" parçasını at.
-        val tokens = NON_SLUG.replace(spaced, " ").split(' ')
-            .filter { it.isNotEmpty() }
+        // 4. Birimleri eşle, "x" parçasını at.
+        val tokens = foldParts(name)
             .map { UNIT_ALIASES[it] ?: it }
             .filter { it != "x" }
         return joinWithin(tokens, MAX_PRODUCT_KEY)
+    }
+
+    /**
+     * Ürün anahtarının 1–3. adımları: Türkçe katlama (yerel ayarsız), NFD ile aksan temizliği,
+     * rakam ↔ harf geçişine boşluk, `[a-z0-9]` dışı her karakter boşluk; boşluklara göre parçalar.
+     */
+    fun foldParts(text: String): List<String> {
+        val lowered = text.replace('İ', 'i').replace('I', 'ı').lowercase(Locale.ROOT)
+        val folded = buildString(lowered.length) { lowered.forEach { append(TURKISH_FOLD[it] ?: it) } }
+        val ascii = COMBINING_MARKS.replace(Normalizer.normalize(folded, Normalizer.Form.NFD), "")
+        val spaced = DIGIT_LETTER.replace(ascii, " ")
+        return NON_SLUG.replace(spaced, " ").split(' ').filter { it.isNotEmpty() }
     }
 
     /** Parçaları `-` ile birleştirir; [max] aşılırsa son tam parçada keser. Boşsa null. */
@@ -340,14 +355,22 @@ object MarketPrices {
         val chain: String,
         val storeName: String?,
         val source: String,
-        val observedAt: Long
+        val observedAt: Long,
+        /** Kullanıcının şehir ayarı (görünen ad, ≤40) ya da null. */
+        val city: String? = null,
+        /** Arama anahtarları ([priceTokens]); kurallar 1..40 öğe ister. */
+        val tokens: List<String> = emptyList()
     ) {
         val indexKey: String get() = indexKey(chain, productKey)
     }
 
+    /** Şehir ayarını temizler: boşluklar sadeleşir, en çok 40 karakter; boşsa null. */
+    fun cleanCity(city: String?): String? =
+        city?.replace(Regex("\\s+"), " ")?.trim()?.take(MAX_CITY)?.trim()?.takeIf { it.isNotEmpty() }
+
     /**
-     * Ad, fiyat ve zincirden rapor kurar; alanlardan biri kurallara uymuyorsa null.
-     * `storeName` yalnızca "Diğer" zincirde (`x-…`) yazılır.
+     * Ad, fiyat ve zincirden rapor kurar; alanlardan biri kurallara uymuyorsa ya da addan arama
+     * kelimesi çıkmıyorsa null. `storeName` yalnızca "Diğer" zincirde (`x-…`) yazılır.
      */
     fun buildReport(
         id: String,
@@ -357,7 +380,8 @@ object MarketPrices {
         chain: String,
         storeName: String?,
         source: String,
-        observedAt: Long
+        observedAt: Long,
+        city: String? = null
     ): PriceReport? {
         val name = cleanProductName(productName).takeIf { it.isNotEmpty() } ?: return null
         val key = productKey(name) ?: return null
@@ -365,7 +389,9 @@ object MarketPrices {
         if (!isValidSlug(chain, MAX_CHAIN_KEY)) return null
         if (!Regex("^[A-Z]{3}$").matches(currency)) return null
         val store = if (chain.startsWith("x-")) storeName?.trim()?.take(MAX_STORE_NAME)?.takeIf { it.isNotEmpty() } else null
-        return PriceReport(id, key, name, normalized, currency, chain, store, source, observedAt)
+        val cleanCity = cleanCity(city)
+        val tokens = priceTokens(name, cleanCity, observedAt).takeIf { it.isNotEmpty() } ?: return null
+        return PriceReport(id, key, name, normalized, currency, chain, store, source, observedAt, cleanCity, tokens)
     }
 
     /** Fiş kalemi, ortak listeye girecek kadarıyla. */
@@ -379,36 +405,43 @@ object MarketPrices {
     )
 
     /**
-     * Fişten paylaşılacak ürünler: ad `priceLabel ?: name`, fiyat `unitPrice ?: amount` (miktar >1 ise
-     * birim fiyat); indirim/depozito satırları ve geçersiz adlar atlanır, aynı ürün bir kez, en çok 30.
+     * Fişten alınacak ürünler (ad, fiyat): ad `priceLabel ?: name`, fiyat `unitPrice ?: amount` (miktar >1
+     * ise birim fiyat); indirim/depozito satırları ve geçersiz adlar atlanır, aynı ürün bir kez, en çok 30.
      */
+    fun receiptPriceLines(lines: List<ReceiptLine>): List<Pair<String, Double>> {
+        val seen = mutableSetOf<String>()
+        val out = mutableListOf<Pair<String, Double>>()
+        for (line in lines) {
+            if (out.size >= MAX_RECEIPT_ITEMS) break
+            if (line.isDeposit || !line.amount.isFinite() || line.amount <= 0.0) continue
+            val quantity = line.quantity
+            val raw = line.unitPrice?.takeIf { it > 0.0 }
+                ?: if (quantity != null && quantity > 1.0) line.amount / quantity else line.amount
+            val price = normalizePrice(raw) ?: continue
+            val name = cleanProductName(line.priceLabel?.takeIf { it.isNotBlank() } ?: line.name)
+            val key = productKey(name) ?: continue
+            if (seen.add(key)) out += name to price
+        }
+        return out
+    }
+
+    /** Fişten paylaşılacak raporlar ([receiptPriceLines] kuralıyla). */
     fun receiptReports(
         lines: List<ReceiptLine>,
         chain: String,
         currency: String,
         observedAt: Long,
-        newId: () -> String = { newReportId() }
-    ): List<PriceReport> {
-        val seen = mutableSetOf<String>()
-        val out = mutableListOf<PriceReport>()
-        for (line in lines) {
-            if (out.size >= MAX_RECEIPT_ITEMS) break
-            if (line.isDeposit || !line.amount.isFinite() || line.amount <= 0.0) continue
-            val quantity = line.quantity
-            val price = line.unitPrice?.takeIf { it > 0.0 }
-                ?: if (quantity != null && quantity > 1.0) line.amount / quantity else line.amount
-            val name = line.priceLabel?.takeIf { it.isNotBlank() } ?: line.name
-            val report = buildReport(newId(), name, price, currency, chain, null, SOURCE_RECEIPT, observedAt) ?: continue
-            if (seen.add(report.productKey)) out += report
-        }
-        return out
+        newId: () -> String = { newReportId() },
+        city: String? = null
+    ): List<PriceReport> = receiptPriceLines(lines).mapNotNull { (name, price) ->
+        buildReport(newId(), name, price, currency, chain, null, SOURCE_RECEIPT, observedAt, city)
     }
 
     // ---------------------------------------------------------------------
     // Firestore alanları (sunucu zaman damgaları ve updatedAt/updatedBy yazımda eklenir)
     // ---------------------------------------------------------------------
 
-    /** `prices/{id}` alanları; `createdAt` (serverTimestamp) hariç. `city` şimdilik hep null. */
+    /** `prices/{id}` alanları; `createdAt` (serverTimestamp) hariç. */
     fun reportToMap(r: PriceReport): Map<String, Any?> = mapOf(
         "id" to r.id,
         "productKey" to r.productKey,
@@ -417,9 +450,10 @@ object MarketPrices {
         "currency" to r.currency,
         "chain" to r.chain,
         "storeName" to r.storeName,
-        "city" to null,
+        "city" to r.city,
         "source" to r.source,
-        "observedAt" to r.observedAt
+        "observedAt" to r.observedAt,
+        "tokens" to r.tokens
     )
 
     /** `priceIndex/{key}` alanları; `lastAt` (serverTimestamp) hariç. Alanlar rapora birebir eşittir. */
@@ -549,4 +583,240 @@ object MarketPrices {
     /** Gün farkı (0 = bugün); gelecekteki zaman 0 sayılır. */
     fun daysAgo(observedAt: Long, nowMillis: Long): Long =
         ((nowMillis - observedAt).coerceAtLeast(0)) / DAY_MS
+
+    // ---------------------------------------------------------------------
+    // Arama kelimeleri ve havuz anahtarları (web ve iOS ile birebir aynı)
+    // ---------------------------------------------------------------------
+
+    /** Arama kelimelerinden atılan birim parçaları. */
+    private val SEARCH_UNIT_WORDS = setOf("l", "ml", "cl", "g", "gr", "kg", "lt", "adet", "ad", "li", "lu", "x", "pk", "pkt")
+
+    /**
+     * Ürün adından arama kelimeleri: katlanmış parçalardan rakam içerenler, birimler ve 2 harften
+     * kısalar atılır; tekrarlar atılır, sıra korunur, en çok 8 kelime.
+     * "PINAR SUT 1L YAGLI" → [pinar, sut, yagli]; "Yumurta 10'lu" → [yumurta].
+     */
+    fun searchWords(name: String?): List<String> {
+        if (name == null) return emptyList()
+        return foldParts(name)
+            .filter { part -> part.length >= 2 && part.none { it.isDigit() } && part !in SEARCH_UNIT_WORDS }
+            .distinct()
+            .take(MAX_SEARCH_WORDS)
+    }
+
+    /** Şehir anahtarı: productKey(şehir); boşsa null. */
+    fun cityKey(city: String?): String? = productKey(city?.takeIf { it.isNotBlank() })
+
+    /** Kelimenin arama kökü: 3 harf ve üstünde ilk 3 harf, değilse kendisi ("su"). */
+    fun wordStem(word: String): String = if (word.length >= 3) word.substring(0, 3) else word
+
+    /** Bir önceki ayın anahtarı (202601 → 202512). */
+    fun previousMonthKey(month: Long): Long = if (month % 100 == 1L) (month / 100 - 1) * 100 + 12 else month - 1
+
+    /**
+     * `prices.tokens`: her kelimenin kökü için "ay:kök" ve şehir varsa "ay:şehir:kök" (gözlem ayı);
+     * tekrarlar atılır, en çok 40.
+     */
+    fun priceTokens(name: String, city: String?, observedAt: Long): List<String> {
+        val month = monthKey(observedAt)
+        val cityKey = cityKey(city)
+        val out = LinkedHashSet<String>()
+        for (word in searchWords(name)) {
+            val stem = wordStem(word)
+            out += "$month:$stem"
+            if (cityKey != null) out += "$month:$cityKey:$stem"
+        }
+        return out.take(MAX_TOKENS)
+    }
+
+    /**
+     * Sorgu kelimesi [qw], belgedeki kelime [dw] ile eşleşir mi: ön ek, kısaltma ("yogrt" ⊂ "yogurt")
+     * ya da yazım eksikliği ("pynr" ↔ "peynir"). İlk harf aynı olmalı.
+     */
+    fun matchWord(qw: String, dw: String): Boolean {
+        if (qw.isEmpty() || dw.isEmpty()) return false
+        if (dw.startsWith(qw)) return true
+        if (qw.startsWith(dw) && dw.length >= 3) return true
+        if (qw[0] != dw[0]) return false
+        if (dw.length >= 3 && isSubsequence(dw, qw)) return true
+        return qw.length >= 3 && isSubsequence(qw, dw)
+    }
+
+    /** [small] harfleri [big] içinde aynı sırayla geçiyor mu. */
+    private fun isSubsequence(small: String, big: String): Boolean {
+        var i = 0
+        for (c in big) {
+            if (i < small.length && small[i] == c) i++
+        }
+        return i == small.length
+    }
+
+    /** Sorgunun her kelimesi ürün adındaki bir kelimeyle eşleşiyor mu. */
+    fun matchesQuery(queryWords: List<String>, productName: String): Boolean {
+        if (queryWords.isEmpty()) return false
+        val words = searchWords(productName)
+        return queryWords.all { qw -> words.any { dw -> matchWord(qw, dw) } }
+    }
+
+    /** Havuz sorgusunun anahtarları: şehirli (şehir varsa) ve şehirsiz; ana kelime sorgunun en uzunu. */
+    data class SearchPlan(
+        val words: List<String>,
+        val cityTokens: List<String>?,
+        val globalTokens: List<String>
+    )
+
+    /** Sorgudan arama planı; aranacak kelime yoksa null. Bu ay ve geçen ay aranır. */
+    fun searchPlan(query: String, city: String?, nowMillis: Long): SearchPlan? {
+        val words = searchWords(query)
+        if (words.isEmpty()) return null
+        val stem = wordStem(words.maxByOrNull { it.length }!!)
+        val m0 = monthKey(nowMillis)
+        val m1 = previousMonthKey(m0)
+        val cityKey = cityKey(city)
+        return SearchPlan(
+            words = words,
+            cityTokens = cityKey?.let { listOf("$m0:$it:$stem", "$m1:$it:$stem") },
+            globalTokens = listOf("$m0:$stem", "$m1:$stem")
+        )
+    }
+
+    /** Havuzdaki bir fiyat raporu (arama için okunan alanlar). */
+    data class PoolPrice(
+        val id: String,
+        val productKey: String,
+        val productName: String,
+        val price: Double,
+        val currency: String,
+        val chain: String,
+        val storeName: String?,
+        val city: String?,
+        val source: String,
+        val observedAt: Long
+    )
+
+    fun poolPriceFromMap(id: String, d: Map<String, Any?>): PoolPrice? {
+        val name = (d["productName"] as? String)?.takeIf { it.isNotBlank() } ?: return null
+        val price = (d["price"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: return null
+        val chain = d["chain"] as? String ?: return null
+        return PoolPrice(
+            id = id,
+            productKey = d["productKey"] as? String ?: productKey(name) ?: return null,
+            productName = name,
+            price = price,
+            currency = d["currency"] as? String ?: return null,
+            chain = chain,
+            storeName = d["storeName"] as? String,
+            city = d["city"] as? String,
+            source = d["source"] as? String ?: "",
+            observedAt = (d["observedAt"] as? Number)?.toLong() ?: return null
+        )
+    }
+
+    // ---------------------------------------------------------------------
+    // Telefonda 1 aylık kayıt
+    // ---------------------------------------------------------------------
+
+    /**
+     * Kullanıcının telefonda tutulan fiyatı (fiş kalemi, sesli fiyat ya da etiket). Paylaşılsın ya da
+     * paylaşılmasın kaydedilir; [id] havuza giden raporun kimliğidir (paylaşıldıysa).
+     */
+    data class LocalPriceItem(
+        val id: String,
+        val store: String,
+        val chain: String?,
+        val productName: String,
+        val price: Double,
+        val currency: String,
+        val observedAt: Long,
+        val source: String
+    )
+
+    /** En çok bu kadar yerel kayıt tutulur (en yeniler). */
+    const val MAX_LOCAL_ITEMS = 2000
+
+    /** 30 günden eskileri ve kimliği yinelenenleri atar, en yeniden eskiye sıralar. */
+    fun pruneLocal(items: List<LocalPriceItem>, nowMillis: Long): List<LocalPriceItem> {
+        val cutoff = nowMillis - POOL_MAX_AGE_DAYS * DAY_MS
+        return items.filter { it.observedAt >= cutoff }
+            .sortedByDescending { it.observedAt }
+            .distinctBy { it.id }
+            .take(MAX_LOCAL_ITEMS)
+    }
+
+    /** Yerel kaydı havuz raporundan kurar. */
+    fun localFromReport(r: PriceReport, store: String): LocalPriceItem =
+        LocalPriceItem(r.id, store, r.chain, r.productName, r.price, r.currency, r.observedAt, r.source)
+
+    /** Fiş kalemlerinden yerel kayıtlar (zincir bilinmese de); [ids] aynı sırada rapor kimlikleri verir. */
+    fun receiptLocalItems(
+        lines: List<ReceiptLine>,
+        store: String,
+        chain: String?,
+        currency: String,
+        observedAt: Long,
+        newId: () -> String = { newReportId() }
+    ): List<LocalPriceItem> = receiptPriceLines(lines).map { (name, price) ->
+        LocalPriceItem(newId(), store, chain, name, price, currency, observedAt, SOURCE_RECEIPT)
+    }
+
+    /** Yerel kayıttan havuz raporu (aynı kimlikle); zincir yoksa ya da alanlar kurallara uymuyorsa null. */
+    fun reportFromLocal(item: LocalPriceItem, city: String?): PriceReport? {
+        val chain = item.chain ?: return null
+        return buildReport(item.id, item.productName, item.price, item.currency, chain, item.store, item.source, item.observedAt, city)
+    }
+
+    // ---------------------------------------------------------------------
+    // Arama sonuçları
+    // ---------------------------------------------------------------------
+
+    /** Arama ekranındaki satır. [mine]: kullanıcının kendi yerel kaydı ("Senin"). */
+    data class SearchRow(
+        val id: String,
+        val productName: String,
+        val chain: String,
+        val storeName: String?,
+        val price: Double,
+        val currency: String,
+        val observedAt: Long,
+        val city: String?,
+        val mine: Boolean
+    ) {
+        val chainLabel: String get() = chainDisplayName(chain, storeName)
+    }
+
+    /**
+     * Havuz ve yerel kayıtlardan satırlar: son 30 gün, sorgunun her kelimesi eşleşmeli; aynı kimlik bir kez
+     * (yerelse "Senin"); aynı zincir + ürün için yalnız en yeni; ucuzdan pahalıya, en çok 50.
+     */
+    fun searchRows(
+        queryWords: List<String>,
+        pool: List<PoolPrice>,
+        local: List<LocalPriceItem>,
+        nowMillis: Long
+    ): List<SearchRow> {
+        if (queryWords.isEmpty()) return emptyList()
+        val cutoff = nowMillis - POOL_MAX_AGE_DAYS * DAY_MS
+        val rows = LinkedHashMap<String, SearchRow>()
+        for (item in local) {
+            if (item.observedAt < cutoff || !matchesQuery(queryWords, item.productName)) continue
+            val chain = chainKey(item.chain, item.store) ?: continue
+            rows[item.id] = SearchRow(item.id, item.productName, chain, item.store.takeIf { chain.startsWith("x-") }, item.price, item.currency, item.observedAt, null, mine = true)
+        }
+        for (p in pool) {
+            if (p.observedAt < cutoff || !matchesQuery(queryWords, p.productName)) continue
+            val existing = rows[p.id]
+            rows[p.id] = SearchRow(p.id, p.productName, p.chain, p.storeName, p.price, p.currency, p.observedAt, p.city, mine = existing != null)
+        }
+        return rows.values
+            .groupBy { it.chain + "__" + (productKey(it.productName) ?: it.productName) }
+            .map { (_, list) -> list.maxByOrNull { it.observedAt }!! }
+            .sortedWith(compareBy<SearchRow> { it.price }.thenByDescending { it.observedAt })
+            .take(MAX_SEARCH_ROWS)
+    }
+
+    /** Havuz sonuçlarından son 30 günde ve sorguyla eşleşenler var mı (şehirli sorgudan sonra global'e düşmek için). */
+    fun hasFreshMatch(queryWords: List<String>, pool: List<PoolPrice>, nowMillis: Long): Boolean {
+        val cutoff = nowMillis - POOL_MAX_AGE_DAYS * DAY_MS
+        return pool.any { it.observedAt >= cutoff && matchesQuery(queryWords, it.productName) }
+    }
 }
