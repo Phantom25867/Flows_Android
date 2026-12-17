@@ -737,6 +737,12 @@
     <string name="fam_only_owner_edits">Bu kaydı yalnızca ekleyen kişi ya da yönetici değiştirebilir.</string>
     <string name="fam_period_start">Ailenin dönem başlangıcı</string>
     <string name="fam_period_start_hint">Aile özeti ve limitleri herkes için bu güne göre hesaplanır. Yalnızca yönetici değiştirebilir.</string>
+    <string name="fam_export">Aile kayıtlarını dışa aktar</string>
+    <string name="fam_export_hint">Aile kayıtları yedeğe girmez. İstediğin zaman kendi kopyanı CSV olarak indirebilirsin.</string>
+    <string name="fam_export_first">Önce dışa aktar</string>
+    <string name="fam_limits_owner_only">Aile limitlerini yalnızca yönetici değiştirebilir.</string>
+    <string name="fam_csv_added_by">Ekleyen</string>
+    <string name="fam_former_named">%1$s (eski üye)</string>
     <string name="aylik_toplam_butce">Aylık Toplam Bütçe</string>
     <string name="aylik_toplam_butce_yok">Dönemin tamamı için tek bir harcama sınırı koy</string>
     <string name="aylik_toplam_butce_gunluk">Dönem sonuna kadar günde %1$s harcayabilirsin</string>

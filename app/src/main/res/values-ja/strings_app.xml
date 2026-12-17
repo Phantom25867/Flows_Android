@@ -737,6 +737,12 @@
     <string name="fam_only_owner_edits">この記録を変更できるのは、追加した人か管理者だけです。</string>
     <string name="fam_period_start">家族の期間の開始日</string>
     <string name="fam_period_start_hint">家族のまとめと上限は全員この日を基準に計算されます。変更できるのは管理者だけです。</string>
+    <string name="fam_export">家族の記録を書き出す</string>
+    <string name="fam_export_hint">家族の記録はバックアップに含まれません。いつでも自分用のコピーをCSVでダウンロードできます。</string>
+    <string name="fam_export_first">先に書き出す</string>
+    <string name="fam_limits_owner_only">家族の上限を変更できるのは管理者だけです。</string>
+    <string name="fam_csv_added_by">追加した人</string>
+    <string name="fam_former_named">%1$s（元メンバー）</string>
     <string name="aylik_toplam_butce">月の合計予算</string>
     <string name="aylik_toplam_butce_yok">期間全体の支出上限を1つ設定します</string>
     <string name="aylik_toplam_butce_gunluk">期間終了まで1日あたり%1$s使えます</string>

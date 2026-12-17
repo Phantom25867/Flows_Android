@@ -737,6 +737,12 @@
     <string name="fam_only_owner_edits">Nur die Person, die diesen Eintrag hinzugefügt hat, oder der Admin kann ihn ändern.</string>
     <string name="fam_period_start">Beginn des Familienzeitraums</string>
     <string name="fam_period_start_hint">Familienübersicht und Limits richten sich für alle nach diesem Tag. Nur der Admin kann ihn ändern.</string>
+    <string name="fam_export">Familieneinträge exportieren</string>
+    <string name="fam_export_hint">Familieneinträge sind nicht in Backups enthalten. Du kannst jederzeit eine eigene Kopie als CSV herunterladen.</string>
+    <string name="fam_export_first">Zuerst exportieren</string>
+    <string name="fam_limits_owner_only">Nur der Admin kann die Familienlimits ändern.</string>
+    <string name="fam_csv_added_by">Hinzugefügt von</string>
+    <string name="fam_former_named">%1$s (ehemaliges Mitglied)</string>
     <string name="aylik_toplam_butce">Monatliches Gesamtbudget</string>
     <string name="aylik_toplam_butce_yok">Lege ein Ausgabenlimit für den ganzen Zeitraum fest</string>
     <string name="aylik_toplam_butce_gunluk">Du kannst bis Periodenende %1$s pro Tag ausgeben</string>

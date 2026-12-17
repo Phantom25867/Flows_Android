@@ -737,6 +737,12 @@
     <string name="fam_only_owner_edits">Solo quien añadió este registro o el administrador puede cambiarlo.</string>
     <string name="fam_period_start">Inicio del periodo familiar</string>
     <string name="fam_period_start_hint">El resumen y los límites de la familia usan este día para todos. Solo el administrador puede cambiarlo.</string>
+    <string name="fam_export">Exportar registros familiares</string>
+    <string name="fam_export_hint">Los registros familiares no se incluyen en las copias de seguridad. Puedes descargar tu propia copia en CSV cuando quieras.</string>
+    <string name="fam_export_first">Exportar primero</string>
+    <string name="fam_limits_owner_only">Solo el administrador puede cambiar los límites familiares.</string>
+    <string name="fam_csv_added_by">Añadido por</string>
+    <string name="fam_former_named">%1$s (antiguo miembro)</string>
     <string name="aylik_toplam_butce">Presupuesto mensual total</string>
     <string name="aylik_toplam_butce_yok">Pon un límite de gasto para todo el periodo</string>
     <string name="aylik_toplam_butce_gunluk">Puedes gastar %1$s al día hasta el final del periodo</string>

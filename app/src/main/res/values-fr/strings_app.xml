@@ -737,6 +737,12 @@
     <string name="fam_only_owner_edits">Seule la personne qui a ajouté cette opération ou l\'administrateur peut la modifier.</string>
     <string name="fam_period_start">Début de période de la famille</string>
     <string name="fam_period_start_hint">Le résumé et les limites de la famille utilisent ce jour pour tout le monde. Seul l\'administrateur peut le modifier.</string>
+    <string name="fam_export">Exporter les opérations familiales</string>
+    <string name="fam_export_hint">Les opérations familiales ne sont pas incluses dans les sauvegardes. Tu peux télécharger ta propre copie en CSV à tout moment.</string>
+    <string name="fam_export_first">Exporter d\'abord</string>
+    <string name="fam_limits_owner_only">Seul l\'administrateur peut modifier les limites familiales.</string>
+    <string name="fam_csv_added_by">Ajouté par</string>
+    <string name="fam_former_named">%1$s (ancien membre)</string>
     <string name="aylik_toplam_butce">Budget mensuel total</string>
     <string name="aylik_toplam_butce_yok">Fixe une limite de dépenses pour toute la période</string>
     <string name="aylik_toplam_butce_gunluk">Tu peux dépenser %1$s par jour jusqu\'à la fin de la période</string>

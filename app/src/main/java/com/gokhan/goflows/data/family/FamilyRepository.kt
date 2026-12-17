@@ -215,7 +215,11 @@ class FamilyRepository(
         leaveHousehold(household)
     }
 
-    private suspend fun leaveHousehold(household: Household) {
+    /**
+     * [keepName]: adı eski üye adı (`formerNames.<uid>`) olarak saklanır, eklediği kayıtlarda görünmeye
+     * devam eder. Hesap silinirken saklanmaz.
+     */
+    private suspend fun leaveHousehold(household: Household, keepName: Boolean = true) {
         val successor = household.successorFor(uid)
         if (successor == null) {
             deleteHouseholdData(household)
@@ -225,18 +229,20 @@ class FamilyRepository(
             "memberUids" to FieldValue.arrayRemove(uid),
             FamilyModels.memberNameField(uid) to FieldValue.delete()
         )
+        if (keepName) FamilyModels.formerNameToKeep(household, uid)?.let { updates[FamilyModels.formerNameField(uid)] = it }
         if (household.isOwner(uid)) updates["ownerUid"] = successor
         awaitServer { householdRef(household.id).update(withMeta(updates)).await() }
     }
 
-    /** Yönetici başka bir üyeyi aileden çıkarır. */
+    /** Yönetici başka bir üyeyi aileden çıkarır; adı eski üye adı olarak saklanır. */
     suspend fun removeMember(memberUid: String) {
         val household = current ?: return
         if (!household.isOwner(uid) || memberUid == uid) return
-        val updates = mapOf(
+        val updates = mutableMapOf<String, Any>(
             "memberUids" to FieldValue.arrayRemove(memberUid),
             FamilyModels.memberNameField(memberUid) to FieldValue.delete()
         )
+        FamilyModels.formerNameToKeep(household, memberUid)?.let { updates[FamilyModels.formerNameField(memberUid)] = it }
         awaitServer { householdRef(household.id).update(withMeta(updates)).await() }
     }
 
@@ -295,11 +301,12 @@ class FamilyRepository(
 
     /**
      * Hesap silinmeden önce: tek üyeyse aile silinir, yöneticiyse yöneticilik en eski diğer üyeye
-     * devredilip ayrılınır, değilse yalnızca ayrılınır. Kullanıcının eklediği aile işlemleri ailede kalır.
+     * devredilip ayrılınır, değilse yalnızca ayrılınır. Kullanıcının eklediği aile işlemleri ailede kalır;
+     * adı eski üye adı olarak saklanmaz (kayıtlarda "Eski üye" görünür).
      */
     suspend fun leaveAllForAccountDeletion() {
         stop()
-        for (household in findMyHouseholdsOnServer()) leaveHousehold(household)
+        for (household in findMyHouseholdsOnServer()) leaveHousehold(household, keepName = false)
     }
 
     private suspend fun findMyHouseholdsOnServer(): List<Household> = awaitServer {
@@ -333,8 +340,10 @@ class FamilyRepository(
             .addOnFailureListener { reportError("Aile işlemi silinemedi", it) }
     }
 
+    /** Aile limitlerini yalnızca yönetici yazar (kurallar da reddeder). */
     fun saveLimits(limits: Map<String, Double>) {
         val household = current ?: return
+        if (!household.canEditLimits(uid)) return
         budgetOf(household.id).set(withMeta(FamilyModels.budgetToMap(limits)))
             .addOnFailureListener { reportError("Aile limitleri yazılamadı", it) }
     }
