@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ürünler kartının arka planı: sepet üstünde karışık ürünler. assets/urunler_sepet.svg'den aynen aktarıldı (yalnız path). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path
+        android:pathData="M0,0h320v180h-320z"
+        android:fillColor="#FFE9C7" />
+    <path
+        android:pathData="M0,140C60,120 120,150 180,138C240,126 280,140 320,132V180H0z"
+        android:fillColor="#FFD79A" />
+    <path
+        android:pathData="M120,96C126,58 160,30 196,20C206,17 214,25 210,34C196,64 168,90 134,104C124,108 118,104 120,96z"
+        android:fillColor="#D9913A" />
+    <path
+        android:pathData="M150,64L160,74M166,48L176,58M182,36L190,44"
+        android:fillColor="#B86F22"
+        android:strokeColor="#B86F22"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M150,58h40v62h-40z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M150,58l8,-16h24l8,16z"
+        android:fillColor="#E8EEF7" />
+    <path
+        android:pathData="M150,84h40v20h-40z"
+        android:fillColor="#3D7BD9" />
+    <path
+        android:pathData="M162,90a8,6 0 1,0 16,0a8,6 0 1,0 -16,0z"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M210,44h12v12c8,6 10,12 10,20v44h-32v-44c0,-8 2,-14 10,-20z"
+        android:fillColor="#4CAF7A" />
+    <path
+        android:pathData="M208,38h16v8h-16z"
+        android:fillColor="#2E8A5A" />
+    <path
+        android:pathData="M202,82h28v16h-28z"
+        android:fillColor="#E7F7EE" />
+    <path
+        android:pathData="M100,78c-14,-8 -32,0 -32,20c0,18 14,32 26,30c3,0 4,-2 6,-2s3,2 6,2c12,2 26,-12 26,-30c0,-20 -18,-28 -32,-20z"
+        android:fillColor="#E5483B" />
+    <path
+        android:pathData="M99,79c0,-8 3,-14 8,-18l3,3c-4,3 -6,8 -6,15z"
+        android:fillColor="#5B3A1E" />
+    <path
+        android:pathData="M106,68c6,-8 16,-8 20,-4c-6,6 -14,8 -20,4z"
+        android:fillColor="#6CC04A" />
+    <path
+        android:pathData="M232,76c18,10 40,10 56,-4c4,-3 8,0 6,4c-14,24 -50,28 -68,8c-3,-4 2,-10 6,-8z"
+        android:fillColor="#F7C93B" />
+    <path
+        android:pathData="M290,70l6,-6 3,3 -6,6z"
+        android:fillColor="#8A6A1E" />
+    <path
+        android:pathData="M248,96l40,-30c4,-3 9,2 6,6l-36,36c-6,6 -16,-6 -10,-12z"
+        android:fillColor="#F08A24" />
+    <path
+        android:pathData="M292,66c4,-10 12,-14 18,-12c-2,6 -8,12 -18,12zM290,64c-2,-10 2,-18 8,-20c2,6 0,14 -8,20z"
+        android:fillColor="#5DAE3A" />
+    <path
+        android:pathData="M62,112l36,-18 32,18v14h-68z"
+        android:fillColor="#F9D65C" />
+    <path
+        android:pathData="M80,116a4,4 0 1,0 8,0a4,4 0 1,0 -8,0zM104,112a3,3 0 1,0 6,0a3,3 0 1,0 -6,0z"
+        android:fillColor="#E7B93A" />
+    <path
+        android:pathData="M84,118C96,60 224,60 236,118"
+        android:strokeColor="#8A5A2B"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M56,114h208l-16,56h-176z"
+        android:fillColor="#C98A4B" />
+    <path
+        android:pathData="M52,108h216v12h-216z"
+        android:fillColor="#A86E35" />
+    <path
+        android:pathData="M90,122l6,46M120,122l3,46M150,122l1,46M180,122l-1,46M210,122l-3,46M238,122l-6,46"
+        android:strokeColor="#A86E35"
+        android:strokeWidth="4" />
+    <path
+        android:pathData="M66,138h188M70,154h180"
+        android:strokeColor="#A86E35"
+        android:strokeWidth="4" />
+</vector>

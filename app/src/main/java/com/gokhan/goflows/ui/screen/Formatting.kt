@@ -45,10 +45,12 @@ internal fun formatPercent(value: Int): String =
 internal fun formatCurrency(
     amount: Double,
     showDecimals: Boolean = true,
-    currency: AppCurrency = CurrencyPreference.main
+    currency: AppCurrency = CurrencyPreference.main,
+    // Herkese açık fiyatlar (ortak market fiyatları) kişisel bakiye olmadığı için maskelenmez.
+    masked: Boolean = BalancePrivacy.hidden
 ): String {
     // "Bakiyeleri gizle" etkinse tüm tutarlar maskelenir (Ayarlar > Gizlilik ve Kilit).
-    if (BalancePrivacy.hidden) return "•••••"
+    if (masked) return "•••••"
     val safeAmount = if (amount.isFinite()) abs(amount) else 0.0
     val digits = if (showDecimals) currency.fractionDigits else 0
     val formatter = (NumberFormat.getCurrencyInstance(CurrencyPreference.locale) as? DecimalFormat)?.apply {
