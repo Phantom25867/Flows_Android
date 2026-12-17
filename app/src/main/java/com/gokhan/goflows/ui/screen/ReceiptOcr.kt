@@ -150,7 +150,9 @@ data class ReceiptItem(
     val amount: Double,
     val quantity: Double? = null,
     val unitPrice: Double? = null,
-    val isDeposit: Boolean = false
+    val isDeposit: Boolean = false,
+    /** Ortak fiyat listesi için boy/miktar bilgisini koruyan ad ("SÜT 1 LT", "YUMURTA 10LU"). */
+    val priceLabel: String? = null
 )
 
 /** Eski API ile uyumluluk için korunan kalem modeli. */
@@ -225,7 +227,9 @@ data class ReceiptScanResult(
     /** false: mağaza adı okunamadı, [merchantName] kategori adıdır. */
     val merchantDetected: Boolean = true,
     /** false: ödeme yöntemi fişte yazmıyor, [paymentMethod] varsayılandır. */
-    val paymentMethodDetected: Boolean = true
+    val paymentMethodDetected: Boolean = true,
+    /** Bilinen market zincirinin kimliği ("bim", "a101"…); ortak fiyat listesinde kullanılır. Bilinmiyorsa null. */
+    val chainId: String? = null
 ) {
     /** GoFlows ana ekranının mevcut sözleşmesiyle uyumluluk alanları. */
     val title: String get() = merchantName
@@ -370,7 +374,7 @@ object CurrencyDetector {
 
         for (code in isoCodes) {
             if (code in WEAK_MARKERS) continue
-            if (containsToken(normalized, code)) {
+            if (containsToken(normalized, code) && !onlyAsAbbreviation(normalized, code)) {
                 return fromCode(code, locale, null)
             }
         }
@@ -434,6 +438,16 @@ object CurrencyDetector {
 
     private fun localeCurrency(locale: Locale): Currency? =
         runCatching { Currency.getInstance(locale) }.getOrNull()
+
+    /**
+     * Kod yalnızca noktalı kısaltma olarak mı geçiyor? Türk fişlerinin adres satırındaki
+     * "EBUZER CAD. NO:10" (cadde) Kanada doları sanılıyordu.
+     */
+    private fun onlyAsAbbreviation(normalizedText: String, code: String): Boolean {
+        val any = Regex("""(?<!\p{L})${Regex.escape(code)}(?!\p{L})""").findAll(normalizedText).toList()
+        if (any.isEmpty()) return false
+        return any.all { match -> normalizedText.getOrNull(match.range.last + 1) == '.' }
+    }
 
     /** [marker] ondalıklı bir tutarın hemen önünde ("LEI 45,90") ya da arkasında ("45,90 LEI") mı? */
     private fun isNextToAmount(normalizedText: String, marker: String): Boolean {
@@ -504,12 +518,13 @@ private val CURRENCY_MARKER_TOKENS = listOf(
 
 private val CURRENCY_MARKER_PATTERN = CURRENCY_MARKER_TOKENS.joinToString("|") { Regex.escape(it) }
 
+// \p{L}: Türkçe harfler de harf sayılır; yoksa "PEYNİR 145,00"daki "R" para birimi (ZAR) sanılır.
 private val CURRENCY_PREFIX_REGEX = Regex(
-    """(?i)(?<![A-Za-z])(?:$CURRENCY_MARKER_PATTERN)\s*$"""
+    """(?i)(?<!\p{L})(?:$CURRENCY_MARKER_PATTERN)\s*$"""
 )
 
 private val CURRENCY_SUFFIX_REGEX = Regex(
-    """(?i)^\s*(?:$CURRENCY_MARKER_PATTERN)(?![A-Za-z])"""
+    """(?i)^\s*(?:$CURRENCY_MARKER_PATTERN)(?!\p{L})"""
 )
 
 private fun normalizeForMatch(value: String): String =
@@ -719,7 +734,7 @@ private val TOTAL_POSITIVE_KEYWORDS = listOf(
     "GENEL TOPLAM", "GENEL TPLM", "TOPLAM TUTAR", "TOPLAM ÖDEME", "TOPLAM ODEME",
     "ÖDENECEK TUTAR", "ODENECEK TUTAR", "ÖDENEN TUTAR", "ODENEN TUTAR",
     "ÖDENECEK", "ODENECEK", "ÖDENEN", "ODENEN", "TOPLAMI", "TOPLEM", "TOPLM",
-    "TPLM", "TOPLAM", "SUMME", "GESAMTBETRAG", "GESAMT", "ENDSUMME", "ZU ZAHLEN",
+    "TPLM", "TOPLAM", "TOP", "SUMME", "GESAMTBETRAG", "GESAMT", "ENDSUMME", "ZU ZAHLEN",
     "TOTAL TTC", "TOTAL DUE", "TOTAL AMOUNT", "TOTAL PAID", "AMOUNT DUE",
     "BALANCE DUE", "GRAND TOTAL", "MONTANT TOTAL", "TOTAL A PAGAR", "NET A PAYER",
     "TOTALE COMPLESSIVO", "TOTAL", "TOTALE", "IMPORTE TOTAL", "IMPORTE", "VALOR TOTAL", "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "RAZEM", "SUMA", "合計", "お会計", "お買上計", "합계", "총액", "결제금액", "받을금액"
@@ -759,6 +774,8 @@ private val DISCOUNT_KEYWORDS = listOf(
 
 private val PAYMENT_KEYWORDS = listOf(
     "NAKİT", "NAKIT", "CASH", "KREDİ KARTI", "KREDI KARTI", "CREDIT CARD",
+    // tr: tek başına "KART" ödeme satırı ve fişin altına eklenen POS slibi
+    "KART", "SATIŞ TUTARI", "SATIS TUTARI", "ONAY KODU", "PROVİZYON", "PROVIZYON",
     "DEBIT CARD", "BANKA KARTI", "VISA", "MASTERCARD", "AMEX", "PARA ÜSTÜ",
     "PARA USTU", "CHANGE", "RÜCKGELD", "RUCKGELD", "RENDU", "CARD",
     "DINHEIRO", "TROCO", "CARTÃO", "CARTAO", "PIX", "GOTÓWKA", "GOTOWKA", "RESZTA", "KARTA",
@@ -774,7 +791,13 @@ private val HEADER_KEYWORDS = listOf(
     "MERSİS", "MERSIS", "VKN", "TCKN", "TEL", "PHONE", "CASHIER", "KASİYER",
     "KASIYER", "STORE", "MAĞAZA", "MAGAZA", "ADDRESS", "ADRES", "WELCOME",
     "THANK YOU", "WWW", "HTTP", "FATURA NO", "CNPJ", "CPF", "CUPOM", "NIP", "REGON", "PARAGON",
-    "PARTITA IVA", "CODICE FISCALE", "DOCUMENTO COMMERCIALE", "SCONTRINO"
+    "PARTITA IVA", "CODICE FISCALE", "DOCUMENTO COMMERCIALE", "SCONTRINO",
+    // tr: karşılama ve kapanış yazıları, fiş türü, vergi ve ÖKC bilgileri
+    "HOŞGELDİNİZ", "HOSGELDINIZ", "HOŞ GELDİNİZ", "HOS GELDINIZ", "İYİ GÜNLER", "IYI GUNLER",
+    "TEŞEKKÜR", "TESEKKUR", "TEŞEKKÜRLER", "TESEKKURLER", "SATIŞ FİŞİ", "SATIS FISI", "BİLGİ FİŞİ", "BILGI FISI",
+    "E-ARŞİV", "E-ARSIV", "Z NO", "EKÜ", "EKU", "V.D", "V.NO", "VERGİ DAİRESİ", "VERGI DAIRESI",
+    // sadakat programı satırları ürün değildir ("MONEY KART PUAN 16,29")
+    "PUAN", "MONEY", "PARAF", "BONUS"
 )
 
 private val PERCENT_REGEX = Regex("""%\s*\d{1,2}""")
@@ -786,52 +809,60 @@ private val UNIT_TOKEN_REGEX = Regex(
 private val LONE_X_REGEX = Regex("""(?i)(?<![A-Za-z])[x×](?![A-Za-z])""")
 
 private val CURRENCY_NAME_REGEX = Regex(
-    """(?i)(?<![A-Za-z])(?:$CURRENCY_MARKER_PATTERN)(?![A-Za-z])"""
+    """(?i)(?<!\p{L})(?:$CURRENCY_MARKER_PATTERN)(?!\p{L})"""
 )
 
 private val QUANTITY_VALUE_REGEX = Regex(
     """(?i)(?<![\d])(\d+(?:[.,]\d+)?)\s*(?:[x×]|ADET\b|AD\b|KG\b|GR\b|STK\b|PC\b|PCS\b|PCE\b|L\b|LT\b|ML\b|CL\b|MG\b|KGM\b)"""
 )
 
-private val KNOWN_MERCHANTS: List<Pair<List<String>, String>> = listOf(
-    listOf("ŞOK", "SOK", "S0K") to "Şok Market",
-    listOf("BİM", "BIM", "B1M") to "BİM Market",
-    listOf("A1O1", "A101", "4101") to "A101",
-    listOf("MİGROS", "MIGROS", "MACROCENTER", "41R0S") to "Migros",
+/** Bilinen mağaza: OCR'nin karıştırdığı yazımlar, görünen ad ve (marketse) ortak fiyat listesindeki zincir kimliği. */
+private data class KnownMerchant(val tokens: List<String>, val name: String, val chainId: String? = null)
+
+private val KNOWN_MERCHANTS: List<KnownMerchant> = listOf(
+    KnownMerchant(listOf("ŞOK", "SOK", "S0K", "ŞOK MARKETLER", "SOK MARKETLER"), "Şok Market", "sok"),
+    KnownMerchant(listOf("BİM", "BIM", "B1M", "BİRLEŞİK MAĞAZALAR", "BIRLESIK MAGAZALAR"), "BİM Market", "bim"),
+    KnownMerchant(listOf("A1O1", "A101", "4101", "A 101", "YENİ MAĞAZACILIK", "YENI MAGAZACILIK"), "A101", "a101"),
+    // Macrocenter Migros'a ait ama fiyatları ayrıdır.
+    KnownMerchant(listOf("MACROCENTER", "MACRO CENTER"), "Macrocenter", "macrocenter"),
+    KnownMerchant(listOf("MİGROS", "MIGROS", "M1GROS", "41R0S", "MİGROS JET", "MIGROS JET"), "Migros", "migros"),
     // CarrefourSA yalnızca Türkiye'deki ortaklıktır; diğer ülkelerin fişlerinde "CARREFOUR" yazar.
-    listOf("CARREFOURSA") to "CarrefourSA",
-    listOf("CARREFOUR") to "Carrefour",
-    listOf("ESSELUNGA") to "Esselunga",
-    listOf("CONAD") to "Conad",
-    listOf("EUROSPIN") to "Eurospin",
-    listOf("IPERCOOP", "COOP") to "Coop",
-    listOf("FİLE", "FILE") to "File Market",
-    listOf("TARIM KREDİ", "TARIM KREDI") to "Tarım Kredi",
-    listOf("HAKMAR") to "Hakmar",
-    listOf("BİZİM TOPTAN", "BIZIM TOPTAN") to "Bizim Toptan",
-    listOf("OPET") to "Opet",
-    listOf("SHELL") to "Shell",
-    listOf("PETROL OFİSİ", "PETROL OFISI") to "Petrol Ofisi",
-    listOf("WALMART") to "Walmart",
-    listOf("TARGET") to "Target",
-    listOf("TESCO") to "Tesco",
-    listOf("ALDI") to "Aldi",
-    listOf("LIDL") to "Lidl",
-    listOf("COSTCO") to "Costco",
-    listOf("STARBUCKS") to "Starbucks",
-    listOf("BURGER KING") to "Burger King",
-    listOf("MCDONALD") to "McDonald's",
-    listOf("KFC") to "KFC",
-    listOf("DOMINO") to "Domino's",
-    listOf("DECATHLON") to "Decathlon",
-    listOf("TRENDYOL") to "Trendyol",
-    listOf("HEPSİBURADA", "HEPSIBURADA") to "Hepsiburada",
-    listOf("GETİR", "GETIR") to "Getir",
-    listOf("YEMEKSEPETİ", "YEMEKSEPETI") to "Yemeksepeti"
+    KnownMerchant(listOf("CARREFOURSA", "CARREFOUR SA", "CARREFOUR SABANCI"), "CarrefourSA", "carrefoursa"),
+    KnownMerchant(listOf("CARREFOUR"), "Carrefour", "carrefour"),
+    KnownMerchant(listOf("ESSELUNGA"), "Esselunga", "esselunga"),
+    KnownMerchant(listOf("CONAD"), "Conad", "conad"),
+    KnownMerchant(listOf("EUROSPIN"), "Eurospin", "eurospin"),
+    KnownMerchant(listOf("IPERCOOP", "COOP"), "Coop", "coop"),
+    KnownMerchant(listOf("FİLE MARKET", "FILE MARKET", "FİLE", "FILE"), "File Market", "file"),
+    KnownMerchant(listOf("TARIM KREDİ", "TARIM KREDI"), "Tarım Kredi", "tarim-kredi"),
+    KnownMerchant(listOf("HAKMAR"), "Hakmar", "hakmar"),
+    KnownMerchant(listOf("BİZİM TOPTAN", "BIZIM TOPTAN"), "Bizim Toptan", "bizim-toptan"),
+    KnownMerchant(listOf("METRO GROSMARKET", "METRO GROSMARKET"), "Metro", "metro"),
+    KnownMerchant(listOf("ONUR MARKET"), "Onur Market", "onur"),
+    KnownMerchant(listOf("MOPAŞ", "MOPAS"), "Mopaş", "mopas"),
+    KnownMerchant(listOf("OPET"), "Opet"),
+    KnownMerchant(listOf("SHELL"), "Shell"),
+    KnownMerchant(listOf("PETROL OFİSİ", "PETROL OFISI"), "Petrol Ofisi"),
+    KnownMerchant(listOf("WALMART"), "Walmart", "walmart"),
+    KnownMerchant(listOf("TARGET"), "Target", "target"),
+    KnownMerchant(listOf("TESCO"), "Tesco", "tesco"),
+    KnownMerchant(listOf("ALDI"), "Aldi", "aldi"),
+    KnownMerchant(listOf("LIDL"), "Lidl", "lidl"),
+    KnownMerchant(listOf("COSTCO"), "Costco", "costco"),
+    KnownMerchant(listOf("STARBUCKS"), "Starbucks"),
+    KnownMerchant(listOf("BURGER KING"), "Burger King"),
+    KnownMerchant(listOf("MCDONALD"), "McDonald's"),
+    KnownMerchant(listOf("KFC"), "KFC"),
+    KnownMerchant(listOf("DOMINO"), "Domino's"),
+    KnownMerchant(listOf("DECATHLON"), "Decathlon"),
+    KnownMerchant(listOf("TRENDYOL"), "Trendyol"),
+    KnownMerchant(listOf("HEPSİBURADA", "HEPSIBURADA"), "Hepsiburada"),
+    KnownMerchant(listOf("GETİR", "GETIR"), "Getir"),
+    KnownMerchant(listOf("YEMEKSEPETİ", "YEMEKSEPETI"), "Yemeksepeti")
 )
 
 private val LEGAL_SUFFIX_REGEX = Regex(
-    """(?i)\b(?:A\.Ş\.|T\.A\.Ş\.|LTD\.?|ŞTİ\.?|TİC\.?|TIC\.?|A\.S\.?|STI\.?|MAGAZACILIK|MAĞAZACILIK|ANONİM|ŞİRKETİ|SIRKETI|INC\.?|CORP\.?|LLC|GMBH|S\.P\.A\.?|S\.R\.L\.?|SRL|S\.A\.)\b"""
+    """(?iu)(?<![\p{L}\p{N}])(?:T\.A\.Ş\.?|A\.Ş\.?|LTD\.?|ŞTİ\.?|STİ\.?|TİC\.?|TIC\.?|A\.S\.?|STI\.?|MAGAZACILIK|MAĞAZACILIK|ANONİM|ANONIM|ŞİRKETİ|SİRKETİ|SIRKETI|LİMİTED|LIMITED|SAN\.?|VE|INC\.?|CORP\.?|LLC|GMBH|S\.P\.A\.?|S\.R\.L\.?|SRL|S\.A\.)(?![\p{L}\p{N}])"""
 )
 
 private val CJK_KEYWORD_SCRIPTS = setOf(
@@ -903,7 +934,7 @@ private fun totalKeywordScore(text: String): Float = when {
 
     containsAnyKeyword(
         text,
-        listOf("TOPLAM", "TOTAL", "SUMME", "GESAMT", "TOTALE", "IMPORTE", "ÖDENECEK", "ODENECEK", "SUMA", "RAZEM")
+        listOf("TOPLAM", "TOP", "TOTAL", "SUMME", "GESAMT", "TOTALE", "IMPORTE", "ÖDENECEK", "ODENECEK", "SUMA", "RAZEM")
     ) -> 20f
 
     else -> 10f
@@ -1009,6 +1040,30 @@ private fun cleanItemName(text: String): String {
     return name.take(48)
 }
 
+// "1,250 KG X 39,90" gibi miktar × birim fiyat parçası
+private val QUANTITY_TIMES_PRICE_REGEX = Regex(
+    """(?iu)(?<![\d])\d+(?:[.,]\d+)?\s*(?:KG|GR|ADET|AD|LT|L)?\s*[x×]\s*\d+(?:[.,]\d+)?"""
+)
+
+// Kuruşlu tutar ("*1.049,00", "45,00 TL")
+private val PRICE_WITH_DECIMALS_REGEX = Regex(
+    """(?<![\d])\d{1,3}(?:[.,'’]\d{3})*[.,]\d{2}(?![\d])"""
+)
+
+/**
+ * Fiş satırından ortak fiyat listesine yazılacak ürün adı: KDV oranı, tutarlar, miktar × fiyat ve
+ * işaretler çıkar; boy/miktar ("1 LT", "10LU", "500 GR") kalır, çünkü fiyatı onlar belirler.
+ */
+internal fun priceListName(text: String): String {
+    var name = PERCENT_REGEX.replace(text, " ")
+    name = QUANTITY_TIMES_PRICE_REGEX.replace(name, " ")
+    name = PRICE_WITH_DECIMALS_REGEX.replace(name, " ")
+    name = CURRENCY_NAME_REGEX.replace(name, " ")
+    name = Regex("""[*#:;()\[\]{}]+""").replace(name, " ")
+    name = Regex("""\s+""").replace(name, " ").trim(' ', '-', '.', ',', '/')
+    return name.take(60)
+}
+
 private fun looksLikeProductName(name: String): Boolean {
     if (name.length < 2) return false
     if (name.count { it.isLetter() } < 2) return false
@@ -1018,6 +1073,7 @@ private fun looksLikeProductName(name: String): Boolean {
 private fun extractItems(rows: List<OcrRow>, currency: CurrencyInfo): ItemExtraction {
     val items = mutableListOf<ReceiptItem>()
     var pendingName: String? = null
+    var pendingLabel: String? = null
     var negativeDiscount = 0.0
 
     for (row in rows) {
@@ -1034,7 +1090,10 @@ private fun extractItems(rows: List<OcrRow>, currency: CurrencyInfo): ItemExtrac
         val cleaned = cleanItemName(text)
 
         if (lineToken == null) {
-            if (looksLikeProductName(cleaned)) pendingName = cleaned
+            if (looksLikeProductName(cleaned)) {
+                pendingName = cleaned
+                pendingLabel = priceListName(text)
+            }
             continue
         }
 
@@ -1048,6 +1107,7 @@ private fun extractItems(rows: List<OcrRow>, currency: CurrencyInfo): ItemExtrac
 
         val ownName = if (looksLikeProductName(cleaned)) cleaned else null
         val name = ownName ?: pendingName
+        val label = if (ownName != null) priceListName(text) else pendingLabel
 
         if (name == null) {
             pendingName = null
@@ -1059,7 +1119,8 @@ private fun extractItems(rows: List<OcrRow>, currency: CurrencyInfo): ItemExtrac
             amount = amount,
             quantity = extractQuantity(text),
             unitPrice = extractUnitPrice(tokens, lineToken),
-            isDeposit = isDepositRow(text)
+            isDeposit = isDepositRow(text),
+            priceLabel = label?.takeIf { looksLikeProductName(it) }
         )
         pendingName = null
     }
@@ -1266,24 +1327,39 @@ private fun rawTextToLines(rawText: String): List<OcrLine> =
             )
         }
 
-private fun detectKnownMerchant(text: String): String? {
+private fun detectKnownMerchantEntry(text: String): KnownMerchant? {
     val normalized = normalizeForMatch(text)
-    for ((tokens, name) in KNOWN_MERCHANTS) {
-        if (tokens.any { containsToken(normalized, it) }) return name
+    // "www.a101.com.tr" gibi adreslerde nokta/eğik çizgi kelime sınırı sayılır.
+    val spaced = normalized.replace('.', ' ').replace('/', ' ')
+    return KNOWN_MERCHANTS.firstOrNull { entry ->
+        entry.tokens.any { containsToken(normalized, it) || containsToken(spaced, it) }
     }
-    return null
 }
+
+private fun detectKnownMerchant(text: String): String? = detectKnownMerchantEntry(text)?.name
+
+/** Fiş metninde bilinen bir market zinciri varsa kimliğini döndürür ("bim", "migros"…). */
+fun detectMarketChainId(text: String): String? =
+    text.lines().asSequence().mapNotNull { detectKnownMerchantEntry(it)?.chainId }.firstOrNull()
+
+private val TURKISH_LETTERS = Regex("[ÇĞİÖŞÜçğıöşü]")
+private val TURKISH_LOCALE: Locale = Locale.forLanguageTag("tr-TR")
 
 private fun cleanMerchantName(rawName: String): String {
     val withoutSuffix = LEGAL_SUFFIX_REGEX.replace(rawName, " ")
-    val cleaned = Regex("""\s+""").replace(withoutSuffix, " ").trim(' ', '-', '.', ',', '/')
+    val cleaned = Regex("""\s+""").replace(withoutSuffix, " ")
+        .split(" ")
+        .filter { word -> word.any { it.isLetterOrDigit() } }
+        .joinToString(" ")
+        .trim(' ', '-', '.', ',', '/')
     if (cleaned.isEmpty()) return ""
 
+    // Türkçe harf varsa Türkçe büyük/küçük harf kuralı: "GIDA" → "Gıda", "ŞTİ" → "Şti" (ROOT ile "i̇" bozuk çıkar).
+    val caseLocale = if (TURKISH_LETTERS.containsMatchIn(cleaned)) TURKISH_LOCALE else Locale.ROOT
     return cleaned.split(" ")
-        .filter { it.isNotBlank() }
         .joinToString(" ") { word ->
-            word.lowercase(Locale.ROOT).replaceFirstChar { character ->
-                if (character.isLowerCase()) character.titlecase(Locale.ROOT) else character.toString()
+            word.lowercase(caseLocale).replaceFirstChar { character ->
+                if (character.isLowerCase()) character.titlecase(caseLocale) else character.toString()
             }
         }
 }
@@ -1293,6 +1369,11 @@ private fun extractMerchantOrNull(
     rows: List<OcrRow>,
     currency: CurrencyInfo
 ): String? {
+    // Önce bilinen zincirler: başlıkta logo/karşılama satırı, adres ya da "A101" gibi rakamlı ad olabilir,
+    // alt bilgide de web adresi ("www.a101.com.tr") yazar.
+    val known = (rows.take(12) + rows.takeLast(8)).firstNotNullOfOrNull { detectKnownMerchant(it.text) }
+    if (known != null) return known
+
     for (row in rows.take(8)) {
         val text = row.text.trim()
         if (text.length < 3) continue
@@ -1300,9 +1381,6 @@ private fun extractMerchantOrNull(
         if (extractMoneyTokens(row, currency, allowPlainIntegers = false).isNotEmpty()) continue
         if (text.count { it.isDigit() } > text.length / 2) continue
         if (text.count { it.isLetter() } < 2) continue
-
-        val known = detectKnownMerchant(text)
-        if (known != null) return known
 
         val cleaned = cleanMerchantName(text)
         if (cleaned.isNotBlank()) return cleaned
@@ -1444,7 +1522,8 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
             rawText = rawText,
             currencyDetected = currency.detected,
             merchantDetected = detectedMerchant != null,
-            paymentMethodDetected = paymentMethodDetected
+            paymentMethodDetected = paymentMethodDetected,
+            chainId = KNOWN_MERCHANTS.firstOrNull { it.name == detectedMerchant }?.chainId
         )
     }
 }
