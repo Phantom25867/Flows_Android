@@ -168,6 +168,7 @@
     <string name="gider_ekle">Ausgabe hinzufügen</string>
     <string name="gelir_ekle">Einnahme hinzufügen</string>
     <string name="net_akis">Nettofluss</string>
+    <string name="kullanilabilir">Verfügbar</string>
     <string name="tasarruf_orani">Sparquote</string>
     <string name="islem_adedi">Anzahl Buchungen</string>
     <string name="onceki_ayin_ayni_gunune">im Vergleich zum gleichen Tag des Vormonats</string>

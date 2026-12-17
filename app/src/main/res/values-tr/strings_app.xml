@@ -168,6 +168,7 @@
     <string name="gider_ekle">Gider Ekle</string>
     <string name="gelir_ekle">Gelir Ekle</string>
     <string name="net_akis">Net Akış</string>
+    <string name="kullanilabilir">Kullanılabilir</string>
     <string name="tasarruf_orani">Tasarruf Oranı</string>
     <string name="islem_adedi">İşlem Adedi</string>
     <string name="onceki_ayin_ayni_gunune">önceki ayın aynı gününe kadar</string>

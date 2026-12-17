@@ -168,6 +168,7 @@
     <string name="gider_ekle">Ajouter une dépense</string>
     <string name="gelir_ekle">Ajouter un revenu</string>
     <string name="net_akis">Flux net</string>
+    <string name="kullanilabilir">Disponible</string>
     <string name="tasarruf_orani">Taux d\'épargne</string>
     <string name="islem_adedi">Nombre d\'opérations</string>
     <string name="onceki_ayin_ayni_gunune">par rapport au même jour du mois dernier</string>

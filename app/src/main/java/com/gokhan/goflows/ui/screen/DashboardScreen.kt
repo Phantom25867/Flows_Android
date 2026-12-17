@@ -178,6 +178,7 @@ fun GenelBakisContent(
         DashboardFigures(
             monthlyIncome = snapshot.income,
             monthlyExpense = snapshot.fixedExpense + snapshot.variableExpense,
+            availableToSpend = snapshot.safeToSpend,
             hasCategoryLimits = categoryLimits.isNotEmpty(),
             remainingCategoryBudget = (categoryLimits.values.sum() - trackedSpent).coerceAtLeast(0.0),
             savingsCurrent = savingsCurrent,
@@ -464,7 +465,12 @@ fun InteractiveDashboardCard(
         label = "dashboard_card_scale_120hz"
     )
     val cardHeight by animateDpAsState(
-        targetValue = if (card.isExpanded) 142.dp else 120.dp,
+        // Geniş bütçe kartı net akış ve kullanılabilir tutar için daha uzundur.
+        targetValue = when {
+            card.isExpanded && card.type == DashboardCardType.BUDGET -> 186.dp
+            card.isExpanded -> 142.dp
+            else -> 120.dp
+        },
         animationSpec = tween(durationMillis = 280),
         label = "dashboard_card_height_120hz"
     )
@@ -608,6 +614,8 @@ internal fun EditSizePopup(
 data class DashboardFigures(
     val monthlyIncome: Double,
     val monthlyExpense: Double,
+    /** Gelir − giderler − ödenmemiş tekrarlayan ödemeler − bu ayki birikim (Bütçe ekranındaki harcanabilir tutar). */
+    val availableToSpend: Double = 0.0,
     val hasCategoryLimits: Boolean,
     val remainingCategoryBudget: Double,
     val savingsCurrent: Double,
@@ -631,7 +639,7 @@ data class DashboardFigures(
 internal fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigures) {
     val savingsPercent = figures.savingsPercent
     when (card.type) {
-        DashboardCardType.BUDGET -> BudgetCardContent(card.isExpanded, figures.monthlyIncome, figures.monthlyExpense)
+        DashboardCardType.BUDGET -> BudgetCardContent(card.isExpanded, figures.monthlyIncome, figures.monthlyExpense, figures.availableToSpend)
         DashboardCardType.SAVINGS -> CompactCardContent(
             txt(R.string.birikim),
             formatCurrency(figures.savingsCurrent),
@@ -703,13 +711,18 @@ internal fun DashboardCardBody(card: DashboardCardItem, figures: DashboardFigure
 internal fun BudgetCardContent(
     isExpanded: Boolean,
     monthlyIncome: Double,
-    monthlyExpense: Double
+    monthlyExpense: Double,
+    availableToSpend: Double
 ) {
+    // Net akış: bu ayın geliri eksi gideri.
+    val net = monthlyIncome - monthlyExpense
+    val netColor = if (net < 0.0) GoFlowsColors.red else GoFlowsColors.green
+    val availableColor = if (availableToSpend < 0.0) GoFlowsColors.red else GoFlowsColors.textPrimary
     Column(
         Modifier.fillMaxSize().padding(if (isExpanded) 16.dp else 14.dp),
-        // Geniş kartta başlık ile tutarlar birlikte ortalanır; aralarında boşluk açılmaz.
+        // Geniş kartta başlık, net akış ve tutarlar birlikte ortalanır.
         verticalArrangement = if (isExpanded) {
-            Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
+            Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
         } else {
             Arrangement.SpaceBetween
         }
@@ -722,6 +735,16 @@ internal fun BudgetCardContent(
             modifier = Modifier.align(if (isExpanded) Alignment.CenterHorizontally else Alignment.Start)
         )
         if (isExpanded) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(txt(R.string.net_akis), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                Text(
+                    formatSignedBalance(net, CurrencyPreference.main),
+                    color = netColor,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1
+                )
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
                 Column {
                     Text(txt(R.string.gelir), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
@@ -732,9 +755,22 @@ internal fun BudgetCardContent(
                     Text(formatCurrency(monthlyExpense), color = GoFlowsColors.red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text(txt(R.string.kullanilabilir), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    formatSignedBalance(availableToSpend, CurrencyPreference.main),
+                    color = availableColor,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
         } else {
+            TransactionMiniRow(txt(R.string.net_akis), formatSignedBalance(net, CurrencyPreference.main), netColor)
             TransactionMiniRow(txt(R.string.gelir), formatCurrency(monthlyIncome), GoFlowsColors.green)
             TransactionMiniRow(txt(R.string.gider), formatCurrency(monthlyExpense), GoFlowsColors.red)
+            TransactionMiniRow(txt(R.string.kullanilabilir), formatSignedBalance(availableToSpend, CurrencyPreference.main), availableColor)
         }
     }
 }
