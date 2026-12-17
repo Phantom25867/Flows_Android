@@ -97,6 +97,7 @@ import java.io.File
 import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
+import java.text.Normalizer
 import java.util.Currency
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -297,6 +298,16 @@ object CurrencyDetector {
         "CFA" to "XOF",
         "GH₵" to "GHS",
         "Mex$" to "MXN",
+        "MX$" to "MXN",
+        "US$" to "USD",
+        "AU$" to "AUD",
+        "CN¥" to "CNY",
+        "RMB" to "CNY",
+        "ΕΥΡΩ" to "EUR",
+        "Rs." to "INR",
+        "Rs" to "INR",
+        "￥" to "JPY",
+        "元" to "CNY",
         "R$" to "BRL",
         "CA$" to "CAD",
         "C$" to "CAD",
@@ -359,7 +370,21 @@ object CurrencyDetector {
      * diğer tüm işaretlerden sonra denenir.
      */
     private val WEAK_MARKERS = setOf(
-        "LEI", "R", "ALL", "TOP", "CUP", "PEN", "BOB", "MOP", "SOS", "MAD", "TRY", "BAM", "GEL"
+        "LEI", "R", "ALL", "TOP", "CUP", "PEN", "BOB", "MOP", "SOS", "MAD", "TRY", "BAM", "GEL", "RS", "RS."
+    )
+
+    /**
+     * Artık kullanılmayan ya da fon/maden kodları: fiş metnindeki kelimelerle çakışırlar. Macar
+     * fişlerinde aksanı düşen "ÁFA" (KDV) eski Afgan parası AFA, İsviçre fişlerindeki vergi numarası
+     * "CHE-123.456.789 MWST" WIR fonu CHE sanılıyordu.
+     */
+    private val IGNORED_ISO_CODES = setOf(
+        "ADP", "AFA", "ATS", "AYM", "AZM", "BEF", "BGL", "BOV", "BYB", "BYR", "CHE", "CHW", "CLF",
+        "COU", "CSD", "CUC", "CYP", "DEM", "EEK", "ESP", "FIM", "FRF", "GHC", "GRD", "GWP", "HRK",
+        "IEP", "ITL", "LTL", "LUF", "LVL", "MGF", "MRO", "MTL", "MXV", "MZM", "NLG", "PTE", "ROL",
+        "RUR", "SDD", "SIT", "SKK", "SLL", "SRG", "STD", "TMM", "TPE", "TRL", "USN", "USS", "UYI",
+        "VEB", "VEF", "XAD", "XAG", "XAU", "XBA", "XBB", "XBC", "XBD", "XDR", "XFO", "XFU", "XPD",
+        "XPT", "XSU", "XTS", "XUA", "XXX", "YUM", "ZMK", "ZWD", "ZWL", "ZWN", "ZWR"
     )
 
     private val DOLLAR_CODES = setOf("USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN", "TWD")
@@ -373,7 +398,7 @@ object CurrencyDetector {
             .sortedByDescending { it.length }
 
         for (code in isoCodes) {
-            if (code in WEAK_MARKERS) continue
+            if (code in WEAK_MARKERS || code in IGNORED_ISO_CODES) continue
             if (containsToken(normalized, code) && !onlyAsAbbreviation(normalized, code)) {
                 return fromCode(code, locale, null)
             }
@@ -400,12 +425,21 @@ object CurrencyDetector {
                         fromCode("SEK", locale, alias)
                     }
                 }
-                "¥" -> {
+                "¥", "￥" -> {
                     val local = localeCurrency(locale)
                     return if (local != null && local.currencyCode in setOf("JPY", "CNY")) {
                         fromCurrency(local, locale, alias)
                     } else {
                         fromCode("JPY", locale, alias)
+                    }
+                }
+                // "元" Çin, Tayvan ve Hong Kong fişlerinde yerel paranın birimidir.
+                "元" -> {
+                    val local = localeCurrency(locale)
+                    return if (local != null && local.currencyCode in setOf("CNY", "TWD", "HKD", "MOP")) {
+                        fromCurrency(local, locale, alias)
+                    } else {
+                        fromCode("CNY", locale, alias)
                     }
                 }
                 else -> return fromCode(code, locale, alias)
@@ -453,7 +487,7 @@ object CurrencyDetector {
     private fun isNextToAmount(normalizedText: String, marker: String): Boolean {
         val token = Regex.escape(marker)
         // Aynı satırda olmalı: satır sonunu aşan boşluk sayılmaz ("79,90\nLei 12.741/2012").
-        val after = Regex("""(?<!\p{L})$token(?!\p{L})[ \t:]*\d+(?:[.,' ]\d{3})*[.,]\d{1,2}(?!\d)""")
+        val after = Regex("""(?<!\p{L})$token(?!\p{L})[ \t:.]*\d+(?:[.,' ]\d{3})*[.,]\d{1,2}(?!\d)""")
         val before = Regex("""(?<!\d)\d+(?:[.,' ]\d{3})*[.,]\d{1,2}[ \t]*$token(?!\p{L})""")
         return after.containsMatchIn(normalizedText) || before.containsMatchIn(normalizedText)
     }
@@ -463,8 +497,9 @@ object CurrencyDetector {
 // ORTAK METİN / SAYI YARDIMCILARI
 // -----------------------------------------------------------------------------
 
+// İlk seçenek Hint "lakh" gruplamasıdır ("1,23,456.00").
 private val NUMBER_TOKEN = Regex(
-    """(?<![\d])(?:\d{1,3}(?:[.,'’ ]\d{3})+(?:[.,]\d{1,3})?|\d+[.,]\d{1,3}|\d+)(?![\d])"""
+    """(?<![\d])(?:\d{1,2}(?:,\d{2})+,\d{3}(?:\.\d{1,2})?|\d{1,3}(?:[.,'’ ]\d{3})+(?:[.,]\d{1,3})?|\d+[.,]\d{1,3}|\d+)(?![\d])"""
 )
 
 private val DATE_OR_TIME = Regex(
@@ -497,7 +532,10 @@ private val NOISE_PREVIOUS_WORDS = setOf(
     "TEL", "PHONE", "VKN", "TCKN", "MERSIS", "MERSİS", "STORE", "MAGAZA",
     "MAĞAZA", "KASA", "POS", "BARKOD", "BARCODE", "REF", "FATURA", "INVOICE",
     // Brezilya (CNPJ/CPF/IE ve kupon sayaçları) ve Polonya (NIP/REGON) vergi numaraları
-    "CNPJ", "CPF", "IE", "COO", "CCF", "NIP", "REGON"
+    "CNPJ", "CPF", "IE", "COO", "CCF", "NIP", "REGON",
+    // Diğer ülkelerin şirket / vergi numaraları
+    "ABN", "ACN", "GSTIN", "UEN", "SIRET", "SIREN", "CIF", "NIF", "NIPC", "RFC", "IČO", "ICO",
+    "DIČ", "DIC", "CVR", "AFM", "ΑΦΜ", "VÖEN", "VOEN", "UID", "ORGNR", "KVK", "TUNNUS", "ADÓSZÁM", "ADOSZAM"
 )
 
 private val CURRENCY_MARKER_TOKENS = listOf(
@@ -509,6 +547,7 @@ private val CURRENCY_MARKER_TOKENS = listOf(
     "TRY", "EUR", "USD", "GBP", "CHF", "XOF", "XAF", "XPF", "NGN", "KES", "ZAR",
     "MAD", "EGP", "GHS", "JPY", "KRW", "INR", "RUB", "UAH", "PLN", "CZK", "SEK",
     "NOK", "DKK", "BRL", "MXN", "AUD", "CAD", "NZD", "HKD", "SGD", "SAR", "AED",
+    "MX$", "US$", "AU$", "CN¥", "RMB", "Rs.", "Rs", "￥", "円", "元", "원", "ΕΥΡΩ",
     "ILS", "PHP", "THB", "IDR", "MYR", "VND", "RON", "HUF", "BGN", "TND", "KWD",
     "BHD", "OMR", "JOD", "PKR", "LKR", "NPR", "BDT", "TWD", "CNY", "ARS", "CLP",
     "COP", "PEN", "UYU", "CRC", "PYG", "KZT", "AZN", "GEL", "MNT", "AFN", "KHR",
@@ -546,9 +585,20 @@ private fun containsToken(haystack: String, token: String): Boolean {
     return false
 }
 
+/** Binlik ayırıcı olarak kullanılan bölünmez / dar / ince boşluklar (fr, cs, sv, fi…). */
+private val SPACE_VARIANTS = Regex("[\u00A0\u2007\u2009\u202F]")
+
+/**
+ * Önde yazılan KDV oranı ("KDV %20 209,00"): oran ile tutar boşluklu binlik gibi birleşip
+ * "20 209,00" okunuyor ve "%" yüzünden tamamen atlanıyordu. Sayıdan sonra gelen yüzde
+ * ("DPH 21 % 2 100,00") maskelenmez.
+ */
+private val LEADING_PERCENT = Regex("""(?<!\d)(?<!\d )%\s?\d{1,2}(?:[.,]\d{1,2})?(?!\d)""")
+
 private fun maskNoise(text: String): String {
-    val withoutNbsp = text.replace('\u00A0', ' ')
-    return DATE_OR_TIME.replace(withoutNbsp) { match -> " ".repeat(match.value.length) }
+    val withoutNbsp = SPACE_VARIANTS.replace(text, " ")
+    val withoutRates = LEADING_PERCENT.replace(withoutNbsp) { match -> " ".repeat(match.value.length) }
+    return DATE_OR_TIME.replace(withoutRates) { match -> " ".repeat(match.value.length) }
 }
 
 private fun roundMoney(value: Double, fractionDigits: Int): Double {
@@ -560,9 +610,8 @@ private fun roundMoney(value: Double, fractionDigits: Int): Double {
 
 /** Para biriminin ondalık basamak sayısına göre binlik/ondalık ayırıcıyı çözer. */
 fun parseAmount(raw: String, fractionDigits: Int): Double? {
-    var token = raw.trim()
+    var token = SPACE_VARIANTS.replace(raw.trim(), "")
         .replace(" ", "")
-        .replace("\u00A0", "")
         .replace("'", "")
         .replace("’", "")
 
@@ -734,10 +783,26 @@ private val TOTAL_POSITIVE_KEYWORDS = listOf(
     "GENEL TOPLAM", "GENEL TPLM", "TOPLAM TUTAR", "TOPLAM ÖDEME", "TOPLAM ODEME",
     "ÖDENECEK TUTAR", "ODENECEK TUTAR", "ÖDENEN TUTAR", "ODENEN TUTAR",
     "ÖDENECEK", "ODENECEK", "ÖDENEN", "ODENEN", "TOPLAMI", "TOPLEM", "TOPLM",
-    "TPLM", "TOPLAM", "TOP", "SUMME", "GESAMTBETRAG", "GESAMT", "ENDSUMME", "ZU ZAHLEN",
+    "TPLM", "TOPLAM", "SUMME", "GESAMTBETRAG", "GESAMT", "ENDSUMME", "ZU ZAHLEN",
     "TOTAL TTC", "TOTAL DUE", "TOTAL AMOUNT", "TOTAL PAID", "AMOUNT DUE",
     "BALANCE DUE", "GRAND TOTAL", "MONTANT TOTAL", "TOTAL A PAGAR", "NET A PAYER",
-    "TOTALE COMPLESSIVO", "TOTAL", "TOTALE", "IMPORTE TOTAL", "IMPORTE", "VALOR TOTAL", "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "RAZEM", "SUMA", "合計", "お会計", "お買上計", "합계", "총액", "결제금액", "받을금액"
+    "TOTALE COMPLESSIVO", "TOTAL", "TOTALE", "IMPORTE TOTAL", "IMPORTE", "VALOR TOTAL", "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "RAZEM", "SUMA", "合計", "お会計", "お買上計", "합계", "총액", "결제금액", "받을금액",
+    // en (fatura), de, fr, nl, it, es
+    "INVOICE TOTAL", "TOTAL PAYABLE", "AMOUNT PAYABLE", "NET PAYABLE", "RECHNUNGSBETRAG", "ZAHLBETRAG",
+    "GESAMTSUMME", "ENDBETRAG", "MONTANT TTC", "A PAYER", "MONTANT DU", "TOTAAL", "TE BETALEN",
+    "TOTAALBEDRAG", "EINDTOTAAL", "TOTALE FATTURA", "TOTALE DOCUMENTO", "TOTALE DA PAGARE",
+    "TOTAL FACTURA", "TOTAL COMPRA", "NALEŻNOŚĆ",
+    // cs, hu, ro, el (Yunan harfli ve Latin harfli yazım)
+    "CELKEM", "K ÚHRADĚ", "K PLATBĚ", "FIZETENDŐ", "ÖSSZESEN", "VÉGÖSSZEG", "DE PLATĂ",
+    "ΣΥΝΟΛΟ", "ΓΕΝΙΚΟ ΣΥΝΟΛΟ", "ΠΛΗΡΩΤΕΟ", "SYNOLO", "SINOLO", "PLIROTEO",
+    // sv, nb, da, fi
+    "TOTALT", "ATT BETALA", "SUMMA", "SUM", "Å BETALE", "I ALT", "AT BETALE",
+    "YHTEENSÄ", "MAKSETTAVA", "LOPPUSUMMA",
+    // zh (basitleştirilmiş ve geleneksel), ja ve ko faturaları
+    "合计", "总计", "總計", "应付", "應付", "应收", "應收", "实付", "實付", "总金额", "總金額",
+    "請求金額", "お支払金額", "청구금액", "총합계",
+    // az
+    "CƏMİ", "YEKUN", "ÖDƏNİLƏCƏK"
 )
 
 private val TOTAL_HARD_MASK_KEYWORDS = listOf(
@@ -753,23 +818,48 @@ private val TOTAL_HARD_MASK_KEYWORDS = listOf(
     // pl: para üstü, ödeme şekilleri, KDV matrahı ("Sprzedaż opodatkowana A")
     "RESZTA", "GOTÓWKA", "GOTOWKA", "KARTA", "SPRZEDAŻ", "SPRZEDAZ",
     // it: para üstü ("RESTO"), ödeme şekilleri ve ödenen tutar satırı; asıl toplam TOTALE COMPLESSIVO'dur
-    "RESTO", "CONTANTE", "CONTANTI", "PAGAMENTO", "IMPORTO PAGATO", "BANCOMAT", "CARTA DI CREDITO", "CARTA DI DEBITO", "NON RISCOSSO", "小計", "消費税", "内税", "外税", "お預り", "お釣り", "소계", "부가세", "거스름돈"
+    "RESTO", "CONTANTE", "CONTANTI", "PAGAMENTO", "IMPORTO PAGATO", "BANCOMAT", "CARTA DI CREDITO", "CARTA DI DEBITO", "NON RISCOSSO", "小計", "消費税", "内税", "外税", "お預り", "お釣り", "소계", "부가세", "거스름돈",
+    // Diğer dillerde vergi, matrah ve ara toplam satırları ("Totaal excl. BTW", "MOMS I ALT", "Nettó összesen")
+    "SUBTOTAAL", "BTW", "EXCL", "EXKL", "MOMS", "MVA", "ALV", "VEROTON", "DPH", "ZÁKLAD", "MEZISOUČET",
+    "ÁFA", "RÉSZÖSSZESEN", "ΦΠΑ", "FPA", "ΜΕΡΙΚΟ ΣΥΝΟΛΟ", "ΚΑΘΑΡΗ", "ƏDV", "CGST", "SGST", "IGST",
+    "UTGST", "CESS", "NET TOTAL", "TAXABLE", "IMPONIBILE", "IMPONIBLE", "MELLANSUMMA", "DELSUM",
+    "VÄLISUMMA", "小计", "対象", "税额", "稅額", "税金", "增值税", "공급가액", "과세",
+    // Adet satırı ("Total Qty: 2", "Total items 3") ve indirim toplamı ("Total savings")
+    "QTY", "TOTAL ITEMS", "SAVINGS", "YOU SAVED",
+    // Ödeme şekli ve para üstü satırları
+    "DEBIT", "PIN", "WISSELGELD", "CONTANT", "BANCONTACT", "CB", "ESPECES", "CARTE BANCAIRE", "PAIEMENT",
+    "EFECTIVO", "CAMBIO", "TARJETA", "ENTREGADO", "MULTIBANCO", "NUMERARIO", "KORT", "BANKKORT",
+    "KONTANT", "VÄXEL", "VEKSEL", "DANKORT", "BYTTEPENGE", "KORTTI", "PANKKIKORTTI", "KÄTEINEN",
+    "VAIHTORAHA", "PLATBA", "HOTOVOST", "VRÁCENO", "KÉSZPÉNZ", "KÁRTYA", "BANKKÁRTYA", "VISSZAJÁRÓ",
+    "NUMERAR", "REST", "ΜΕΤΡΗΤΑ", "ΚΑΡΤΑ", "ΡΕΣΤΑ", "EFTPOS", "NETS", "PAYNOW", "TENDERED", "UPI",
+    "TWINT", "KARTE", "GEG.", "GEGEBEN", "BAR EUR", "BAR CHF", "BARGELD", "EC-KARTE", "GIROCARD",
+    "KARTENZAHLUNG", "NAĞD", "NAĞDSIZ", "QALIQ", "现金", "現金", "实收", "實收", "找零", "找贖", "微信",
+    "支付宝", "八達通", "OCTOPUS", "信用卡", "刷卡", "카드", "현금", "승인"
 )
 
 private val TAX_KEYWORDS = listOf(
     "TOPLAM KDV", "TOPKDV", "TOP KDV", "KDV", "VAT", "SALES TAX", "TAX", "MWST",
-    "TVA", "IVA", "GST", "HST", "PST", "UST", "PTU", "TRIBUTOS", "消費税", "内税", "外税", "부가세"
+    "TVA", "IVA", "GST", "HST", "PST", "UST", "PTU", "TRIBUTOS", "消費税", "内税", "外税", "부가세",
+    "BTW", "MOMS", "MVA", "ALV", "DPH", "ÁFA", "ΦΠΑ", "FPA", "ƏDV", "CGST", "SGST", "IGST", "UTGST",
+    "CESS", "IEPS", "税额", "稅額", "税金", "增值税"
 )
 
 private val SUBTOTAL_KEYWORDS = listOf(
     "ARA TOPLAM", "SUBTOTAL", "SUB-TOTAL", "SUB TOTAL", "ZWISCHENSUMME",
     "SOUS-TOTAL", "SOUS TOTAL", "SUBTOTALE", "PODSUMA",
-    "SPRZEDAŻ OPODATKOWANA", "SPRZEDAZ OPODATKOWANA", "SPRZEDAŻ OPOD", "SPRZEDAZ OPOD", "小計", "소계"
+    "SPRZEDAŻ OPODATKOWANA", "SPRZEDAZ OPODATKOWANA", "SPRZEDAŻ OPOD", "SPRZEDAZ OPOD", "小計", "소계",
+    "SUBTOTAAL", "NETTOBETRAG", "NETTOSUMME", "IMPONIBILE", "BASE IMPONIBLE", "BASE TRIBUTÁVEL",
+    "MEZISOUČET", "ZÁKLAD DANĚ", "RÉSZÖSSZESEN", "NETTÓ ÖSSZESEN", "ΜΕΡΙΚΟ ΣΥΝΟΛΟ", "ΚΑΘΑΡΗ ΑΞΙΑ",
+    "MELLANSUMMA", "DELSUM", "VÄLISUMMA", "VEROTON", "TAXABLE VALUE", "TAXABLE AMOUNT", "NET TOTAL",
+    "TOTAL HT", "MONTANT HT", "TOTAL FĂRĂ TVA", "WARTOŚĆ NETTO", "EXCL", "EXKL", "EXCLUDING",
+    "小计", "対象", "공급가액", "과세물품"
 )
 
 private val DISCOUNT_KEYWORDS = listOf(
     "İNDİRİM", "INDIRIM", "DISCOUNT", "RABATT", "REMISE", "REBATE",
-    "PROMOSYON", "CASHBACK", "DESCUENTO", "SCONTO", "DESCONTO", "DESCONTOS", "RABAT", "OPUST", "値引", "割引", "할인"
+    "PROMOSYON", "CASHBACK", "DESCUENTO", "SCONTO", "DESCONTO", "DESCONTOS", "RABAT", "OPUST", "値引", "割引", "할인",
+    "KORTING", "ALENNUS", "SLEVA", "KEDVEZMÉNY", "REDUCERE", "ΕΚΠΤΩΣΗ", "AHORRO", "SAVINGS", "YOU SAVED",
+    "优惠", "優惠", "折扣", "ENDİRİM"
 )
 
 private val PAYMENT_KEYWORDS = listOf(
@@ -779,11 +869,20 @@ private val PAYMENT_KEYWORDS = listOf(
     "DEBIT CARD", "BANKA KARTI", "VISA", "MASTERCARD", "AMEX", "PARA ÜSTÜ",
     "PARA USTU", "CHANGE", "RÜCKGELD", "RUCKGELD", "RENDU", "CARD",
     "DINHEIRO", "TROCO", "CARTÃO", "CARTAO", "PIX", "GOTÓWKA", "GOTOWKA", "RESZTA", "KARTA",
-    "RESTO", "CONTANTE", "CONTANTI", "PAGAMENTO", "IMPORTO PAGATO", "BANCOMAT", "CARTA DI CREDITO", "CARTA DI DEBITO", "NON RISCOSSO"
+    "RESTO", "CONTANTE", "CONTANTI", "PAGAMENTO", "IMPORTO PAGATO", "BANCOMAT", "CARTA DI CREDITO", "CARTA DI DEBITO", "NON RISCOSSO",
+    "お預り", "お釣り", "クレジット", "DEBIT", "PIN", "WISSELGELD", "CONTANT", "BANCONTACT", "CB", "ESPECES",
+    "CARTE BANCAIRE", "PAIEMENT", "EFECTIVO", "CAMBIO", "TARJETA", "ENTREGADO", "MULTIBANCO", "NUMERARIO",
+    "MB WAY", "KORT", "BANKKORT", "KONTANT", "VÄXEL", "VEKSEL", "DANKORT", "BYTTEPENGE", "KORTTI",
+    "PANKKIKORTTI", "KÄTEINEN", "VAIHTORAHA", "PLATBA", "HOTOVOST", "VRÁCENO", "KÉSZPÉNZ", "KÁRTYA",
+    "BANKKÁRTYA", "VISSZAJÁRÓ", "NUMERAR", "REST", "ΜΕΤΡΗΤΑ", "ΚΑΡΤΑ", "ΡΕΣΤΑ", "EFTPOS", "NETS",
+    "PAYNOW", "TENDERED", "UPI", "TWINT", "KARTE", "GEG.", "GEGEBEN", "BAR EUR", "BAR CHF", "BARGELD",
+    "EC-KARTE", "GIROCARD", "KARTENZAHLUNG", "NAĞD", "NAĞDSIZ", "QALIQ", "现金", "現金", "实收", "實收",
+    "找零", "找贖", "微信", "支付宝", "八達通", "OCTOPUS", "信用卡", "刷卡", "카드", "현금", "승인"
 )
 
 private val DEPOSIT_KEYWORDS = listOf(
-    "PFAND", "LEERGUT", "CONSIGNE", "DEPOZİTO", "DEPOZITO", "DEPOSIT"
+    "PFAND", "LEERGUT", "CONSIGNE", "DEPOZİTO", "DEPOZITO", "DEPOSIT",
+    "STATIEGELD", "PANT", "PANTTI", "ZÁLOHA", "BETÉTDÍJ", "KAUCJA", "SGR", "CRV"
 )
 
 private val HEADER_KEYWORDS = listOf(
@@ -797,13 +896,41 @@ private val HEADER_KEYWORDS = listOf(
     "TEŞEKKÜR", "TESEKKUR", "TEŞEKKÜRLER", "TESEKKURLER", "SATIŞ FİŞİ", "SATIS FISI", "BİLGİ FİŞİ", "BILGI FISI",
     "E-ARŞİV", "E-ARSIV", "Z NO", "EKÜ", "EKU", "V.D", "V.NO", "VERGİ DAİRESİ", "VERGI DAIRESI",
     // sadakat programı satırları ürün değildir ("MONEY KART PUAN 16,29")
-    "PUAN", "MONEY", "PARAF", "BONUS"
+    "PUAN", "MONEY", "PARAF", "BONUS",
+    // Fatura ve fiş başlıkları
+    "RECHNUNG", "RECHNUNGSNUMMER", "RECHNUNGSDATUM", "KUNDENNUMMER", "FACTURE", "FACTUUR", "FACTUURNUMMER",
+    "FATTURA", "FACTURA", "FAKTURA", "SZÁMLA", "FACTURĂ", "LASKU", "ΤΙΜΟΛΟΓΙΟ", "ΑΠΟΔΕΙΞΗ", "BON FISCAL",
+    "ÚČTENKA", "KVITTO", "KVITTERING", "KUITTI", "請求書", "领收", "发票", "發票", "영수증", "거래명세서",
+    "收银员", "收銀員", "QƏBZ"
+)
+
+/**
+ * Şirket / vergi numarası satırları ("VAT No: GB 220 4302 31", "Org.nr NO 912 345 678 MVA",
+ * "SIRET 123 456 789 00012"): ürün, vergi tutarı ya da toplam değildir. Numara boşluklu
+ * binlik gibi okunup KDV tutarı ya da ürün fiyatı sanılıyordu.
+ */
+private val TAX_ID_KEYWORDS = listOf(
+    "ABN", "ACN", "GSTIN", "GST NO", "GST REG", "VAT NO", "VAT REG", "TVA BE", "TVA INTRA", "N° TVA",
+    "SIRET", "SIREN", "BTW NR", "BTW-NR", "KVK", "UID", "UST-ID", "UST-IDNR", "STEUERNUMMER", "STEUER-NR",
+    // Rumence "CUI" yalnız numarayla aranır: İtalyanca "DI CUI IVA" (KDV'nin payı) vergi satırıdır.
+    "MWST-NR", "PARTITA IVA", "P.IVA", "CIF", "NIF", "NIPC", "CUI:", "CUI RO", "C.U.I", "COD FISCAL", "RFC", "IČO", "DIČ",
+    "ADÓSZÁM", "ORG.NR", "ORGNR", "ORG NR", "FORETAKSREGISTERET", "MVA-NR", "CVR", "SE-NR", "Y-TUNNUS",
+    "ΑΦΜ", "AFM", "ΔΟΥ", "VÖEN", "TAX ID", "UEN", "登録番号", "사업자번호", "사업자등록번호",
+    "统一社会信用代码", "税号", "統一編號"
+)
+
+/** Yuvarlama satırları ("Rundung", "Öresavrundning", "Kerekítés"): ürün değildir. */
+private val ROUNDING_KEYWORDS = listOf(
+    "ROUNDING", "RUNDUNG", "AFRONDING", "AFRUNDING", "ÖRESAVRUNDNING", "ÖRESUTJÄMNING", "AVRUNDING",
+    "PYÖRISTYS", "ZAOKROUHLENÍ", "KEREKÍTÉS", "ARRONDI", "ARREDONDAMENTO", "ARROTONDAMENTO",
+    "REDONDEO", "端数"
 )
 
 private val PERCENT_REGEX = Regex("""%\s*\d{1,2}""")
 
+// \b aksanlı harfi kelime sınırı sayar ("MLÉKO" → "ÉKO"); harf/rakam bakışı kullanılır.
 private val UNIT_TOKEN_REGEX = Regex(
-    """(?i)\b(?:ADET|AD|KG|GR|G|STK|PC|PCS|PCE|L|LT|ML|CL|MG|KGM|M2|PK|PAKET|KUTU)\b"""
+    """(?i)(?<![\p{L}\p{N}])(?:ADET|AD|KG|GR|G|STK|PC|PCS|PCE|L|LT|ML|CL|MG|KGM|M2|PK|PAKET|KUTU)(?![\p{L}\p{N}])"""
 )
 
 private val LONE_X_REGEX = Regex("""(?i)(?<![A-Za-z])[x×](?![A-Za-z])""")
@@ -858,11 +985,60 @@ private val KNOWN_MERCHANTS: List<KnownMerchant> = listOf(
     KnownMerchant(listOf("TRENDYOL"), "Trendyol"),
     KnownMerchant(listOf("HEPSİBURADA", "HEPSIBURADA"), "Hepsiburada"),
     KnownMerchant(listOf("GETİR", "GETIR"), "Getir"),
-    KnownMerchant(listOf("YEMEKSEPETİ", "YEMEKSEPETI"), "Yemeksepeti")
+    KnownMerchant(listOf("YEMEKSEPETİ", "YEMEKSEPETI"), "Yemeksepeti"),
+    // Diğer ülkelerin büyük zincirleri: ilk satır tüzel unvan, büyük harfli logo ya da şube adı
+    // olduğunda ad buradan gelir. Ortak fiyat listesi yalnızca Türkiye zincirleri için kurulu
+    // olduğundan bunlara zincir kimliği verilmez.
+    KnownMerchant(listOf("ALBERT HEIJN"), "Albert Heijn"),
+    KnownMerchant(listOf("ALBERT ČESKÁ REPUBLIKA", "ALBERT CESKA REPUBLIKA", "ALBERT HYPERMARKET", "ALBERT SUPERMARKET"), "Albert"),
+    KnownMerchant(listOf("REWE"), "REWE"),
+    KnownMerchant(listOf("EDEKA"), "EDEKA"),
+    KnownMerchant(listOf("KAUFLAND"), "Kaufland"),
+    KnownMerchant(listOf("BILLA"), "Billa"),
+    KnownMerchant(listOf("SPAR"), "Spar"),
+    KnownMerchant(listOf("DELHAIZE"), "Delhaize"),
+    KnownMerchant(listOf("E.LECLERC", "E LECLERC", "LECLERC"), "E.Leclerc"),
+    KnownMerchant(listOf("AUCHAN"), "Auchan"),
+    KnownMerchant(listOf("MERCADONA"), "Mercadona"),
+    KnownMerchant(listOf("PINGO DOCE"), "Pingo Doce"),
+    KnownMerchant(listOf("OXXO"), "OXXO"),
+    KnownMerchant(listOf("BIEDRONKA"), "Biedronka"),
+    KnownMerchant(listOf("ŻABKA", "ZABKA"), "Żabka"),
+    KnownMerchant(listOf("SAINSBURY'S", "SAINSBURYS"), "Sainsbury's"),
+    KnownMerchant(listOf("WOOLWORTHS"), "Woolworths"),
+    KnownMerchant(listOf("PAK'NSAVE", "PAKNSAVE", "PAK N SAVE"), "PAK'nSAVE"),
+    KnownMerchant(listOf("FAIRPRICE"), "FairPrice"),
+    KnownMerchant(listOf("DMART", "D-MART", "D MART"), "DMart"),
+    KnownMerchant(listOf("PICK N PAY", "PICKNPAY"), "Pick n Pay"),
+    KnownMerchant(listOf("SHOPRITE"), "Shoprite"),
+    KnownMerchant(listOf("ICA SUPERMARKET", "ICA KVANTUM", "ICA MAXI", "ICA NÄRA"), "ICA"),
+    KnownMerchant(listOf("REMA 1000"), "Rema 1000"),
+    KnownMerchant(listOf("PRISMA"), "Prisma"),
+    KnownMerchant(listOf("ΑΒ ΒΑΣΙΛΟΠΟΥΛΟΣ", "ΒΑΣΙΛΟΠΟΥΛΟΣ", "AB VASSILOPOULOS"), "AB Vassilopoulos"),
+    KnownMerchant(listOf("ΣΚΛΑΒΕΝΙΤΗΣ", "SKLAVENITIS"), "Sklavenitis"),
+    KnownMerchant(listOf("GS25"), "GS25"),
+    KnownMerchant(listOf("WELLCOME", "惠康"), "Wellcome"),
+    KnownMerchant(listOf("PARKNSHOP", "百佳"), "PARKnSHOP"),
+    KnownMerchant(listOf("BRAVO SUPERMARKET"), "Bravo")
+)
+
+/** Ortak fiyat listesindeki Türkiye zincirleri: başka para birimli fişte (İsviçre Migros'u) kimlik verilmez. */
+private val TURKISH_CHAIN_IDS = setOf(
+    "sok", "bim", "a101", "macrocenter", "migros", "carrefoursa", "file", "tarim-kredi", "hakmar",
+    "bizim-toptan", "metro", "onur", "mopas"
 )
 
 private val LEGAL_SUFFIX_REGEX = Regex(
-    """(?iu)(?<![\p{L}\p{N}])(?:T\.A\.Ş\.?|A\.Ş\.?|LTD\.?|ŞTİ\.?|STİ\.?|TİC\.?|TIC\.?|A\.S\.?|STI\.?|MAGAZACILIK|MAĞAZACILIK|ANONİM|ANONIM|ŞİRKETİ|SİRKETİ|SIRKETI|LİMİTED|LIMITED|SAN\.?|VE|INC\.?|CORP\.?|LLC|GMBH|S\.P\.A\.?|S\.R\.L\.?|SRL|S\.A\.)(?![\p{L}\p{N}])"""
+    """(?iu)(?<![\p{L}\p{N}])(?:T\.A\.Ş\.?|A\.Ş\.?|LTD\.?|ŞTİ\.?|STİ\.?|TİC\.?|TIC\.?|A\.S\.?|STI\.?|MAGAZACILIK|MAĞAZACILIK|ANONİM|ANONIM|ŞİRKETİ|SİRKETİ|SIRKETI|LİMİTED|LIMITED|SAN\.?|VE|INC\.?|CORP\.?|LLC|GMBH|S\.P\.A\.?|S\.R\.L\.?|SRL|S\.A\.|""" +
+        // de/ch/at, fr, nl/be, es, pt-BR, mx, pl, cs, hu, el, sv/nb/da, fi, en (in/za/au), az
+        """AG|KG|OHG|E\.K\.|SARL|SAS|EURL|B\.V\.?|BV|N\.V\.?|NV|BVBA|S\.L\.U?\.?|SL|LTDA\.?|S\.A\. DE C\.V\.|SA DE CV|DE C\.V\.|""" +
+        """SP\. Z O\.O\.?|SP\.Z O\.O\.?|S\.R\.O\.?|SPOL\.|V\.O\.S\.|KFT\.?|ZRT\.?|NYRT\.?|BT\.?|Α\.Ε\.?|A\.E\.|Ε\.Π\.Ε\.?|""" +
+        """AB|ASA|AS|A/S|APS|OY|OYJ|PTY|PVT|PLC|MMC|ASC)(?![\p{L}\p{N}])"""
+)
+
+// Japonca, Korece ve Çince şirket türleri ada bitişik yazılır; kelime sınırı aranmaz.
+private val CJK_LEGAL_SUFFIX_REGEX = Regex(
+    """株式会社|有限会社|合同会社|\(株\)|（株）|㈱|\(有\)|（有）|\(주\)|（주）|㈜|주식회사|股份有限公司|有限责任公司|有限責任公司|有限公司"""
 )
 
 private val CJK_KEYWORD_SCRIPTS = setOf(
@@ -870,9 +1046,39 @@ private val CJK_KEYWORD_SCRIPTS = setOf(
     Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL
 )
 
-private fun containsKeyword(text: String, keyword: String): Boolean {
-    val haystack = normalizeForMatch(text)
-    val needle = normalizeForMatch(keyword)
+private val FOLDABLE_SCRIPTS = setOf(Character.UnicodeScript.LATIN, Character.UnicodeScript.GREEK)
+
+/**
+ * Latin ve Yunan harflerindeki aksanları atar ("NET À PAYER" → "NET A PAYER", "YHTEENSÄ" →
+ * "YHTEENSA", "ΣΎΝΟΛΟ" → "ΣΥΝΟΛΟ"): OCR aksanı sık düşürür ya da yanlış okur. Kana ve Hangul'a
+ * dokunulmaz (ガ → カ olmasın). "Ł", "Ø", "Ə" gibi ayrışmayan harfler olduğu gibi kalır.
+ */
+private fun foldDiacritics(value: String): String {
+    if (value.all { it.code < 0x80 }) return value
+    val decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
+    val out = StringBuilder(decomposed.length)
+    var foldable = false
+    for (character in decomposed) {
+        if (Character.getType(character) == Character.NON_SPACING_MARK.toInt()) {
+            if (foldable) continue
+        } else {
+            foldable = Character.UnicodeScript.of(character.code) in FOLDABLE_SCRIPTS
+        }
+        out.append(character)
+    }
+    return Normalizer.normalize(out, Normalizer.Form.NFC)
+}
+
+/** Anahtar kelime karşılaştırması için: büyük harf + aksansız. */
+private fun normalizeKeyword(value: String): String = foldDiacritics(normalizeForMatch(value))
+
+private val normalizedKeywordCache = ConcurrentHashMap<String, String>()
+
+private fun containsKeyword(text: String, keyword: String): Boolean =
+    containsNormalizedKeyword(normalizeKeyword(text), keyword)
+
+private fun containsNormalizedKeyword(haystack: String, keyword: String): Boolean {
+    val needle = normalizedKeywordCache.getOrPut(keyword) { normalizeKeyword(keyword) }
     if (needle.isEmpty()) return false
     // CJK metinlerde kelime boşluğu yoktur ("合計金額"); sınır kontrolü yapılmaz.
     if (needle.any { Character.UnicodeScript.of(it.code) in CJK_KEYWORD_SCRIPTS }) return haystack.contains(needle)
@@ -888,19 +1094,30 @@ private fun containsKeyword(text: String, keyword: String): Boolean {
     return false
 }
 
-private fun containsAnyKeyword(text: String, keywords: List<String>): Boolean =
-    keywords.any { containsKeyword(text, it) }
+private fun containsAnyKeyword(text: String, keywords: List<String>): Boolean {
+    val haystack = normalizeKeyword(text)
+    return keywords.any { containsNormalizedKeyword(haystack, it) }
+}
 
 private fun isTaxRow(text: String): Boolean = containsAnyKeyword(text, TAX_KEYWORDS)
 private fun isSubtotalRow(text: String): Boolean = containsAnyKeyword(text, SUBTOTAL_KEYWORDS)
 private fun isDiscountRow(text: String): Boolean = containsAnyKeyword(text, DISCOUNT_KEYWORDS)
 private fun isPaymentRow(text: String): Boolean = containsAnyKeyword(text, PAYMENT_KEYWORDS)
 private fun isDepositRow(text: String): Boolean = containsAnyKeyword(text, DEPOSIT_KEYWORDS)
-private fun isHeaderRow(text: String): Boolean = containsAnyKeyword(text, HEADER_KEYWORDS)
+private fun isHeaderRow(text: String): Boolean =
+    containsAnyKeyword(text, HEADER_KEYWORDS) || isTaxIdRow(text)
+private fun isTaxIdRow(text: String): Boolean = containsAnyKeyword(text, TAX_ID_KEYWORDS)
+private fun isRoundingRow(text: String): Boolean = containsAnyKeyword(text, ROUNDING_KEYWORDS)
+
+// İndirim toplamı ("TOPLAM İNDİRİM", "Total savings") ve vergi numarası satırı toplam değildir.
+// Türk fişlerindeki kısaltma "TOP *45,00" yalnızca satır başındaysa toplamdır; "Tip Top Bread" ürün adıdır.
+private val TURKISH_TOP_PREFIX = Regex("""^[^\p{L}\d]*TOP(?!\p{L})""")
 
 private fun isTotalRow(text: String): Boolean =
-    containsAnyKeyword(text, TOTAL_POSITIVE_KEYWORDS) &&
-            !containsAnyKeyword(text, TOTAL_HARD_MASK_KEYWORDS)
+    (containsAnyKeyword(text, TOTAL_POSITIVE_KEYWORDS) || TURKISH_TOP_PREFIX.containsMatchIn(normalizeForMatch(text))) &&
+            !containsAnyKeyword(text, TOTAL_HARD_MASK_KEYWORDS) &&
+            !isDiscountRow(text) &&
+            !isTaxIdRow(text)
 
 private fun groupIntoRows(lines: List<OcrLine>): List<OcrRow> {
     if (lines.isEmpty()) return emptyList()
@@ -928,13 +1145,22 @@ private fun totalKeywordScore(text: String): Float = when {
         listOf(
             "GENEL TOPLAM", "GRAND TOTAL", "ZU ZAHLEN", "AMOUNT DUE",
             "BALANCE DUE", "TOTAL TTC", "NET A PAYER", "GESAMTBETRAG",
-            "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "TOTALE COMPLESSIVO"
+            "VALOR A PAGAR", "TOTAL A PAGAR", "DO ZAPŁATY", "DO ZAPLATY", "TOTALE COMPLESSIVO",
+            "INVOICE TOTAL", "TOTAL PAYABLE", "AMOUNT PAYABLE", "NET PAYABLE", "RECHNUNGSBETRAG",
+            "ZAHLBETRAG", "MONTANT TTC", "A PAYER", "TE BETALEN", "TOTALE FATTURA", "TOTALE DA PAGARE",
+            "IMPORTE TOTAL", "K ÚHRADĚ", "FIZETENDŐ", "DE PLATĂ", "ΠΛΗΡΩΤΕΟ", "ΓΕΝΙΚΟ ΣΥΝΟΛΟ",
+            "ATT BETALA", "Å BETALE", "AT BETALE", "MAKSETTAVA", "請求金額", "청구금액",
+            "应付", "應付", "应收", "應收", "ÖDƏNİLƏCƏK"
         )
     ) -> 30f
 
     containsAnyKeyword(
         text,
-        listOf("TOPLAM", "TOP", "TOTAL", "SUMME", "GESAMT", "TOTALE", "IMPORTE", "ÖDENECEK", "ODENECEK", "SUMA", "RAZEM")
+        listOf(
+            "TOPLAM", "TOP", "TOTAL", "SUMME", "GESAMT", "TOTALE", "IMPORTE", "ÖDENECEK", "ODENECEK", "SUMA", "RAZEM",
+            "TOTAAL", "TOTALT", "SUMMA", "I ALT", "YHTEENSÄ", "CELKEM", "ÖSSZESEN", "ΣΥΝΟΛΟ", "SYNOLO",
+            "合计", "总计", "總計", "合計", "합계", "CƏMİ", "YEKUN"
+        )
     ) -> 20f
 
     else -> 10f
@@ -980,16 +1206,17 @@ private fun isNonItemRow(text: String): Boolean =
             isSubtotalRow(text) ||
             isDiscountRow(text) ||
             isPaymentRow(text) ||
-            isHeaderRow(text)
+            isHeaderRow(text) ||
+            isRoundingRow(text)
 
 private fun extractTaxAmount(rows: List<OcrRow>, currency: CurrencyInfo): Double {
     val taxRows = rows.filter {
-        isTaxRow(it.text) && !isSubtotalRow(it.text) && !isDiscountRow(it.text)
+        isTaxRow(it.text) && !isSubtotalRow(it.text) && !isDiscountRow(it.text) && !isHeaderRow(it.text)
     }
     if (taxRows.isEmpty()) return 0.0
 
     val totalTaxRow = taxRows.lastOrNull { row ->
-        containsAnyKeyword(row.text, listOf("TOPLAM", "TOTAL", "SUMME", "GESAMT", "SUMA"))
+        containsAnyKeyword(row.text, listOf("TOPLAM", "TOTAL", "SUMME", "GESAMT", "SUMA", "TOTAAL", "CELKEM", "ÖSSZESEN", "I ALT", "YHTEENSÄ", "ΣΥΝΟΛΟ", "CƏMİ"))
     }
     if (totalTaxRow != null) {
         val token = extractMoneyTokens(totalTaxRow, currency, allowPlainIntegers = true)
@@ -1346,7 +1573,7 @@ private val TURKISH_LETTERS = Regex("[ÇĞİÖŞÜçğıöşü]")
 private val TURKISH_LOCALE: Locale = Locale.forLanguageTag("tr-TR")
 
 private fun cleanMerchantName(rawName: String): String {
-    val withoutSuffix = LEGAL_SUFFIX_REGEX.replace(rawName, " ")
+    val withoutSuffix = LEGAL_SUFFIX_REGEX.replace(CJK_LEGAL_SUFFIX_REGEX.replace(rawName, " "), " ")
     val cleaned = Regex("""\s+""").replace(withoutSuffix, " ")
         .split(" ")
         .filter { word -> word.any { it.isLetterOrDigit() } }
@@ -1444,9 +1671,21 @@ private fun detectPaymentMethodOrNull(text: String): PaymentMethod? {
         "DEBIT", "DÉBITO", "BANKA KARTI", "BANK CARD", "EC-KARTE", "CARTE BANCAIRE", "GIROCARD", "DEBETOWA", "BANCOMAT"
     )
 
+    // Kısa ya da başka kelimenin içinde geçebilen işaretler ("PIN" ⊂ "SHOPPING") kelime olarak aranır.
+    val cashWords = listOf(
+        "KONTANT", "ESPÈCES", "ESPECES", "NUMERAR", "NUMERÁRIO", "HOTOVOST", "KÉSZPÉNZ", "KÄTEINEN",
+        "ΜΕΤΡΗΤΑ", "NAĞD", "现金", "現金", "현금"
+    )
+    val debitWords = listOf(
+        "PIN", "BANCONTACT", "DANKORT", "BANKKORT", "PANKKIKORTTI", "MULTIBANCO", "EFTPOS", "NETS",
+        "MAESTRO", "BANKKÁRTYA", "KARTA DEBETOWA", "TARJETA DE DÉBITO"
+    )
+
     return when {
         cash.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.CASH
+        containsAnyKeyword(text, cashWords) -> PaymentMethod.CASH
         debit.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.DEBIT_CARD
+        containsAnyKeyword(text, debitWords) -> PaymentMethod.DEBIT_CARD
         else -> null
     }
 }
@@ -1524,6 +1763,7 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
             merchantDetected = detectedMerchant != null,
             paymentMethodDetected = paymentMethodDetected,
             chainId = KNOWN_MERCHANTS.firstOrNull { it.name == detectedMerchant }?.chainId
+                ?.takeUnless { it in TURKISH_CHAIN_IDS && currency.detected && currency.code != "TRY" }
         )
     }
 }
