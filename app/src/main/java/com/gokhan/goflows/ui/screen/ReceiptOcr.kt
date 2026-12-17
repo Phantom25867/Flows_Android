@@ -1569,6 +1569,10 @@ private fun detectKnownMerchant(text: String): String? = detectKnownMerchantEntr
 fun detectMarketChainId(text: String): String? =
     text.lines().asSequence().mapNotNull { detectKnownMerchantEntry(it)?.chainId }.firstOrNull()
 
+/** Bir market zincirinin fişte ve seste tanınan yazımları ("MİGROS", "MIGROS JET"…); bilinmiyorsa boş. */
+fun marketChainTokens(chainId: String): List<String> =
+    KNOWN_MERCHANTS.filter { it.chainId == chainId }.flatMap { it.tokens }
+
 private val TURKISH_LETTERS = Regex("[ÇĞİÖŞÜçğıöşü]")
 private val TURKISH_LOCALE: Locale = Locale.forLanguageTag("tr-TR")
 
