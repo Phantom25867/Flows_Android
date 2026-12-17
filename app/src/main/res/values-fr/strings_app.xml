@@ -800,12 +800,9 @@
     <string name="share_prices_ask_body">Nous pouvons ajouter anonymement les prix des produits de ce ticket à la liste commune. Seuls le produit, le prix, le magasin et la date sont partagés. Tu peux désactiver cela à tout moment dans les Réglages.</string>
     <string name="share_prices_ask_yes">Partager</string>
     <string name="share_prices_ask_no">Ne pas partager</string>
-    <string name="android_market_card_desc">Partage des prix avec les étiquettes, gagne des scans</string>
     <string name="android_label_reading">Lecture de l\'étiquette...</string>
     <string name="android_label_credit_none">Prix partagé, mais aucun scan gagné pour cette étiquette.</string>
     <string name="android_label_retake">Reprendre</string>
-    <string name="android_market_prices_recent">Récemment partagés par toi</string>
-    <string name="android_market_prices_no_results">Aucun prix trouvé pour cette recherche.</string>
     <string name="android_market_prices_load_failed">Impossible de charger les prix. Vérifie ta connexion et réessaie.</string>
     <string name="products_title">Produits</string>
     <string name="products_search_hint">Rechercher un produit, ex. lait</string>

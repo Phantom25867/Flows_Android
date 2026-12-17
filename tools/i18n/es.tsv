@@ -848,12 +848,9 @@ share_prices_ask_title	¿Compartimos los precios?
 share_prices_ask_body	Podemos añadir de forma anónima los precios de este ticket a la lista común. Solo se comparten producto, precio, tienda y fecha. Puedes desactivarlo cuando quieras en Ajustes.
 share_prices_ask_yes	Compartir
 share_prices_ask_no	No compartir
-android_market_card_desc	Comparte precios con etiquetas y gana escaneos
 android_label_reading	Leyendo la etiqueta...
 android_label_credit_none	Precio compartido, pero esta etiqueta no sumó escaneos.
 android_label_retake	Repetir foto
-android_market_prices_recent	Compartidos recientemente
-android_market_prices_no_results	No se encontraron precios para esta búsqueda.
 android_market_prices_load_failed	No se pudieron cargar los precios. Revisa tu conexión e inténtalo de nuevo.
 products_title	Productos
 products_search_hint	Buscar producto, p. ej. leche

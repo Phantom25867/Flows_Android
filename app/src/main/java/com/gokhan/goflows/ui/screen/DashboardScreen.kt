@@ -153,10 +153,9 @@ fun GenelBakisContent(
     onPaymentsCardClick: () -> Unit = {},
     onLimitsCardClick: () -> Unit = {},
     onCardsCardClick: () -> Unit = {},
-    // Ortak market fiyatları kartı: doluyken fiyat listesi, boşken etiket ekleme açılır.
+    // "Ürünler" kartı (MARKET_PRICES): dokununca ürün arama ekranı açılır.
     market: MarketCardSummary? = null,
-    onMarketCardClick: () -> Unit = {},
-    onMarketAddLabelClick: () -> Unit = {}
+    onMarketCardClick: () -> Unit = {}
 ) {
     val visibleCards = cards.filter { it.isVisible }
     val visibleIds = visibleCards.map { it.type.id }
@@ -391,7 +390,7 @@ fun GenelBakisContent(
                             } else if (card.type == DashboardCardType.CARDS && selectedId == null) {
                                 onCardsCardClick()
                             } else if (card.type == DashboardCardType.MARKET_PRICES && selectedId == null) {
-                                if (market?.products.isNullOrEmpty()) onMarketAddLabelClick() else onMarketCardClick()
+                                onMarketCardClick()
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null

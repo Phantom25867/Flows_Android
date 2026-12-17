@@ -2,7 +2,9 @@ package com.gokhan.goflows.ui.screen
 
 import android.content.SharedPreferences
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,9 +43,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +56,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -70,8 +79,10 @@ import com.gokhan.goflows.data.prices.parseShelfLabel
 import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.i18n.txtPlural
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 // -----------------------------------------------------------------------------
 // ORTAK YARDIMCILAR
@@ -94,11 +105,6 @@ internal fun priceAgeText(observedAt: Long, nowMillis: Long = System.currentTime
     else txtPlural(R.plurals.market_prices_days_ago, days, days)
 }
 
-/** Kalan tarama hakkı satırı ("Bu ay 7 ücretsiz + 3 kazanılmış" ya da "Sınırsız fiş tarama"). */
-internal fun scanCreditsText(balance: MarketPrices.CreditBalance): String =
-    if (balance.unlimited) txt(R.string.scan_credits_unlimited)
-    else txt(R.string.scan_credits_detail, balance.freeLeft, balance.earnedLeft)
-
 /** Etiket paylaşımı sonucunun kullanıcı mesajı. */
 internal fun labelOutcomeMessage(outcome: LabelOutcome): String = when (outcome) {
     LabelOutcome.EARNED -> txt(R.string.label_credit_earned)
@@ -111,63 +117,87 @@ internal fun labelOutcomeMessage(outcome: LabelOutcome): String = when (outcome)
 
 /** Fişten fiyat paylaşımı onayının kullanıcı tercihlerindeki anahtarı (yoksa henüz sorulmadı). */
 internal const val SHARE_PRICES_KEY = "share_prices"
+/** Ürün aramasında ve paylaşılan fiyatlarda kullanılan şehrin kullanıcı tercihlerindeki anahtarı (yoksa tüm şehirler). */
+internal const val PRICE_CITY_KEY = "price_city"
 private const val PREF_LAST_CHAIN = "market_last_chain"
 private const val PREF_LAST_STORE_NAME = "market_last_store_name"
 private const val OTHER_CHAIN = "__other"
 
 // -----------------------------------------------------------------------------
-// FİYAT LİSTESİ
+// ÜRÜNLER: ARAMA EKRANI
 // -----------------------------------------------------------------------------
 
 /**
- * Ortak fiyat listesi: arama boşken kullanıcının son paylaştığı ürünler, aramada `productKey`
- * ön ekiyle eşleşen ürünler. Her ürünün zincir fiyatları ucuzdan pahalıya sıralanır.
+ * "Ürünler" arama ekranı: ortak havuzda (son 30 gün) ve kullanıcının telefondaki kayıtlarında ürün arar.
+ * Şehir ayarı varsa önce o şehirde, sonuç yoksa tüm şehirlerde aranır. Kendi kayıtları "Senin" rozetiyle
+ * gösterilir. Açılınca arama kutusu odaklanır.
  */
 @Composable
 internal fun MarketPricesScreen(
     repository: MarketPriceRepository,
-    preferredCurrency: String,
+    city: String?,
+    onCityChange: (String?) -> Unit,
     onBack: () -> Unit,
     onAddLabel: () -> Unit
 ) {
     BackHandler(onBack = onBack)
-    val state by repository.state.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
-    var results by remember { mutableStateOf<List<MarketPrices.ProductPrices>?>(null) }
+    var rows by remember { mutableStateOf<List<MarketPrices.SearchRow>?>(null) }
+    var fellBackToAllCities by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var retryToken by remember { mutableIntStateOf(0) }
+    var showCityDialog by remember { mutableStateOf(false) }
+    val focusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(Unit) { repository.refreshRecent() }
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
-    val prefix = MarketPrices.searchPrefix(query)
-    LaunchedEffect(prefix, retryToken) {
+    LaunchedEffect(query, city, retryToken) {
         failed = false
-        if (prefix == null) {
-            results = null
+        val plan = MarketPrices.searchPlan(query, city, System.currentTimeMillis())
+        if (plan == null) {
+            rows = null
             loading = false
+            fellBackToAllCities = false
             return@LaunchedEffect
         }
         delay(350)
         loading = true
         try {
-            val found = repository.search(prefix)
-            results = MarketPrices.groupByProduct(found, System.currentTimeMillis(), preferredCurrency)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            results = emptyList()
-            failed = true
+            val now = System.currentTimeMillis()
+            val local = withContext(Dispatchers.IO) { repository.local?.load(now).orEmpty() }
+            var pool = emptyList<MarketPrices.PoolPrice>()
+            var fellBack = false
+            var poolFailed = false
+            try {
+                val cityTokens = plan.cityTokens
+                if (cityTokens != null) {
+                    pool = repository.searchPool(cityTokens)
+                    // Şehirde son 30 günde eşleşen yoksa tüm şehirlerde aranır.
+                    if (!MarketPrices.hasFreshMatch(plan.words, pool, now)) {
+                        pool = repository.searchPool(plan.globalTokens)
+                        fellBack = true
+                    }
+                } else {
+                    pool = repository.searchPool(plan.globalTokens)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                poolFailed = true
+            }
+            rows = MarketPrices.searchRows(plan.words, pool, local, now)
+            fellBackToAllCities = fellBack && !poolFailed
+            failed = poolFailed
         } finally {
             loading = false
         }
     }
 
     val now = System.currentTimeMillis()
-    val recent = remember(state.recentEntries, state.recentKeys, preferredCurrency) {
-        MarketPrices.groupByProduct(state.recentEntries, now, preferredCurrency, order = state.recentKeys)
-    }
-    val shown = if (prefix == null) recent else results.orEmpty()
+    val userCityKey = MarketPrices.cityKey(city)
+    val shown = rows.orEmpty()
+    val searching = MarketPrices.searchWords(query).isNotEmpty()
 
     Column(
         modifier = Modifier
@@ -188,7 +218,7 @@ internal fun MarketPricesScreen(
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = txt(R.string.geri), tint = GoFlowsColors.textPrimary)
             }
             Text(
-                txt(R.string.market_prices_open_list),
+                txt(R.string.products_title),
                 color = GoFlowsColors.textPrimary,
                 fontSize = 19.sp,
                 fontWeight = FontWeight.Bold,
@@ -199,55 +229,56 @@ internal fun MarketPricesScreen(
             }
         }
 
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (state.creditsLoaded) {
-                val balance = repository.balance(now)
-                if (!balance.unlimited) {
-                    Text(
-                        txt(R.string.scan_credits_left, balance.total),
-                        color = GoFlowsColors.textPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-                Text(scanCreditsText(balance), color = GoFlowsColors.textSecondary, fontSize = 13.sp)
-            }
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(
                 value = query,
-                onValueChange = { if (it.length <= 80) query = it },
+                onValueChange = { if (it.length <= MarketPrices.MAX_PRODUCT_NAME) query = it },
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = GoFlowsColors.textSecondary) },
-                placeholder = { Text(txt(R.string.market_prices_search)) },
+                placeholder = { Text(txt(R.string.products_search_hint)) },
                 colors = dialogFieldColors(),
                 shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                CityChip(city = city, onClick = { showCityDialog = true })
+                if (fellBackToAllCities && searching) {
+                    Spacer(Modifier.size(8.dp))
+                    Text(txt(R.string.products_all_cities), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                }
+            }
         }
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (prefix == null && shown.isNotEmpty()) {
-                item(key = "recent_header") {
+            items(shown, key = { it.id }) { row ->
+                ProductResultRow(row, now, showCity = row.city != null && MarketPrices.cityKey(row.city) != userCityKey)
+            }
+            if (failed && shown.isNotEmpty()) {
+                item(key = "partial_failure") {
                     Text(
-                        txt(R.string.android_market_prices_recent),
+                        txt(R.string.android_market_prices_load_failed),
                         color = GoFlowsColors.textSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontSize = 12.sp
                     )
                 }
             }
-            items(shown, key = { it.productKey }) { product ->
-                MarketProductCard(product, now)
-            }
-            val busy = loading || (prefix != null && results == null) || (prefix == null && !state.recentLoaded)
             if (shown.isEmpty()) {
                 item(key = "status") {
                     Box(Modifier.fillMaxWidth().padding(top = 32.dp), contentAlignment = Alignment.Center) {
                         when {
-                            busy -> CircularProgressIndicator(color = GoFlowsColors.accent)
+                            !searching -> Text(
+                                txt(R.string.products_start),
+                                color = GoFlowsColors.textSecondary,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center
+                            )
+                            loading || rows == null -> CircularProgressIndicator(color = GoFlowsColors.accent)
                             failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
                                     txt(R.string.android_market_prices_load_failed),
@@ -261,27 +292,12 @@ internal fun MarketPricesScreen(
                                     colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.cardActive)
                                 ) { Text(txt(R.string.tekrar_dene), color = GoFlowsColors.textPrimary) }
                             }
-                            prefix != null -> Text(
-                                txt(R.string.android_market_prices_no_results),
+                            else -> Text(
+                                txt(R.string.products_empty),
                                 color = GoFlowsColors.textSecondary,
                                 fontSize = 14.sp,
                                 textAlign = TextAlign.Center
                             )
-                            else -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    txt(R.string.market_prices_empty),
-                                    color = GoFlowsColors.textSecondary,
-                                    fontSize = 14.sp,
-                                    textAlign = TextAlign.Center
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = onAddLabel,
-                                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
-                                ) {
-                                    Text(txt(R.string.market_prices_add_label), color = GoFlowsColors.onAccent, fontWeight = FontWeight.Bold)
-                                }
-                            }
                         }
                     }
                 }
@@ -294,42 +310,130 @@ internal fun MarketPricesScreen(
             }
         }
     }
+
+    if (showCityDialog) {
+        CityEditDialog(
+            initial = city,
+            onDismiss = { showCityDialog = false },
+            onSave = { value ->
+                showCityDialog = false
+                onCityChange(value)
+            }
+        )
+    }
 }
 
+/** Şehir çipi: ayar boşsa "Şehir seç", doluysa şehir adı. */
 @Composable
-private fun MarketProductCard(product: MarketPrices.ProductPrices, now: Long) {
+private fun CityChip(city: String?, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(50))
+            .background(GoFlowsColors.card)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.LocationOn, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.size(4.dp))
+        Text(
+            city ?: txt(R.string.products_city_select),
+            color = GoFlowsColors.textPrimary,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(18.dp))
+    }
+}
+
+/**
+ * Şehir ayarı penceresi (Ürünler ekranı ve Ayarlar). Boş bırakılırsa null kaydedilir (tüm şehirler).
+ */
+@Composable
+internal fun CityEditDialog(initial: String?, onDismiss: () -> Unit, onSave: (String?) -> Unit) {
+    var value by rememberSaveable { mutableStateOf(initial.orEmpty()) }
+    KeyboardAwareDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(txt(R.string.products_city), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(txt(R.string.products_city_hint), color = GoFlowsColors.textSecondary, fontSize = 13.sp)
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { if (it.length <= MarketPrices.MAX_CITY) value = it },
+                    singleLine = true,
+                    placeholder = { Text(txt(R.string.products_city_select)) },
+                    colors = dialogFieldColors(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(MarketPrices.cleanCity(value)) }) {
+                Text(txt(R.string.kaydet), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(txt(R.string.iptal), color = GoFlowsColors.textSecondary) }
+        }
+    )
+}
+
+/** Sonuç satırı: ürün adı, market, (farklıysa) şehir, tarih; sağda fiyat ve "Senin" rozeti. */
+@Composable
+private fun ProductResultRow(row: MarketPrices.SearchRow, now: Long, showCity: Boolean) {
     Card(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card)
     ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                product.productName,
-                color = GoFlowsColors.textPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            product.entries.forEachIndexed { index, entry ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    row.productName,
+                    color = GoFlowsColors.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val details = buildList {
+                    add(row.chainLabel)
+                    if (showCity && row.city != null) add(txt(R.string.products_in_city, row.city))
+                    add(priceAgeText(row.observedAt, now))
+                }
+                Text(
+                    details.joinToString(" · "),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.size(10.dp))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    formatSharedPrice(row.price, row.currency),
+                    color = GoFlowsColors.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                if (row.mine) {
                     Text(
-                        MarketPrices.chainDisplayName(entry.chain, entry.storeName),
-                        color = GoFlowsColors.textPrimary,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
+                        txt(R.string.products_mine),
+                        color = GoFlowsColors.onAccent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(GoFlowsColors.accent)
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
                     )
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            formatSharedPrice(entry.price, entry.currency),
-                            color = if (index == 0) GoFlowsColors.green else GoFlowsColors.textPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = if (index == 0) FontWeight.Bold else FontWeight.Medium
-                        )
-                        Text(priceAgeText(entry.observedAt, now), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
-                    }
                 }
             }
         }
@@ -350,6 +454,7 @@ internal fun MarketLabelFlow(
     repository: MarketPriceRepository,
     prefs: SharedPreferences,
     fallbackCurrency: String,
+    city: String?,
     onClose: () -> Unit,
     onFinished: (String) -> Unit
 ) {
@@ -363,6 +468,7 @@ internal fun MarketLabelFlow(
             repository = repository,
             prefs = prefs,
             fallbackCurrency = fallbackCurrency,
+            city = city,
             initialName = current.productName,
             initialPrice = current.price,
             onBack = { read = null; captureToken++ },
@@ -409,7 +515,7 @@ private fun LabelUnreadableScreen(onRetake: () -> Unit, onClose: () -> Unit) {
             colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent)
         ) { Text(txt(R.string.android_label_retake), color = GoFlowsColors.onAccent, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(8.dp))
-        androidx.compose.material3.TextButton(onClick = onClose) {
+        TextButton(onClick = onClose) {
             Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary)
         }
     }
@@ -420,6 +526,7 @@ private fun LabelFormScreen(
     repository: MarketPriceRepository,
     prefs: SharedPreferences,
     fallbackCurrency: String,
+    city: String?,
     initialName: String,
     initialPrice: Double,
     onBack: () -> Unit,
@@ -560,7 +667,8 @@ private fun LabelFormScreen(
                             price = p,
                             currency = currency,
                             chain = c,
-                            storeName = if (isOther) otherName.trim() else null
+                            storeName = if (isOther) otherName.trim() else null,
+                            city = city
                         )
                         sharing = false
                         if (outcome == LabelOutcome.FAILED) error = labelOutcomeMessage(outcome)
@@ -586,120 +694,79 @@ private fun LabelFormScreen(
 }
 
 // -----------------------------------------------------------------------------
-// ANA SAYFA KARTI
+// ANA SAYFA KARTI: ÜRÜNLER
 // -----------------------------------------------------------------------------
 
-/** Ana sayfa "Market fiyatları" kartının verisi. [balance] tarama hakkı okunana kadar null. */
+/** Ana sayfa "Ürünler" kartının verisi. [balance] tarama hakkı okunana kadar null. */
 data class MarketCardSummary(
-    val balance: MarketPrices.CreditBalance?,
-    val products: List<MarketPrices.ProductPrices>
+    val balance: MarketPrices.CreditBalance?
+)
+
+/** Kart resmi üstündeki karartma: soldan siyah %62 → %0 (genişliğin %65'ine kadar). */
+private val PRODUCTS_CARD_SCRIM = Brush.horizontalGradient(
+    0f to Color.Black.copy(alpha = 0.62f),
+    0.65f to Color.Black.copy(alpha = 0f)
 )
 
 /**
- * Geniş kartta kalan tarama hakkı ve kullanıcının son paylaştığı en çok 3 ürünün en ucuz fiyatı;
- * boşken davet metni ve "Etiket ekle" (karta dokunmak etiket eklemeyi açar).
+ * "Ürünler" kartı (MARKET_PRICES tipi): arka planda sepet resmi, üstünde başlık, arama kutusu görünümü
+ * ve kalan tarama hakkı. Karta dokunmak arama ekranını açar. Yazılar resmin üstünde olduğundan açık ve
+ * koyu temada aynı (beyaz) kalır.
  */
 @Composable
 internal fun MarketPricesCardContent(isExpanded: Boolean, summary: MarketCardSummary?) {
-    val products = summary?.products.orEmpty()
     val balance = summary?.balance
-    val now = System.currentTimeMillis()
-    if (!isExpanded) {
-        val first = products.firstOrNull()
-        val cheapest = first?.cheapest
-        CompactCardContent(
-            txt(R.string.market_prices_title),
-            when {
-                cheapest != null -> formatSharedPrice(cheapest.price, cheapest.currency)
-                balance == null -> "—"
-                balance.unlimited -> "∞"
-                else -> balance.total.toString()
-            },
-            if (first != null && cheapest != null) {
-                "${first.productName} · " +
-                    txt(R.string.market_prices_cheapest, MarketPrices.chainDisplayName(cheapest.chain, cheapest.storeName))
-            } else {
-                txt(R.string.android_market_card_desc)
-            },
-            GoFlowsColors.green
+    Box(Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(R.drawable.card_urunler_sepet),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            alignment = Alignment.CenterEnd,
+            modifier = Modifier.fillMaxSize()
         )
-        return
-    }
-    Column(
-        Modifier.fillMaxSize().padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        Text(
-            txt(R.string.market_prices_title),
-            color = GoFlowsColors.textPrimary,
-            fontWeight = FontWeight.Bold,
-            fontSize = 15.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        if (balance != null) {
+        Box(Modifier.fillMaxSize().background(PRODUCTS_CARD_SCRIM))
+        Column(
+            Modifier.fillMaxSize().padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
             Text(
-                scanCreditsText(balance),
-                color = GoFlowsColors.textSecondary,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
+                txt(R.string.products_title),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = if (isExpanded) 17.sp else 15.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-        }
-        Spacer(Modifier.height(2.dp))
-        if (products.isEmpty()) {
-            Text(
-                txt(R.string.market_prices_empty),
-                color = GoFlowsColors.textSecondary,
-                fontSize = 12.sp,
-                lineHeight = 15.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(2.dp))
             Row(
                 Modifier
+                    .fillMaxWidth(if (isExpanded) 0.68f else 1f)
                     .clip(RoundedCornerShape(50))
-                    .background(GoFlowsColors.accent)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .background(Color.White.copy(alpha = 0.20f))
+                    .border(1.dp, Color.White.copy(alpha = 0.45f), RoundedCornerShape(50))
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Add, contentDescription = null, tint = GoFlowsColors.onAccent, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.size(4.dp))
-                Text(txt(R.string.market_prices_add_label), color = GoFlowsColors.onAccent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.size(6.dp))
+                Text(
+                    txt(R.string.products_search_hint),
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-        } else {
-            products.take(3).forEach { product ->
-                val cheapest = product.cheapest ?: return@forEach
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        product.productName,
-                        color = GoFlowsColors.textPrimary,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        "${MarketPrices.chainDisplayName(cheapest.chain, cheapest.storeName)} · ${priceAgeText(cheapest.observedAt, now)}",
-                        color = GoFlowsColors.textSecondary,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        maxLines = 1
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text(
-                        formatSharedPrice(cheapest.price, cheapest.currency),
-                        color = GoFlowsColors.green,
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1
-                    )
-                }
+            if (balance != null && !balance.unlimited) {
+                Text(
+                    txt(R.string.scan_credits_detail, balance.freeLeft, balance.earnedLeft),
+                    color = Color.White.copy(alpha = 0.85f),
+                    fontSize = 11.sp,
+                    lineHeight = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else {
+                Spacer(Modifier.height(1.dp))
             }
         }
     }

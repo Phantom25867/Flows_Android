@@ -848,12 +848,9 @@ share_prices_ask_title	Condividiamo i prezzi?
 share_prices_ask_body	Possiamo aggiungere in forma anonima i prezzi di questo scontrino all'elenco comune. Vengono condivisi solo prodotto, prezzo, negozio e data. Puoi disattivarlo quando vuoi nelle Impostazioni.
 share_prices_ask_yes	Condividi
 share_prices_ask_no	Non condividere
-android_market_card_desc	Condividi prezzi con le etichette, guadagna scansioni
 android_label_reading	Lettura dell'etichetta...
 android_label_credit_none	Prezzo condiviso, ma questa etichetta non ha dato scansioni.
 android_label_retake	Scatta di nuovo
-android_market_prices_recent	Condivisi di recente
-android_market_prices_no_results	Nessun prezzo trovato per questa ricerca.
 android_market_prices_load_failed	Impossibile caricare i prezzi. Controlla la connessione e riprova.
 products_title	Prodotti
 products_search_hint	Cerca un prodotto, es. latte

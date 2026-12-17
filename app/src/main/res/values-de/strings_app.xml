@@ -800,12 +800,9 @@
     <string name="share_prices_ask_body">Wir können die Produktpreise dieses Belegs anonym zur gemeinsamen Liste hinzufügen. Geteilt werden nur Produkt, Preis, Markt und Datum. Du kannst das jederzeit in den Einstellungen ausschalten.</string>
     <string name="share_prices_ask_yes">Teilen</string>
     <string name="share_prices_ask_no">Nicht teilen</string>
-    <string name="android_market_card_desc">Preise per Regaletikett teilen, Beleg-Scans verdienen</string>
     <string name="android_label_reading">Etikett wird gelesen...</string>
     <string name="android_label_credit_none">Preis geteilt, aber für dieses Etikett gab es keinen Scan.</string>
     <string name="android_label_retake">Erneut aufnehmen</string>
-    <string name="android_market_prices_recent">Zuletzt von dir geteilt</string>
-    <string name="android_market_prices_no_results">Keine Preise für diese Suche gefunden.</string>
     <string name="android_market_prices_load_failed">Preise konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
     <string name="products_title">Produkte</string>
     <string name="products_search_hint">Produkt suchen, z. B. Milch</string>

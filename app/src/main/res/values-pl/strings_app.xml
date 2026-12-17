@@ -800,12 +800,9 @@
     <string name="share_prices_ask_body">Możemy anonimowo dodać ceny produktów z tego paragonu do wspólnej listy. Udostępniane są tylko produkt, cena, sklep i data. W każdej chwili możesz to wyłączyć w Ustawieniach.</string>
     <string name="share_prices_ask_yes">Udostępnij</string>
     <string name="share_prices_ask_no">Nie udostępniaj</string>
-    <string name="android_market_card_desc">Udostępniaj ceny z etykiet, zdobywaj skany</string>
     <string name="android_label_reading">Odczytywanie etykiety...</string>
     <string name="android_label_credit_none">Cena udostępniona, ale ta etykieta nie dała skanu.</string>
     <string name="android_label_retake">Zrób ponownie</string>
-    <string name="android_market_prices_recent">Ostatnio udostępnione</string>
-    <string name="android_market_prices_no_results">Nie znaleziono cen dla tego wyszukiwania.</string>
     <string name="android_market_prices_load_failed">Nie udało się wczytać cen. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="products_title">Produkty</string>
     <string name="products_search_hint">Szukaj produktu, np. mleko</string>

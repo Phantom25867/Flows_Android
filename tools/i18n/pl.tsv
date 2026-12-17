@@ -865,12 +865,9 @@ share_prices_ask_title	Udostępnić ceny?
 share_prices_ask_body	Możemy anonimowo dodać ceny produktów z tego paragonu do wspólnej listy. Udostępniane są tylko produkt, cena, sklep i data. W każdej chwili możesz to wyłączyć w Ustawieniach.
 share_prices_ask_yes	Udostępnij
 share_prices_ask_no	Nie udostępniaj
-android_market_card_desc	Udostępniaj ceny z etykiet, zdobywaj skany
 android_label_reading	Odczytywanie etykiety...
 android_label_credit_none	Cena udostępniona, ale ta etykieta nie dała skanu.
 android_label_retake	Zrób ponownie
-android_market_prices_recent	Ostatnio udostępnione
-android_market_prices_no_results	Nie znaleziono cen dla tego wyszukiwania.
 android_market_prices_load_failed	Nie udało się wczytać cen. Sprawdź połączenie i spróbuj ponownie.
 products_title	Produkty
 products_search_hint	Szukaj produktu, np. mleko

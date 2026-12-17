@@ -848,12 +848,9 @@ share_prices_ask_title	Partager les prix ?
 share_prices_ask_body	Nous pouvons ajouter anonymement les prix des produits de ce ticket à la liste commune. Seuls le produit, le prix, le magasin et la date sont partagés. Tu peux désactiver cela à tout moment dans les Réglages.
 share_prices_ask_yes	Partager
 share_prices_ask_no	Ne pas partager
-android_market_card_desc	Partage des prix avec les étiquettes, gagne des scans
 android_label_reading	Lecture de l'étiquette...
 android_label_credit_none	Prix partagé, mais aucun scan gagné pour cette étiquette.
 android_label_retake	Reprendre
-android_market_prices_recent	Récemment partagés par toi
-android_market_prices_no_results	Aucun prix trouvé pour cette recherche.
 android_market_prices_load_failed	Impossible de charger les prix. Vérifie ta connexion et réessaie.
 products_title	Produits
 products_search_hint	Rechercher un produit, ex. lait

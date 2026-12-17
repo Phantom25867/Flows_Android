@@ -800,12 +800,9 @@
     <string name="share_prices_ask_body">このレシートの商品価格を匿名で共有リストに追加できます。共有されるのは商品、価格、店舗、日付のみです。設定からいつでもオフにできます。</string>
     <string name="share_prices_ask_yes">共有</string>
     <string name="share_prices_ask_no">共有しない</string>
-    <string name="android_market_card_desc">棚札で価格を共有して読み取り回数を獲得</string>
     <string name="android_label_reading">棚札を読み取り中...</string>
     <string name="android_label_credit_none">価格を共有しましたが、この棚札では回数は付与されませんでした。</string>
     <string name="android_label_retake">撮り直す</string>
-    <string name="android_market_prices_recent">最近共有した商品</string>
-    <string name="android_market_prices_no_results">この検索に一致する価格は見つかりませんでした。</string>
     <string name="android_market_prices_load_failed">価格を読み込めませんでした。接続を確認してもう一度お試しください。</string>
     <string name="products_title">商品</string>
     <string name="products_search_hint">商品を検索（例：牛乳）</string>

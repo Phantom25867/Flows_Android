@@ -800,12 +800,9 @@
     <string name="share_prices_ask_body">Bu fişteki ürün fiyatlarını isimsiz olarak ortak listeye ekleyebiliriz. Yalnızca ürün, fiyat, market ve tarih paylaşılır. Ayarlar\'dan istediğin zaman kapatabilirsin.</string>
     <string name="share_prices_ask_yes">Paylaş</string>
     <string name="share_prices_ask_no">Paylaşma</string>
-    <string name="android_market_card_desc">Raf etiketiyle fiyat paylaş, fiş tarama hakkı kazan</string>
     <string name="android_label_reading">Etiket okunuyor...</string>
     <string name="android_label_credit_none">Fiyat paylaşıldı ama bu etiket için hak verilmedi.</string>
     <string name="android_label_retake">Tekrar çek</string>
-    <string name="android_market_prices_recent">Son paylaştıkların</string>
-    <string name="android_market_prices_no_results">Bu aramaya uygun fiyat bulunamadı.</string>
     <string name="android_market_prices_load_failed">Fiyatlar yüklenemedi. Bağlantını kontrol edip tekrar dene.</string>
     <string name="products_title">Ürünler</string>
     <string name="products_search_hint">Ürün ara, ör. süt</string>

@@ -831,12 +831,9 @@ share_prices_ask_title	Share the prices?
 share_prices_ask_body	We can add the product prices on this receipt to the shared list anonymously. Only product, price, store and date are shared. You can turn this off anytime in Settings.
 share_prices_ask_yes	Share
 share_prices_ask_no	Don't share
-android_market_card_desc	Share prices with shelf labels, earn receipt scans
 android_label_reading	Reading the label...
 android_label_credit_none	Price shared, but no scan was earned for this label.
 android_label_retake	Retake
-android_market_prices_recent	Recently shared by you
-android_market_prices_no_results	No prices found for this search.
 android_market_prices_load_failed	Couldn't load prices. Check your connection and try again.
 products_title	Products
 products_search_hint	Search products, e.g. milk

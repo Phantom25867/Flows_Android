@@ -800,12 +800,9 @@
     <string name="share_prices_ask_body">Podemos adicionar anonimamente os preços deste cupom à lista comum. Só produto, preço, mercado e data são compartilhados. Você pode desativar isso a qualquer momento em Configurações.</string>
     <string name="share_prices_ask_yes">Compartilhar</string>
     <string name="share_prices_ask_no">Não compartilhar</string>
-    <string name="android_market_card_desc">Compartilhe preços com etiquetas e ganhe leituras</string>
     <string name="android_label_reading">Lendo a etiqueta...</string>
     <string name="android_label_credit_none">Preço compartilhado, mas esta etiqueta não rendeu leitura.</string>
     <string name="android_label_retake">Tirar de novo</string>
-    <string name="android_market_prices_recent">Compartilhados recentemente</string>
-    <string name="android_market_prices_no_results">Nenhum preço encontrado para esta busca.</string>
     <string name="android_market_prices_load_failed">Não foi possível carregar os preços. Verifique sua conexão e tente novamente.</string>
     <string name="products_title">Produtos</string>
     <string name="products_search_hint">Buscar produto, ex.: leite</string>

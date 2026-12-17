@@ -60,6 +60,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gokhan.goflows.data.viewmodel.TransactionViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
 import org.json.JSONObject
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -67,6 +68,8 @@ import java.text.NumberFormat
 import java.util.UUID
 import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.voice.VoiceExpenseParser
+import com.gokhan.goflows.voice.VoicePriceItem
+import com.gokhan.goflows.voice.parseVoicePriceItem
 import com.gokhan.goflows.i18n.txtPlural
 import com.gokhan.goflows.i18n.Strings
 
@@ -431,8 +434,8 @@ fun GoFlowsMainScreen(
     var showMarketPrices by rememberSaveable { mutableStateOf(false) }
     var showLabelFlow by rememberSaveable { mutableStateOf(false) }
     var showScanCreditsNone by remember { mutableStateOf(false) }
-    // Fiyat paylaşımı onayı bekleyen fiş (ilk bilinen-zincir fişinde bir kez sorulur).
-    var pendingPriceShareScan by remember { mutableStateOf<ReceiptScanResult?>(null) }
+    // Fiyat paylaşımı onayı bekleyen paylaşım (fiş ya da sesli fiyat; onay ilk seferde bir kez sorulur).
+    var pendingPriceShare by remember { mutableStateOf<(() -> Unit)?>(null) }
     // Fişten fiyat paylaşımı onayı kullanıcıya özeldir ve bulutla eşitlenir; null = henüz sorulmadı.
     var sharePrices by remember(prefs) {
         mutableStateOf(if (prefs.contains(SHARE_PRICES_KEY)) prefs.getBoolean(SHARE_PRICES_KEY, false) else null)
@@ -441,13 +444,16 @@ fun GoFlowsMainScreen(
         sharePrices = value
         prefs.edit { putBoolean(SHARE_PRICES_KEY, value) }
     }
-    val marketCardSummary = remember(marketState, mainCurrency) {
-        val now = System.currentTimeMillis()
+    // Ürün aramasında ve paylaşılan fiyatlarda kullanılan şehir (kullanıcıya özel, bulutla eşitlenir).
+    var priceCity by remember(prefs) { mutableStateOf(MarketPrices.cleanCity(prefs.getString(PRICE_CITY_KEY, null))) }
+    val updatePriceCity: (String?) -> Unit = { value ->
+        val clean = MarketPrices.cleanCity(value)
+        priceCity = clean
+        prefs.edit { if (clean == null) remove(PRICE_CITY_KEY) else putString(PRICE_CITY_KEY, clean) }
+    }
+    val marketCardSummary = remember(marketState) {
         MarketCardSummary(
-            balance = if (marketState.creditsLoaded) MarketPrices.balance(marketState.credits, now) else null,
-            products = MarketPrices.groupByProduct(
-                marketState.recentEntries, now, mainCurrency.code, order = marketState.recentKeys
-            ).take(3)
+            balance = if (marketState.creditsLoaded) MarketPrices.balance(marketState.credits, System.currentTimeMillis()) else null
         )
     }
     CloudSyncEffects(
@@ -472,6 +478,8 @@ fun GoFlowsMainScreen(
         settingsState = settingsState,
         sharePrices = sharePrices,
         onSharePricesChange = updateSharePrices,
+        priceCity = priceCity,
+        onPriceCityChange = updatePriceCity,
         // Hesabın bulutta zaten ayarı varsa (yeni cihaz / yeniden kurulum) ilk açılış sorusu kapanır.
         onExistingCloudSettings = { needsRegionSetup = false }
     )
@@ -620,6 +628,9 @@ fun GoFlowsMainScreen(
     // değerleri yeni girişe karışmaz.
     var editorSession by remember { mutableIntStateOf(0) }
 
+    // Sesle söylenen ürün fiyatı ("Migros, süt, 70 TL"): harcama kaydedilince telefondaki kayda eklenir.
+    var pendingVoicePrice by remember { mutableStateOf<VoicePriceItem?>(null) }
+
     /** Önceki taslağı tamamen bırakıp yeni bir kayıt için düzenleyiciyi verilen değerlerle açar. */
     fun openNewDraft(
         type: TransactionType,
@@ -639,6 +650,7 @@ fun GoFlowsMainScreen(
         voicePresetSubCategoryId = subCategoryId
         voicePresetCurrencyCode = currencyCode
         presetPaymentMethod = paymentMethod
+        pendingVoicePrice = null
         showAiInputHub = false
         editingTransaction = null
         editorFromAiFlow = fromAiFlow
@@ -667,34 +679,73 @@ fun GoFlowsMainScreen(
         return false
     }
 
-    /** Fişteki ürün fiyatlarını isimsiz olarak ortak listeye ekler (arka planda). */
-    fun shareReceiptPrices(scan: ReceiptScanResult) {
-        val chain = scan.chainId ?: return
-        // Fişte para birimi yazmıyorsa Türkiye zincirlerinde TL kabul edilir.
-        val currency = if (!scan.currencyDetected && MarketPrices.TR_CHAINS.any { it.first == chain }) "TRY" else scan.currencyCode
-        val reports = MarketPrices.receiptReports(
-            lines = scan.items.map {
-                MarketPrices.ReceiptLine(it.name, it.priceLabel, it.amount, it.quantity, it.unitPrice, it.isDeposit)
-            },
-            chain = chain,
-            currency = currency,
-            observedAt = System.currentTimeMillis()
-        )
+    /** Fişteki ürün fiyatlarını isimsiz olarak ortak listeye ekler (arka planda, yerel kayıtlarla aynı kimlikle). */
+    fun shareReceiptPrices(items: List<MarketPrices.LocalPriceItem>) {
+        val reports = items.mapNotNull { MarketPrices.reportFromLocal(it, priceCity) }
         transactionViewModel.marketPrices.shareReceipt(reports)
     }
 
     /**
-     * Fiş okundu: bir tarama hakkı harcanır (okuma başarısızsa harcanmaz). Bilinen bir zincirin
-     * fişiyse onay varsa fiyatlar paylaşılır, onay hiç sorulmadıysa bir kez sorulur.
+     * Fiş okundu: bir tarama hakkı harcanır (okuma başarısızsa harcanmaz). Fiş kalemleri telefondaki 1 aylık
+     * kayda eklenir. Bilinen bir zincirin fişiyse onay varsa fiyatlar paylaşılır, onay hiç sorulmadıysa bir kez sorulur.
      */
     fun onReceiptScanned(capture: ReceiptCapture) {
         val scan = capture.scan ?: return
         if (scan.totalAmount == null && scan.items.isEmpty()) return
         transactionViewModel.marketPrices.spendScanCredit()
-        if (scan.chainId == null) return
+        val chain = scan.chainId
+        // Fişte para birimi yazmıyorsa Türkiye zincirlerinde TL kabul edilir.
+        val currency = if (chain != null && !scan.currencyDetected && MarketPrices.TR_CHAINS.any { it.first == chain }) "TRY" else scan.currencyCode
+        val store = chain?.let { MarketPrices.chainDisplayName(it) }
+            ?: capture.merchant?.takeIf { it.isNotBlank() }
+            ?: scan.merchantName.takeIf { scan.merchantDetected }.orEmpty()
+        val items = MarketPrices.receiptLocalItems(
+            lines = scan.items.map {
+                MarketPrices.ReceiptLine(it.name, it.priceLabel, it.amount, it.quantity, it.unitPrice, it.isDeposit)
+            },
+            store = store,
+            chain = chain,
+            currency = currency,
+            observedAt = System.currentTimeMillis()
+        )
+        val local = transactionViewModel.marketPrices.local
+        if (local != null && items.isNotEmpty()) coroutineScope.launch(Dispatchers.IO) { local.add(items) }
+        // Havuza yalnızca bilinen zincirin fişi gider.
+        if (chain == null || items.isEmpty()) return
         when (sharePrices) {
-            true -> shareReceiptPrices(scan)
-            null -> pendingPriceShareScan = scan
+            true -> shareReceiptPrices(items)
+            null -> pendingPriceShare = { shareReceiptPrices(items) }
+            false -> Unit
+        }
+    }
+
+    /**
+     * Sesle söylenen ürün fiyatı, harcama kaydedilince: telefondaki kayda eklenir; onay varsa havuza
+     * source 'voice' ile gider (hak kazandırmaz), onay hiç sorulmadıysa bir kez sorulur.
+     * Kullanıcı tutarı düzenlediyse kaydedilen tutar kullanılır.
+     */
+    fun recordVoicePrice(item: VoicePriceItem, saved: TransactionItem) {
+        if (saved.type != TransactionType.EXPENSE) return
+        val price = MarketPrices.normalizePrice(saved.amount) ?: item.price
+        val currency = saved.currencyCode.takeIf { Regex("^[A-Z]{3}$").matches(it) } ?: mainCurrency.code
+        val now = System.currentTimeMillis()
+        val id = MarketPrices.newReportId()
+        val localItem = MarketPrices.LocalPriceItem(
+            id, item.storeName, item.chainId, item.productName, price, currency, now, MarketPrices.SOURCE_VOICE
+        )
+        val local = transactionViewModel.marketPrices.local
+        if (local != null) coroutineScope.launch(Dispatchers.IO) { local.add(listOf(localItem)) }
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(txt(R.string.voice_price_saved, item.productName), withDismissAction = true)
+        }
+        val chain = item.chainId ?: MarketPrices.chainKey(null, item.storeName) ?: return
+        val report = MarketPrices.buildReport(
+            id, item.productName, price, currency, chain, item.storeName, MarketPrices.SOURCE_VOICE, now, priceCity
+        ) ?: return
+        when (sharePrices) {
+            true -> transactionViewModel.marketPrices.shareVoice(report)
+            null -> pendingPriceShare = { transactionViewModel.marketPrices.shareVoice(report) }
             false -> Unit
         }
     }
@@ -737,6 +788,8 @@ fun GoFlowsMainScreen(
             subCategoryId = parsed.subCategoryId,
             currencyCode = parsed.currencyCode
         )
+        // Market + ürün + fiyat söylendiyse ("Migros, süt, 70 TL") kayıt anında fiyat da saklanır.
+        pendingVoicePrice = parseVoicePriceItem(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
     }
 
     // Yedek yol: cihazda uygulama içi ses tanıma yoksa sistemin (Google) penceresi kullanılır.
@@ -1110,8 +1163,7 @@ fun GoFlowsMainScreen(
                         onLimitsCardClick = { budgetFocus = BudgetSection.LIMITS; selectedTab = 2 },
                         onCardsCardClick = { selectedTab = 1 },
                         market = marketCardSummary,
-                        onMarketCardClick = { showMarketPrices = true },
-                        onMarketAddLabelClick = { showLabelFlow = true }
+                        onMarketCardClick = { showMarketPrices = true }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
@@ -1275,6 +1327,8 @@ fun GoFlowsMainScreen(
                             },
                             onSave = { saved ->
                                 saveTransaction(saved)
+                                pendingVoicePrice?.let { recordVoicePrice(it, saved) }
+                                pendingVoicePrice = null
                                 editorInitialType = null
                                 editingTransaction = null
                                 scannedPhotoPath = null
@@ -1290,6 +1344,7 @@ fun GoFlowsMainScreen(
                                 {
                                     val target = editingTransaction!!
                                     deleteTransactionWithUndo(target)
+                                    pendingVoicePrice = null
                                     editorInitialType = null
                                     editingTransaction = null
                                     scannedPhotoPath = null
@@ -1317,6 +1372,7 @@ fun GoFlowsMainScreen(
                                 }
                             } else null,
                             onDismiss = {
+                                pendingVoicePrice = null
                                 editorInitialType = null
                                 editingTransaction = null
                                 scannedPhotoPath = null
@@ -1596,6 +1652,8 @@ fun GoFlowsMainScreen(
                     coroutineScope.launch { transactionViewModel.replaceAccounts(emptyList(), mainCurrency.code) }
                     coroutineScope.launch { transactionViewModel.replaceInvestments(emptyList(), emptyList()) }
                     prefs.edit { remove(KEY_NOTIFIED_BUDGET_ALERTS) }
+                    // Telefonda tutulan 1 aylık fiyat kaydı da silinir.
+                    transactionViewModel.marketPrices.local?.clear()
                 },
                 onNavigateToTab = { tab ->
                     showSettings = false
@@ -1610,7 +1668,9 @@ fun GoFlowsMainScreen(
                 onOpenAccounts = { showSettings = false; showAccounts = true },
                 onOpenInvestments = { showSettings = false; showInvestments = true },
                 sharePrices = sharePrices,
-                onSharePricesChange = updateSharePrices
+                onSharePricesChange = updateSharePrices,
+                priceCity = priceCity,
+                onPriceCityChange = updatePriceCity
             )
         }
 
@@ -1618,7 +1678,8 @@ fun GoFlowsMainScreen(
         if (showMarketPrices) {
             MarketPricesScreen(
                 repository = transactionViewModel.marketPrices,
-                preferredCurrency = mainCurrency.code,
+                city = priceCity,
+                onCityChange = updatePriceCity,
                 onBack = { showMarketPrices = false },
                 onAddLabel = { showLabelFlow = true }
             )
@@ -1635,6 +1696,7 @@ fun GoFlowsMainScreen(
                     repository = transactionViewModel.marketPrices,
                     prefs = prefs,
                     fallbackCurrency = mainCurrency.code,
+                    city = priceCity,
                     onClose = { showLabelFlow = false },
                     onFinished = { message ->
                         showLabelFlow = false
@@ -1667,11 +1729,11 @@ fun GoFlowsMainScreen(
             )
         }
 
-        pendingPriceShareScan?.let { scan ->
+        pendingPriceShare?.let { share ->
             // Dışarı dokunup kapatmak "Paylaşma" sayılır; soru yalnızca bir kez sorulur.
             AlertDialog(
                 onDismissRequest = {
-                    pendingPriceShareScan = null
+                    pendingPriceShare = null
                     updateSharePrices(false)
                 },
                 containerColor = GoFlowsColors.card,
@@ -1679,14 +1741,14 @@ fun GoFlowsMainScreen(
                 text = { Text(txt(R.string.share_prices_ask_body), color = GoFlowsColors.textSecondary) },
                 confirmButton = {
                     TextButton(onClick = {
-                        pendingPriceShareScan = null
+                        pendingPriceShare = null
                         updateSharePrices(true)
-                        shareReceiptPrices(scan)
+                        share()
                     }) { Text(txt(R.string.share_prices_ask_yes), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold) }
                 },
                 dismissButton = {
                     TextButton(onClick = {
-                        pendingPriceShareScan = null
+                        pendingPriceShare = null
                         updateSharePrices(false)
                     }) { Text(txt(R.string.share_prices_ask_no), color = GoFlowsColors.textSecondary) }
                 }

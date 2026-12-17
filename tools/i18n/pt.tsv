@@ -848,12 +848,9 @@ share_prices_ask_title	Compartilhar os preços?
 share_prices_ask_body	Podemos adicionar anonimamente os preços deste cupom à lista comum. Só produto, preço, mercado e data são compartilhados. Você pode desativar isso a qualquer momento em Configurações.
 share_prices_ask_yes	Compartilhar
 share_prices_ask_no	Não compartilhar
-android_market_card_desc	Compartilhe preços com etiquetas e ganhe leituras
 android_label_reading	Lendo a etiqueta...
 android_label_credit_none	Preço compartilhado, mas esta etiqueta não rendeu leitura.
 android_label_retake	Tirar de novo
-android_market_prices_recent	Compartilhados recentemente
-android_market_prices_no_results	Nenhum preço encontrado para esta busca.
 android_market_prices_load_failed	Não foi possível carregar os preços. Verifique sua conexão e tente novamente.
 products_title	Produtos
 products_search_hint	Buscar produto, ex.: leite

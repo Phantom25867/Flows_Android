@@ -831,12 +831,9 @@ share_prices_ask_title	Preise teilen?
 share_prices_ask_body	Wir können die Produktpreise dieses Belegs anonym zur gemeinsamen Liste hinzufügen. Geteilt werden nur Produkt, Preis, Markt und Datum. Du kannst das jederzeit in den Einstellungen ausschalten.
 share_prices_ask_yes	Teilen
 share_prices_ask_no	Nicht teilen
-android_market_card_desc	Preise per Regaletikett teilen, Beleg-Scans verdienen
 android_label_reading	Etikett wird gelesen...
 android_label_credit_none	Preis geteilt, aber für dieses Etikett gab es keinen Scan.
 android_label_retake	Erneut aufnehmen
-android_market_prices_recent	Zuletzt von dir geteilt
-android_market_prices_no_results	Keine Preise für diese Suche gefunden.
 android_market_prices_load_failed	Preise konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.
 products_title	Produkte
 products_search_hint	Produkt suchen, z. B. Milch
