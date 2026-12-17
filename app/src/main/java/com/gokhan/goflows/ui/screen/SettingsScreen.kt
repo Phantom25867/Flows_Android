@@ -3306,7 +3306,7 @@ private fun buildTransactionsCsv(
 
 /** Metni önbelleğe yazar ve sistem paylaşım sayfası üzerinden gönderir. */
 
-private fun shareTextFile(context: Context, fileName: String, mime: String, content: String): Boolean =
+internal fun shareTextFile(context: Context, fileName: String, mime: String, content: String): Boolean =
 
     try {
 

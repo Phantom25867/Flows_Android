@@ -4,15 +4,20 @@ import com.gokhan.goflows.data.cloud.CloudModels
 import com.gokhan.goflows.data.currency.ExchangeRates
 import com.gokhan.goflows.data.local.entity.TransactionEntity
 import com.gokhan.goflows.data.model.TransactionType
+import java.math.BigDecimal
 import java.security.SecureRandom
+import java.util.Calendar
+import java.util.Locale
 import java.util.Random
+import java.util.TimeZone
 
 /**
  * Aile bütçesinin saf modelleri ve Firestore dönüşümleri (Android bağımlılığı yok, JVM testli).
  *
  * Alanlar ve sınırlar Flows_Web deposundaki `docs/veri-modeli.md` → "Aile bütçesi" ve
  * `firestore.rules` (match /households, /invites) ile birebir aynıdır:
- * - `households/{hid}`: ad, yönetici, üyeler (en çok 6), üye adları, ailenin para birimi
+ * - `households/{hid}`: ad, yönetici, üyeler (en çok 6), üye adları, ailenin para birimi,
+ *   ayrılan/çıkarılan üyelerin adları (`formerNames`, en çok 50)
  * - `households/{hid}/transactions/{txId}`: kişisel işlem alanları + `createdBy`; hesap her zaman `"family"`,
  *   kategori yalnızca yerleşik kategori, transfer yok
  * - `households/{hid}/budget/current`: aile limitleri (ailenin para biriminde), birikim alanları 0
@@ -26,6 +31,9 @@ object FamilyModels {
     const val FAMILY_ACCOUNT_ID = "family"
     const val MAX_NAME_LENGTH = 60
     const val MAX_MEMBER_NAME_LENGTH = 100
+
+    /** Kurallardaki sınır: en çok 50 eski üye adı (`formerNames`) saklanır. */
+    const val MAX_FORMER_NAMES = 50
 
     const val INVITE_LENGTH = 6
 
@@ -71,7 +79,9 @@ object FamilyModels {
         val joinCode: String?,
         val createdAt: Long,
         /** Ailenin ortak dönem başlangıç günü (1–28); eski ailelerde yok (null), üyenin kendi günü kullanılır. */
-        val periodStartDay: Int? = null
+        val periodStartDay: Int? = null,
+        /** Ayrılan ya da çıkarılan üyelerin adları (uid → ad): eklediği kayıtlarda adı görünmeye devam eder. */
+        val formerNames: Map<String, String> = emptyMap()
     ) {
         val isFull: Boolean get() = memberUids.size >= MAX_MEMBERS
 
@@ -85,10 +95,24 @@ object FamilyModels {
         fun canEdit(tx: FamilyTransaction, uid: String): Boolean =
             uid.isNotBlank() && (tx.createdBy == uid || isOwner(uid))
 
+        /** Aile limitlerini yalnızca yönetici değiştirir ve siler (kurallar da böyle). */
+        fun canEditLimits(uid: String): Boolean = uid.isNotBlank() && isOwner(uid)
+
         fun isMember(uid: String): Boolean = uid in memberUids
 
         /** Üyenin görünen adı; ayrılmış üyede ya da ad yoksa null. */
         fun nameOf(uid: String): String? = memberNames[uid]?.takeIf { it.isNotBlank() && uid in memberUids }
+
+        /**
+         * Kaydı ekleyenin görünen adı: üyenin adı; adı olmayan üyede [NameLabels.unnamedMember];
+         * ayrılmış üyede saklanan eski adı ("Cem (eski üye)"), o da yoksa [NameLabels.formerMember].
+         */
+        fun displayNameOf(uid: String, labels: NameLabels): String {
+            memberNames[uid]?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+            if (uid in memberUids) return labels.unnamedMember
+            val former = formerNames[uid]?.trim()?.takeIf { it.isNotEmpty() }
+            return if (former != null) labels.formerNamed(former) else labels.formerMember
+        }
 
         /**
          * Yönetici ayrılırken yöneticiliği alacak üye: kalanların en eskisi. `memberUids` katılma
@@ -97,26 +121,40 @@ object FamilyModels {
         fun successorFor(uid: String): String? = memberUids.firstOrNull { it != uid }
     }
 
+    /** Üye adlarının çevirileri: arayüz katmanı verir (bu dosya Android kaynaklarına bağlı değil). */
+    data class NameLabels(
+        /** Adı olmayan (güncel) üye, ör. "Üye". */
+        val unnamedMember: String,
+        /** Adı saklanmamış eski üye, ör. "Eski üye". */
+        val formerMember: String,
+        /** Adı saklanmış eski üye, ör. "Cem" → "Cem (eski üye)". */
+        val formerNamed: (String) -> String
+    )
+
     fun householdFromMap(docId: String, d: Map<String, Any?>): Household? {
         val name = (d["name"] as? String)?.takeIf { it.isNotBlank() } ?: return null
         val owner = (d["ownerUid"] as? String)?.takeIf { it.isNotBlank() } ?: return null
         val members = (d["memberUids"] as? List<*>)?.mapNotNull { it as? String }?.distinct().orEmpty()
         if (members.isEmpty()) return null
-        val names = (d["memberNames"] as? Map<*, *>)
-            ?.mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }
-            ?.toMap().orEmpty()
         return Household(
             id = docId,
             name = name,
             ownerUid = owner,
             memberUids = members,
-            memberNames = names,
+            memberNames = stringMap(d["memberNames"]),
             mainCurrency = (d["mainCurrency"] as? String)?.takeIf { CURRENCY_CODE.matches(it) } ?: "TRY",
             joinCode = (d["joinCode"] as? String)?.takeIf { it.isNotBlank() },
             createdAt = (d["createdAt"] as? Number)?.toLong() ?: 0L,
-            periodStartDay = parsePeriodStartDay(d["periodStartDay"])
+            periodStartDay = parsePeriodStartDay(d["periodStartDay"]),
+            formerNames = stringMap(d["formerNames"])
         )
     }
+
+    /** Belgedeki bir haritanın yalnızca metin anahtar ve metin değerli girdileri (bozuk girdiler atlanır). */
+    private fun stringMap(value: Any?): Map<String, String> =
+        (value as? Map<*, *>)
+            ?.mapNotNull { (k, v) -> (k as? String)?.let { key -> (v as? String)?.let { key to it } } }
+            ?.toMap().orEmpty()
 
     /** Belgedeki `periodStartDay`: 1–28 arası tam sayı değilse (yok, bozuk, aralık dışı) null. */
     fun parsePeriodStartDay(value: Any?): Int? {
@@ -161,6 +199,19 @@ object FamilyModels {
 
     /** `updateDoc` ile tek üyenin adını yazmak/silmek için alan yolu (`memberNames.<uid>`). */
     fun memberNameField(uid: String): String = "memberNames.$uid"
+
+    /** `updateDoc` ile ayrılan üyenin eski adını yazmak için alan yolu (`formerNames.<uid>`). */
+    fun formerNameField(uid: String): String = "formerNames.$uid"
+
+    /**
+     * Üye ayrılırken ya da çıkarılırken saklanacak eski adı (kırpılmış, en çok 100 karakter); adı yoksa
+     * ya da 50 eski ad dolduysa (bu uid zaten kayıtlı değilse) null. Hesap silinirken ad saklanmaz.
+     */
+    fun formerNameToKeep(household: Household, uid: String): String? {
+        val name = household.memberNames[uid]?.let(::cleanMemberName)?.takeIf { it.isNotEmpty() } ?: return null
+        if (uid !in household.formerNames && household.formerNames.size >= MAX_FORMER_NAMES) return null
+        return name
+    }
 
     // ---------- Aile işlemleri ----------
 
@@ -312,6 +363,70 @@ object FamilyModels {
             expiresAt = expiresAt
         )
     }
+
+    // ---------- CSV dışa aktarma ----------
+
+    /** CSV başlığı ve hücre metinlerinin çevirileri: arayüz katmanı verir. */
+    data class CsvLabels(
+        /** Sırasıyla: tarih, tür, başlık, kategori, alt kategori, tutar, para birimi, not, ekleyen. */
+        val header: List<String>,
+        val income: String,
+        val expense: String,
+        val names: NameLabels,
+        /** Kategori kimliğinin görünen adı (ör. `exp_dining` → "Yeme & İçme"). */
+        val categoryName: (String) -> String,
+        /** Alt kategori kimliğinin görünen adı. */
+        val subCategoryName: (String) -> String
+    )
+
+    /**
+     * Aile kayıtlarının CSV metni (ilk satır başlık). Aile kayıtları yedeğe girmediği için her üye
+     * kendi kopyasını indirebilir. Web ile aynı biçim: `;` ayraçlı, her alan çift tırnak içinde (içteki
+     * tırnaklar ikilenir), satırlar `\n` ile; tarih yerel saatle YYYY-MM-DD, tutar ondalık virgüllü
+     * ("12,5"), kayıtlar eskiden yeniye. Dosyaya yazarken başa UTF-8 BOM eklenir (Excel için).
+     */
+    fun familyCsv(
+        household: Household,
+        transactions: List<FamilyTransaction>,
+        labels: CsvLabels,
+        timeZone: TimeZone = TimeZone.getDefault()
+    ): String {
+        val rows = ArrayList<List<String>>(transactions.size + 1)
+        rows += labels.header
+        val calendar = Calendar.getInstance(timeZone)
+        for (tx in transactions.sortedBy { it.entity.timestamp }) {
+            val e = tx.entity
+            rows += listOf(
+                csvDate(calendar, e.timestamp),
+                if (e.type == TransactionType.INCOME) labels.income else labels.expense,
+                e.title,
+                labels.categoryName(e.categoryId),
+                e.subCategoryId?.let(labels.subCategoryName).orEmpty(),
+                csvAmount(e.amount),
+                e.currencyCode.ifBlank { household.mainCurrency },
+                e.note,
+                household.displayNameOf(tx.createdBy, labels.names)
+            )
+        }
+        return rows.joinToString("\n") { row -> row.joinToString(";") { "\"" + it.replace("\"", "\"\"") + "\"" } }
+    }
+
+    private fun csvDate(calendar: Calendar, millis: Long): String {
+        calendar.timeInMillis = millis
+        return "%04d-%02d-%02d".format(
+            Locale.ROOT,
+            calendar.get(Calendar.YEAR),
+            calendar.get(Calendar.MONTH) + 1,
+            calendar.get(Calendar.DAY_OF_MONTH)
+        )
+    }
+
+    /** Bilimsel gösterim ve binlik ayracı olmadan, gereksiz sıfırlar atılmış, ondalık virgüllü tutar. */
+    fun csvAmount(value: Double): String =
+        BigDecimal.valueOf(if (value.isFinite()) value else 0.0)
+            .stripTrailingZeros()
+            .toPlainString()
+            .replace('.', ',')
 
     // ---------- Özet ----------
 

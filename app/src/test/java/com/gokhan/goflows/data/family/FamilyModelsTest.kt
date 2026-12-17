@@ -381,4 +381,97 @@ class FamilyModelsTest {
         assertEquals(1, s.unconvertedCount)
         assertTrue(s.categories.all { it.limit == null })
     }
+    // ---------- Aile v3: eski üye adları, limit yetkisi, CSV ----------
+
+    private val names = FamilyModels.NameLabels(
+        unnamedMember = "Üye",
+        formerMember = "Eski üye",
+        formerNamed = { "$it (eski üye)" }
+    )
+
+    @Test
+    fun `former members keep their stored name and broken entries are skipped`() {
+        val h = FamilyModels.householdFromMap(
+            "h",
+            mapOf(
+                "name" to "Ev", "ownerUid" to "a", "memberUids" to listOf("a", "b"),
+                "memberNames" to mapOf("a" to "Ali", "b" to ""),
+                "formerNames" to mapOf("c" to "Cem", "bad" to 5, 7 to "x", "blank" to "  ")
+            )
+        )!!
+        assertEquals(mapOf("c" to "Cem", "blank" to "  "), h.formerNames)
+        assertEquals("Ali", h.displayNameOf("a", names))
+        assertEquals("Üye", h.displayNameOf("b", names))
+        assertEquals("Cem (eski üye)", h.displayNameOf("c", names))
+        assertEquals("Eski üye", h.displayNameOf("blank", names))
+        assertEquals("Eski üye", h.displayNameOf("z", names))
+        // Alanı olmayan (eski) aile belgesi: eski üye adı yok.
+        assertEquals(emptyMap<String, String>(), household.formerNames)
+        // Geri dönen üye güncel adıyla görünür.
+        val back = h.copy(memberUids = h.memberUids + "c", memberNames = h.memberNames + ("c" to "Cem K"))
+        assertEquals("Cem K", back.displayNameOf("c", names))
+    }
+
+    @Test
+    fun `former name to keep is trimmed and respects the 50 entry limit`() {
+        val h = household.copy(memberNames = household.memberNames + ("baba" to "  Mehmet  "))
+        assertEquals("Mehmet", FamilyModels.formerNameToKeep(h, "baba"))
+        assertNull(FamilyModels.formerNameToKeep(h, "cocuk"))
+        assertNull(FamilyModels.formerNameToKeep(h, "yok"))
+        assertEquals(100, FamilyModels.formerNameToKeep(h.copy(memberNames = mapOf("baba" to "x".repeat(150))), "baba")!!.length)
+
+        val full = h.copy(formerNames = (0 until FamilyModels.MAX_FORMER_NAMES).associate { "u$it" to "X" })
+        assertNull(FamilyModels.formerNameToKeep(full, "baba"))
+        val alreadyThere = full.copy(formerNames = full.formerNames - "u0" + ("baba" to "eski"))
+        assertEquals(FamilyModels.MAX_FORMER_NAMES, alreadyThere.formerNames.size)
+        assertEquals("Mehmet", FamilyModels.formerNameToKeep(alreadyThere, "baba"))
+        assertEquals("formerNames.baba", FamilyModels.formerNameField("baba"))
+    }
+
+    @Test
+    fun `only the admin can edit family limits`() {
+        assertTrue(household.canEditLimits("anne"))
+        assertFalse(household.canEditLimits("baba"))
+        assertFalse(household.canEditLimits("eski"))
+        assertFalse(household.copy(ownerUid = "").canEditLimits(""))
+    }
+
+    private val csvLabels = FamilyModels.CsvLabels(
+        header = listOf("Tarih", "Tür", "Başlık", "Kategori", "Alt kategori", "Tutar", "Para birimi", "Not", "Ekleyen"),
+        income = "Gelir",
+        expense = "Gider",
+        names = names,
+        categoryName = { mapOf("exp_dining" to "Yeme & İçme", "inc_salary" to "Maaş")[it] ?: it },
+        subCategoryName = { if (it == "exp_dining_cafes") "Kafe" else it }
+    )
+
+    @Test
+    fun `family csv has header, date order, escaping, amounts and creator names`() {
+        val h = household.copy(formerNames = mapOf("eski" to "Cem"))
+        val market = tx("2", 12.5, "baba", timestamp = millis(2026, Calendar.DECEMBER, 5)).let {
+            it.copy(entity = it.entity.copy(title = "Market \"büyük\"", subCategoryId = "exp_dining_cafes", note = "a;b"))
+        }
+        val salary = tx("1", 1000.0, "eski", type = TransactionType.INCOME, category = "inc_salary", timestamp = millis(2026, Calendar.DECEMBER, 1))
+        val csv = FamilyModels.familyCsv(h, listOf(market, salary), csvLabels)
+        val lines = csv.split("\n")
+        assertEquals(3, lines.size)
+        assertEquals("\"Tarih\";\"Tür\";\"Başlık\";\"Kategori\";\"Alt kategori\";\"Tutar\";\"Para birimi\";\"Not\";\"Ekleyen\"", lines[0])
+        assertEquals("\"2026-12-01\";\"Gelir\";\"Kayıt 1\";\"Maaş\";\"\";\"1000\";\"TRY\";\"\";\"Cem (eski üye)\"", lines[1])
+        assertEquals(
+            "\"2026-12-05\";\"Gider\";\"Market \"\"büyük\"\"\";\"Yeme & İçme\";\"Kafe\";\"12,5\";\"TRY\";\"a;b\";\"Mehmet\"",
+            lines[2]
+        )
+        // Kayıt yoksa yalnızca başlık satırı.
+        assertEquals(lines[0], FamilyModels.familyCsv(h, emptyList(), csvLabels))
+    }
+
+    @Test
+    fun `csv amounts use a decimal comma without grouping or exponent`() {
+        assertEquals("12,5", FamilyModels.csvAmount(12.5))
+        assertEquals("1000", FamilyModels.csvAmount(1000.0))
+        assertEquals("10000000", FamilyModels.csvAmount(1.0E7))
+        assertEquals("0,01", FamilyModels.csvAmount(0.01))
+        assertEquals("0", FamilyModels.csvAmount(0.0))
+        assertEquals("0", FamilyModels.csvAmount(Double.NaN))
+    }
 }

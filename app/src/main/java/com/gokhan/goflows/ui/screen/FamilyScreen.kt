@@ -1,6 +1,8 @@
 package com.gokhan.goflows.ui.screen
 
+import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
@@ -36,8 +38,10 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FamilyRestroom
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -87,6 +91,7 @@ import com.gokhan.goflows.data.family.FamilyModels
 import com.gokhan.goflows.data.family.FamilyModels.FamilyTransaction
 import com.gokhan.goflows.data.family.FamilyModels.Household
 import com.gokhan.goflows.data.family.FamilyRepository
+import com.gokhan.goflows.data.local.CategoryNameResolver
 import com.gokhan.goflows.data.local.entity.TransactionEntity
 import com.gokhan.goflows.data.model.TransactionType
 import com.gokhan.goflows.i18n.Strings
@@ -94,7 +99,10 @@ import com.gokhan.goflows.i18n.txt
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
 
 // -----------------------------------------------------------------------------
@@ -151,9 +159,44 @@ private fun isPermissionDenied(error: Throwable): Boolean =
         it is FirebaseFirestoreException && it.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
     }
 
-private fun memberDisplayName(household: Household, uid: String): String = when {
-    uid in household.memberUids -> household.nameOf(uid) ?: txt(R.string.fam_unnamed_member)
-    else -> txt(R.string.fam_former_member)
+/** Üye adlarının çevirileri (bkz. [Household.displayNameOf]). */
+private fun familyNameLabels(): FamilyModels.NameLabels = FamilyModels.NameLabels(
+    unnamedMember = txt(R.string.fam_unnamed_member),
+    formerMember = txt(R.string.fam_former_member),
+    formerNamed = { name -> txt(R.string.fam_former_named, name) }
+)
+
+/** Üyenin ya da kaydı ekleyenin görünen adı; ayrılmış üyede saklanan eski adı ("Cem (eski üye)"). */
+private fun memberDisplayName(household: Household, uid: String): String =
+    household.displayNameOf(uid, familyNameLabels())
+
+/**
+ * Aile kayıtlarını CSV olarak (UTF-8 BOM, web ile aynı biçim) sistem paylaşım sayfasıyla gönderir.
+ * Aile kayıtları yedeğe girmediği için her üye kendi kopyasını alabilir.
+ */
+private fun exportFamilyCsv(context: Context, household: Household, transactions: List<FamilyTransaction>) {
+    val labels = FamilyModels.CsvLabels(
+        header = listOf(
+            txt(R.string.tarih),
+            txt(R.string.tur),
+            txt(R.string.baslik),
+            txt(R.string.kategori),
+            txt(R.string.alt_kategori_adi),
+            txt(R.string.tutar),
+            txt(R.string.acc_currency),
+            txt(R.string.fam_tx_note),
+            txt(R.string.fam_csv_added_by)
+        ),
+        income = txt(R.string.gelir),
+        expense = txt(R.string.gider),
+        names = familyNameLabels(),
+        categoryName = { id -> TransactionCategory.fromId(id)?.label ?: CategoryNameResolver.resolve(Strings.requireContext(), id) },
+        subCategoryName = { id -> CategoryNameResolver.resolve(Strings.requireContext(), id) }
+    )
+    val csv = "\uFEFF" + FamilyModels.familyCsv(household, transactions, labels)
+    val date = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date())
+    val ok = shareTextFile(context = context, fileName = "flows-aile-$date.csv", mime = "text/csv", content = csv)
+    if (!ok) Toast.makeText(context, txt(R.string.csv_olusturulamadi), Toast.LENGTH_SHORT).show()
 }
 
 private enum class FamilyTab(@StringRes val labelRes: Int) {
@@ -262,10 +305,12 @@ internal fun FamilyScreen(
                         household = household,
                         familyCurrency = familyCurrency,
                         rates = rates,
+                        canEdit = household.canEditLimits(myUid),
                         onSaveLimits = { repository.saveLimits(it) }
                     )
                     FamilyTab.MEMBERS -> FamilyMembersTab(
                         household = household,
+                        transactions = state.transactions,
                         myUid = myUid,
                         familyCurrency = familyCurrency,
                         busy = busy,
@@ -630,7 +675,7 @@ private fun FamilySummaryTab(
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                member.name ?: if (member.isCurrentMember) txt(R.string.fam_unnamed_member) else txt(R.string.fam_former_member),
+                                memberDisplayName(household, member.uid),
                                 color = if (member.isCurrentMember) GoFlowsColors.textPrimary else GoFlowsColors.textSecondary,
                                 fontSize = 14.sp,
                                 maxLines = 1,
@@ -1010,6 +1055,8 @@ private fun FamilyLimitsTab(
     household: Household,
     familyCurrency: AppCurrency,
     rates: ExchangeRates?,
+    /** Limitleri yalnızca yönetici değiştirir; diğer üyeler salt-okunur görür. */
+    canEdit: Boolean,
     onSaveLimits: (Map<String, Double>) -> Unit
 ) {
     val period = familyPeriodOf(household, System.currentTimeMillis())
@@ -1030,6 +1077,18 @@ private fun FamilyLimitsTab(
                 modifier = Modifier.padding(bottom = 4.dp)
             )
         }
+        if (!canEdit) {
+            item(key = "owner_only") {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                ) {
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(txt(R.string.fam_limits_owner_only), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                }
+            }
+        }
         val expenseCategories = TransactionCategory.entries.filter { it.id in FamilyModels.EXPENSE_CATEGORY_IDS }
         items(expenseCategories, key = { it.id }) { category ->
             val limit = state.limits[category.id]
@@ -1039,7 +1098,7 @@ private fun FamilyLimitsTab(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .clickable { editingCategory = category },
+                    .clickable(enabled = canEdit) { editingCategory = category },
                 shape = RoundedCornerShape(14.dp),
                 color = GoFlowsColors.card
             ) {
@@ -1064,7 +1123,7 @@ private fun FamilyLimitsTab(
         }
     }
 
-    editingCategory?.let { category ->
+    editingCategory?.takeIf { canEdit }?.let { category ->
         var text by remember(category) {
             mutableStateOf(state.limits[category.id]?.let { formatAmount(it, stripZeros = true) } ?: "")
         }
@@ -1126,6 +1185,7 @@ private sealed interface MemberConfirm {
 @Composable
 private fun FamilyMembersTab(
     household: Household,
+    transactions: List<FamilyTransaction>,
     myUid: String,
     familyCurrency: AppCurrency,
     busy: Boolean,
@@ -1324,6 +1384,32 @@ private fun FamilyMembersTab(
                 }
             }
         }
+        item(key = "export") {
+            FamilyCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        txt(R.string.fam_export),
+                        color = GoFlowsColors.textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    // Kayıt yoksa dışa aktarılacak bir şey yok: düğme kapalı.
+                    val canExport = transactions.isNotEmpty()
+                    val exportColor = if (canExport) GoFlowsColors.accent else GoFlowsColors.textSecondary
+                    OutlinedButton(
+                        onClick = { exportFamilyCsv(context, household, transactions) },
+                        enabled = canExport,
+                        border = BorderStroke(1.dp, if (canExport) GoFlowsColors.accent else GoFlowsColors.divider)
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, tint = exportColor, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("CSV", color = exportColor, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Text(txt(R.string.fam_export_hint), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+            }
+        }
         item(key = "danger") {
             FamilyCard {
                 TextButton(onClick = { confirm = MemberConfirm.Leave }, enabled = !busy) {
@@ -1389,6 +1475,10 @@ private fun FamilyMembersTab(
         )
     }
 
+    // Ayrılma ve silme onayında önce dışa aktarma önerilir (aile kayıtları yedeğe girmez).
+    val exportFirst: (() -> Unit)? =
+        if (transactions.isNotEmpty()) ({ exportFamilyCsv(context, household, transactions) }) else null
+
     when (val c = confirm) {
         is MemberConfirm.Remove -> FamilyConfirmDialog(
             title = txt(R.string.fam_remove_member),
@@ -1415,6 +1505,7 @@ private fun FamilyMembersTab(
                     else -> txt(R.string.fam_leave_confirm)
                 },
                 confirmLabel = txt(R.string.fam_leave),
+                onExportFirst = exportFirst,
                 onConfirm = { confirm = null; onLeave() },
                 onDismiss = { confirm = null }
             )
@@ -1423,6 +1514,7 @@ private fun FamilyMembersTab(
             title = txt(R.string.fam_delete),
             text = txt(R.string.fam_delete_confirm),
             confirmLabel = txt(R.string.fam_delete),
+            onExportFirst = exportFirst,
             onConfirm = { confirm = null; onDelete() },
             onDismiss = { confirm = null }
         )
@@ -1483,6 +1575,8 @@ private fun FamilyConfirmDialog(
     text: String,
     confirmLabel: String,
     danger: Boolean = true,
+    /** Verilirse "Önce dışa aktar" düğmesi gösterilir; pencere açık kalır, sonra onaylanabilir. */
+    onExportFirst: (() -> Unit)? = null,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1490,7 +1584,23 @@ private fun FamilyConfirmDialog(
         onDismissRequest = onDismiss,
         containerColor = GoFlowsColors.card,
         title = { Text(title, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
-        text = { Text(text, color = GoFlowsColors.textSecondary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(text, color = GoFlowsColors.textSecondary)
+                if (onExportFirst != null) {
+                    Text(txt(R.string.fam_export_hint), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                    OutlinedButton(
+                        onClick = onExportFirst,
+                        border = BorderStroke(1.dp, GoFlowsColors.accent),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(txt(R.string.fam_export_first), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(confirmLabel, color = if (danger) GoFlowsColors.red else GoFlowsColors.accent, fontWeight = FontWeight.Bold)
