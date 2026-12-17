@@ -1956,7 +1956,12 @@ fun LabelCaptureScreen(
         onClose = onClose,
         onCaptured = {},
         onManualEntry = onClose,
-        processFile = { file -> onRead(recognizeLabelLines(context, file)) },
+        processFile = { file ->
+            val lines = recognizeLabelLines(context, file)
+            // Etiket fotoğrafı saklanmaz; yalnızca okunan metin kullanılır.
+            runCatching { file.delete() }
+            onRead(lines)
+        },
         analyzingText = txt(R.string.android_label_reading),
         hintText = txt(R.string.label_scan_hint),
         showManualEntry = false
