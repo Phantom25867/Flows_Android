@@ -168,6 +168,7 @@
     <string name="gider_ekle">지출 추가</string>
     <string name="gelir_ekle">수입 추가</string>
     <string name="net_akis">순현금흐름</string>
+    <string name="kullanilabilir">사용 가능</string>
     <string name="tasarruf_orani">저축률</string>
     <string name="islem_adedi">거래 건수</string>
     <string name="onceki_ayin_ayni_gunune">지난달 같은 날 대비</string>

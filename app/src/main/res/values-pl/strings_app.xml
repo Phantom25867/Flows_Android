@@ -168,6 +168,7 @@
     <string name="gider_ekle">Dodaj wydatek</string>
     <string name="gelir_ekle">Dodaj przychód</string>
     <string name="net_akis">Przepływ netto</string>
+    <string name="kullanilabilir">Dostępne</string>
     <string name="tasarruf_orani">Stopa oszczędności</string>
     <string name="islem_adedi">Liczba transakcji</string>
     <string name="onceki_ayin_ayni_gunune">w porównaniu z tym samym dniem poprzedniego miesiąca</string>

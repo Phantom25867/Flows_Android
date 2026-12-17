@@ -168,6 +168,7 @@
     <string name="gider_ekle">Adicionar despesa</string>
     <string name="gelir_ekle">Adicionar receita</string>
     <string name="net_akis">Fluxo líquido</string>
+    <string name="kullanilabilir">Disponível</string>
     <string name="tasarruf_orani">Taxa de economia</string>
     <string name="islem_adedi">Nº de transações</string>
     <string name="onceki_ayin_ayni_gunune">em relação ao mesmo dia do mês anterior</string>

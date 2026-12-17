@@ -168,6 +168,7 @@
     <string name="gider_ekle">支出を追加</string>
     <string name="gelir_ekle">収入を追加</string>
     <string name="net_akis">純収支</string>
+    <string name="kullanilabilir">使えるお金</string>
     <string name="tasarruf_orani">貯蓄率</string>
     <string name="islem_adedi">取引件数</string>
     <string name="onceki_ayin_ayni_gunune">先月の同じ日と比べて</string>

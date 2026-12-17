@@ -168,6 +168,7 @@
     <string name="gider_ekle">Aggiungi uscita</string>
     <string name="gelir_ekle">Aggiungi entrata</string>
     <string name="net_akis">Flusso netto</string>
+    <string name="kullanilabilir">Disponibile</string>
     <string name="tasarruf_orani">Tasso di risparmio</string>
     <string name="islem_adedi">N. transazioni</string>
     <string name="onceki_ayin_ayni_gunune">rispetto allo stesso giorno del mese scorso</string>
