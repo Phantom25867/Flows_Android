@@ -14,18 +14,15 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
-import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.Source
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,7 +30,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Ortak market fiyatlarının Firestore katmanı (`prices`, `priceIndex`, kullanıcının `priceClaims`,
@@ -46,6 +42,8 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class MarketPriceRepository(
     private val uid: String,
+    /** Telefonda 1 ay tutulan fiyatlar (etiketler burada da kaydedilir); verilmezse yerel kayıt yok. */
+    val local: LocalPriceStore? = null,
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
 
@@ -53,12 +51,7 @@ class MarketPriceRepository(
         /** `scanCredits/state` en az bir kez okundu mu (önbellekten de olabilir). */
         val creditsLoaded: Boolean = false,
         /** Belge yoksa null (sıfırlarla başlanır). */
-        val credits: CreditState? = null,
-        /** Kullanıcının son paylaştığı ürünlerin anahtarları, en yeniden eskiye. */
-        val recentKeys: List<String> = emptyList(),
-        /** Bu ürünlerin zincir fiyatları (`priceIndex`). */
-        val recentEntries: List<IndexEntry> = emptyList(),
-        val recentLoaded: Boolean = false
+        val credits: CreditState? = null
     )
 
     private val _state = MutableStateFlow(State())
@@ -74,10 +67,6 @@ class MarketPriceRepository(
     private val priceIndex: CollectionReference get() = firestore.collection(PRICE_INDEX)
 
     private var listeners: List<ListenerRegistration> = emptyList()
-    private var refreshJob: Job? = null
-
-    /** Rapor kimliği → ürün anahtarı (prices belgeleri değişmez; bir kez okunması yeter). */
-    private val reportKeys = ConcurrentHashMap<String, String>()
 
     // ---------- Dinleme ----------
 
@@ -94,17 +83,7 @@ class MarketPriceRepository(
                 _state.update {
                     it.copy(creditsLoaded = true, credits = MarketPrices.creditStateFromMap(snap.takeIf { s -> s.exists() }?.data))
                 }
-            },
-            claims.orderBy("createdAt", Query.Direction.DESCENDING).limit(CLAIMS_LIMIT)
-                .addSnapshotListener { snap, error ->
-                    if (error != null) {
-                        Log.w(TAG, "Fiyat paylaşımları dinleyicisi hatası", error)
-                        _state.update { it.copy(recentLoaded = true) }
-                        return@addSnapshotListener
-                    }
-                    snap ?: return@addSnapshotListener
-                    scheduleRecentRefresh(snap.documents.map { it.id })
-                }
+            }
         )
     }
 
@@ -112,49 +91,6 @@ class MarketPriceRepository(
         listeners.forEach { it.remove() }
         listeners = emptyList()
         scope.coroutineContext.cancelChildren()
-        refreshJob = null
-    }
-
-    /** Fiyat listesi açılınca son ürünlerin fiyatlarını yeniden okur. */
-    fun refreshRecent() {
-        if (listeners.isEmpty()) return
-        scope.launch {
-            val ids = runCatching { claims.orderBy("createdAt", Query.Direction.DESCENDING).limit(CLAIMS_LIMIT).get().await() }
-                .getOrNull()?.documents?.map { it.id } ?: return@launch
-            loadRecent(ids)
-        }
-    }
-
-    private fun scheduleRecentRefresh(reportIds: List<String>) {
-        refreshJob?.cancel()
-        refreshJob = scope.launch {
-            // Bekleyen yazım + sunucu onayı art arda gelir; tek okuma yeter.
-            delay(400)
-            loadRecent(reportIds)
-        }
-    }
-
-    private suspend fun loadRecent(reportIds: List<String>) {
-        try {
-            val missing = reportIds.filterNot { reportKeys.containsKey(it) }
-            if (missing.isNotEmpty()) {
-                coroutineScope {
-                    missing.map { id -> async { runCatching { prices.document(id).get().await() }.getOrNull() } }.awaitAll()
-                }.filterNotNull().forEach { doc ->
-                    (doc.getString("productKey"))?.let { reportKeys[doc.id] = it }
-                }
-            }
-            val keys = reportIds.mapNotNull { reportKeys[it] }.distinct().take(RECENT_PRODUCTS)
-            val entries = if (keys.isEmpty()) emptyList() else {
-                priceIndex.whereIn("productKey", keys).get().await().documents.mapNotNull { it.toIndexEntry() }
-            }
-            _state.update { it.copy(recentKeys = keys, recentEntries = entries, recentLoaded = true) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.w(TAG, "Son fiyatlar okunamadı", e)
-            _state.update { it.copy(recentLoaded = true) }
-        }
     }
 
     // ---------- Fiş tarama hakkı ----------
@@ -188,13 +124,16 @@ class MarketPriceRepository(
         price: Double,
         currency: String,
         chain: String,
-        storeName: String?
+        storeName: String?,
+        city: String? = null
     ): LabelOutcome {
         val now = System.currentTimeMillis()
         val report = MarketPrices.buildReport(
-            MarketPrices.newReportId(), productName, price, currency, chain, storeName, MarketPrices.SOURCE_LABEL, now
+            MarketPrices.newReportId(), productName, price, currency, chain, storeName, MarketPrices.SOURCE_LABEL, now, city
         ) ?: return LabelOutcome.FAILED
         val key = report.indexKey
+        // Etiket, paylaşım sonucu ne olursa olsun telefondaki 1 aylık kayda girer (aynı rapor kimliğiyle).
+        local?.add(listOf(MarketPrices.localFromReport(report, MarketPrices.chainDisplayName(chain, report.storeName))))
 
         val decision: MarketPrices.EarnDecision
         val existing: IndexEntry?
@@ -271,6 +210,25 @@ class MarketPriceRepository(
         }
     }
 
+    // ---------- Sesle fiyat ----------
+
+    /**
+     * Sesle girilen fiyatı arka planda paylaşır: prices(source='voice') + priceClaims. Hak kazandırmaz,
+     * indeksi ve hak kayıtlarını değiştirmez. Hatalar yutulur.
+     */
+    fun shareVoice(report: PriceReport) {
+        if (report.source != MarketPrices.SOURCE_VOICE) return
+        scope.launch {
+            try {
+                commitReport(report, existing = null, inBand = false, earnedState = null)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Sesli fiyat paylaşılamadı (${report.productKey})", e)
+            }
+        }
+    }
+
     /**
      * Tek rapor yazımı: prices + priceClaims + (inBand ise) priceIndex + ([earnedState] varsa)
      * labelKeys + scanCredits/state. Sunucu onayı beklenir.
@@ -299,13 +257,17 @@ class MarketPriceRepository(
 
     // ---------- Okumalar ----------
 
-    /** Ürün araması: `productKey` ön ekiyle (tek alanlı aralık sorgusu). */
-    suspend fun search(prefix: String): List<IndexEntry> =
-        priceIndex.whereGreaterThanOrEqualTo("productKey", prefix)
-            .whereLessThan("productKey", prefix + "\uf8ff")
-            .limit(SEARCH_LIMIT)
+    /**
+     * Ürün havuzu araması: `tokens array-contains-any` (en çok 300 belge). Süzme (30 gün, kelime eşleşmesi)
+     * istemcide [MarketPrices.searchRows] ile yapılır.
+     */
+    suspend fun searchPool(tokens: List<String>): List<MarketPrices.PoolPrice> {
+        if (tokens.isEmpty()) return emptyList()
+        return prices.whereArrayContainsAny("tokens", tokens.take(MAX_ARRAY_CONTAINS_ANY))
+            .limit(POOL_SEARCH_LIMIT)
             .get().await()
-            .documents.mapNotNull { it.toIndexEntry() }
+            .documents.mapNotNull { doc -> doc.data?.let { MarketPrices.poolPriceFromMap(doc.id, it) } }
+    }
 
     // ---------- Yardımcılar ----------
 
@@ -328,9 +290,8 @@ class MarketPriceRepository(
 
     companion object {
         private const val TAG = "MarketPrices"
-        private const val CLAIMS_LIMIT = 30L
-        private const val RECENT_PRODUCTS = 10
-        private const val SEARCH_LIMIT = 200L
+        private const val POOL_SEARCH_LIMIT = 300L
+        private const val MAX_ARRAY_CONTAINS_ANY = 30
         private const val READ_TIMEOUT_MS = 15_000L
         private const val WRITE_TIMEOUT_MS = 20_000L
 

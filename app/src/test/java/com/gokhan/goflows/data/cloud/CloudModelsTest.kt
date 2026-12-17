@@ -150,4 +150,18 @@ class CloudModelsTest {
         assertEquals(false, CloudModels.settingsFromMap(mapOf("sharePrices" to false), local).sharePrices)
         assertNull(CloudModels.settingsFromMap(mapOf("sharePrices" to "evet"), base).sharePrices)
     }
+
+    @Test
+    fun `şehir her zaman yazılır, bulutta alan varsa bulut kazanır`() {
+        val base = CloudModels.SharedSettings("TRY", "tr-TR", 1, 7, true, true)
+        assertTrue(CloudModels.settingsToMap(base).containsKey("city"))
+        assertNull(CloudModels.settingsToMap(base)["city"])
+        assertEquals("İstanbul", CloudModels.settingsToMap(base.copy(city = "  İstanbul "))["city"])
+        assertNull(CloudModels.settingsToMap(base.copy(city = "   "))["city"])
+        assertEquals(40, (CloudModels.settingsToMap(base.copy(city = "a".repeat(60)))["city"] as String).length)
+        val local = base.copy(city = "Ankara")
+        assertEquals("Ankara", CloudModels.settingsFromMap(mapOf("mainCurrency" to "TRY"), local).city)
+        assertNull(CloudModels.settingsFromMap(mapOf("city" to null), local).city)
+        assertEquals("İzmir", CloudModels.settingsFromMap(mapOf("city" to "İzmir"), local).city)
+    }
 }

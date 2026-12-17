@@ -11,6 +11,7 @@ import com.gokhan.goflows.data.cloud.CloudModels
 import com.gokhan.goflows.data.cloud.CloudSyncRepository
 import com.gokhan.goflows.data.cloud.CollectionMirror
 import com.gokhan.goflows.data.family.FamilyRepository
+import com.gokhan.goflows.data.prices.LocalPriceStore
 import com.gokhan.goflows.data.prices.MarketPriceRepository
 import com.gokhan.goflows.data.local.DefaultCategoriesSeeder
 import com.gokhan.goflows.data.local.UserDataStore
@@ -57,8 +58,8 @@ class TransactionViewModel(
     /** Aile bütçesi (ortak alan). Dinleme ana ekran açıkken [FamilyRepository.start] ile başlar. */
     val family = FamilyRepository(userId, userPrefs)
 
-    /** Ortak market fiyatları ve fiş tarama hakkı. Dinleme ana ekran açıkken başlar. */
-    val marketPrices = MarketPriceRepository(userId)
+    /** Ortak market fiyatları, fiş tarama hakkı ve telefondaki 1 aylık fiyat kaydı. Dinleme ana ekran açıkken başlar. */
+    val marketPrices = MarketPriceRepository(userId, LocalPriceStore(userPrefs))
     private var cloudListeners: List<ListenerRegistration> = emptyList()
     private val cloudJobs = mutableListOf<Job>()
 

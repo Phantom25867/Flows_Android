@@ -324,7 +324,9 @@ object CloudModels {
          * Fişten fiyatları isimsiz paylaşma onayı. null: hiç sorulmadı (varsayılan false gibi davranır).
          * Bulutta alan yoksa yazılmaz; kurallar alan varsa bool ister.
          */
-        val sharePrices: Boolean? = null
+        val sharePrices: Boolean? = null,
+        /** Ürün aramasında ve paylaşılan fiyatlarda kullanılan şehir (görünen ad, ≤40); null = tüm şehirler. */
+        val city: String? = null
     )
 
     fun settingsToMap(s: SharedSettings): Map<String, Any?> = buildMap {
@@ -335,6 +337,8 @@ object CloudModels {
         put("budgetAlertsEnabled", s.budgetAlertsEnabled)
         put("paymentRemindersEnabled", s.paymentRemindersEnabled)
         s.sharePrices?.let { put("sharePrices", it) }
+        // Şehir silinebilmeli: her zaman yazılır (boşsa null).
+        put("city", cleanCity(s.city))
         put("updatedBy", SOURCE)
     }
 
@@ -346,8 +350,13 @@ object CloudModels {
         storyHorizonDays = (d["storyHorizonDays"] as? Number)?.toInt()?.coerceIn(3, 30) ?: fallback.storyHorizonDays,
         budgetAlertsEnabled = d["budgetAlertsEnabled"] as? Boolean ?: fallback.budgetAlertsEnabled,
         paymentRemindersEnabled = d["paymentRemindersEnabled"] as? Boolean ?: fallback.paymentRemindersEnabled,
-        sharePrices = d["sharePrices"] as? Boolean ?: fallback.sharePrices
+        sharePrices = d["sharePrices"] as? Boolean ?: fallback.sharePrices,
+        // Alan varsa (null dahil) bulut kazanır; yoksa (eski sürüm) yerel değer korunur.
+        city = if (d.containsKey("city")) cleanCity(d["city"] as? String) else fallback.city
     )
+
+    private fun cleanCity(city: String?): String? =
+        city?.replace(Regex("\\s+"), " ")?.trim()?.take(40)?.trim()?.takeIf { it.isNotEmpty() }
 
     private fun currencyOr(code: String, fallback: String): String =
         code.uppercase().takeIf { CURRENCY_CODE.matches(it) } ?: fallback
