@@ -49,6 +49,7 @@ import com.gokhan.goflows.data.currency.AppCountry
 import com.gokhan.goflows.data.currency.AppCurrency
 import com.gokhan.goflows.data.currency.ExchangeRateRepository
 import com.gokhan.goflows.data.currency.ExchangeRates
+import com.gokhan.goflows.data.family.FamilyModels
 import com.gokhan.goflows.notifications.GoFlowsNotifications
 import com.gokhan.goflows.notifications.ReminderWorker
 import com.gokhan.goflows.data.backup.DriveBackup
@@ -234,7 +235,8 @@ fun GoFlowsMainScreen(
         transactions.map { it.inMainCurrency(mainCurrency, exchangeRates) }
     }
     // Genel Bakış'taki Aile kartı: bu dönemin aile harcaması, ailenin para biriminde.
-    val familyPeriod = yearMonthOf(System.currentTimeMillis())
+    // Dönem ailenin ortak başlangıç gününe göredir (eski ailelerde kişisel gün).
+    val familyPeriod = familyState.household?.let { familyPeriodOf(it, System.currentTimeMillis()) }
     val familyCardSummary = remember(familyState, exchangeRates, familyPeriod) {
         familyState.household?.let { household ->
             FamilyCardSummary(
@@ -1203,6 +1205,20 @@ fun GoFlowsMainScreen(
                                     voicePresetCurrencyCode = null
                                     presetPaymentMethod = null
                                     editorFromAiFlow = false
+                                }
+                            } else null,
+                            // "Aileye de ekle": aileye üyeyken yeni gelir/giderin yeni kimlikli bir kopyası aileye
+                            // yazılır (aile işlem ekranının kullandığı kaydetme ile). Tekrarlar aileye gitmez.
+                            onAlsoAddToFamily = if (familyState.household != null) {
+                                { saved: TransactionItem ->
+                                    val safeAmount = normalizeMoney(saved.amount)
+                                    if (safeAmount != null) {
+                                        FamilyModels.familyCopyOf(
+                                            personal = saved.copy(amount = safeAmount).toRoomEntity(),
+                                            newId = UUID.randomUUID().toString(),
+                                            createdBy = userId
+                                        )?.let { transactionViewModel.family.saveTransaction(it) }
+                                    }
                                 }
                             } else null,
                             onDismiss = {

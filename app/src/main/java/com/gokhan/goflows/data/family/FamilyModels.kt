@@ -52,6 +52,13 @@ object FamilyModels {
     const val FALLBACK_EXPENSE_CATEGORY = "exp_general"
     const val FALLBACK_INCOME_CATEGORY = "inc_other"
 
+    /** Ailenin ortak dönem başlangıç günü sınırları (kişisel `budgetStartDay` ile aynı: 1–28). */
+    const val MIN_PERIOD_START_DAY = 1
+    const val MAX_PERIOD_START_DAY = 28
+
+    /** Yerleşik alt kategori kimliği: `<yerleşik kategori>_<küçük harf ve alt çizgi>` (özel alt kategoriler `custom_sub_…`). */
+    private val BUILT_IN_SUB_SUFFIX = Regex("^[a-z_]+$")
+
     // ---------- Aile belgesi ----------
 
     data class Household(
@@ -62,11 +69,21 @@ object FamilyModels {
         val memberNames: Map<String, String>,
         val mainCurrency: String,
         val joinCode: String?,
-        val createdAt: Long
+        val createdAt: Long,
+        /** Ailenin ortak dönem başlangıç günü (1–28); eski ailelerde yok (null), üyenin kendi günü kullanılır. */
+        val periodStartDay: Int? = null
     ) {
         val isFull: Boolean get() = memberUids.size >= MAX_MEMBERS
 
         fun isOwner(uid: String): Boolean = ownerUid == uid
+
+        /** Aile dönemlerinde kullanılacak gün: ailenin günü, yoksa üyenin kişisel bütçe başlangıç günü. */
+        fun periodStartDayOr(personalStartDay: Int): Int =
+            periodStartDay ?: personalStartDay.coerceIn(MIN_PERIOD_START_DAY, MAX_PERIOD_START_DAY)
+
+        /** Kaydı yalnızca ekleyen üye ya da yönetici düzenleyip silebilir. */
+        fun canEdit(tx: FamilyTransaction, uid: String): Boolean =
+            uid.isNotBlank() && (tx.createdBy == uid || isOwner(uid))
 
         fun isMember(uid: String): Boolean = uid in memberUids
 
@@ -96,9 +113,22 @@ object FamilyModels {
             memberNames = names,
             mainCurrency = (d["mainCurrency"] as? String)?.takeIf { CURRENCY_CODE.matches(it) } ?: "TRY",
             joinCode = (d["joinCode"] as? String)?.takeIf { it.isNotBlank() },
-            createdAt = (d["createdAt"] as? Number)?.toLong() ?: 0L
+            createdAt = (d["createdAt"] as? Number)?.toLong() ?: 0L,
+            periodStartDay = parsePeriodStartDay(d["periodStartDay"])
         )
     }
+
+    /** Belgedeki `periodStartDay`: 1–28 arası tam sayı değilse (yok, bozuk, aralık dışı) null. */
+    fun parsePeriodStartDay(value: Any?): Int? {
+        val number = value as? Number ?: return null
+        val asDouble = number.toDouble()
+        if (!asDouble.isFinite() || asDouble != Math.floor(asDouble)) return null
+        val day = number.toLong()
+        return if (day in MIN_PERIOD_START_DAY..MAX_PERIOD_START_DAY) day.toInt() else null
+    }
+
+    /** Yazılacak dönem günü: 1–28 aralığına sıkıştırılır. */
+    fun clampPeriodStartDay(day: Int): Int = day.coerceIn(MIN_PERIOD_START_DAY, MAX_PERIOD_START_DAY)
 
     fun cleanFamilyName(name: String): String = name.trim().take(MAX_NAME_LENGTH)
 
@@ -106,7 +136,8 @@ object FamilyModels {
 
     /**
      * Yeni aile belgesi: kuran kişi tek üye ve yöneticidir, `joinCode` yazılmaz (kurallar oluştururken
-     * reddeder). `updatedAt` yazım sırasında eklenir.
+     * reddeder). Dönem başlangıcı kurucunun kişisel bütçe başlangıç günüdür (1–28).
+     * `updatedAt` yazım sırasında eklenir.
      */
     fun newHouseholdMap(
         id: String,
@@ -114,7 +145,8 @@ object FamilyModels {
         ownerUid: String,
         ownerName: String,
         mainCurrency: String,
-        createdAt: Long
+        createdAt: Long,
+        periodStartDay: Int = MIN_PERIOD_START_DAY
     ): Map<String, Any?> = mapOf(
         "id" to id,
         "name" to cleanFamilyName(name).ifEmpty { "?" },
@@ -122,6 +154,7 @@ object FamilyModels {
         "memberUids" to listOf(ownerUid),
         "memberNames" to mapOf(ownerUid to cleanMemberName(ownerName)),
         "mainCurrency" to (mainCurrency.uppercase().takeIf { CURRENCY_CODE.matches(it) } ?: "TRY"),
+        "periodStartDay" to clampPeriodStartDay(periodStartDay),
         "createdAt" to createdAt.coerceAtLeast(0L),
         "updatedBy" to CloudModels.SOURCE
     )
@@ -142,10 +175,17 @@ object FamilyModels {
         TransactionType.TRANSFER -> false
     }
 
+    /** Alt kategori, verilen yerleşik kategorinin yerleşik alt kategorisi mi (ör. `exp_dining_cafes`)? */
+    fun isBuiltInSubCategory(subCategoryId: String?, categoryId: String): Boolean {
+        if (subCategoryId == null || (categoryId !in EXPENSE_CATEGORY_IDS && categoryId !in INCOME_CATEGORY_IDS)) return false
+        val prefix = categoryId + "_"
+        return subCategoryId.startsWith(prefix) && BUILT_IN_SUB_SUFFIX.matches(subCategoryId.removePrefix(prefix))
+    }
+
     /**
      * Kaydı aile alanının kurallarına getirir: transfer gidere çevrilir, hesap `"family"` olur,
-     * yerleşik olmayan kategori "Diğer"e düşer, alt kategori ve transfer alanları boşaltılır,
-     * fiş yolu (cihaza özel) atılır.
+     * yerleşik olmayan kategori "Diğer"e düşer, yalnızca kategorisine ait yerleşik alt kategori
+     * korunur (özel alt kategori boşaltılır), transfer alanları boşaltılır, fiş yolu (cihaza özel) atılır.
      */
     fun normalize(entity: TransactionEntity): TransactionEntity {
         val type = if (entity.type == TransactionType.TRANSFER) TransactionType.EXPENSE else entity.type
@@ -154,7 +194,7 @@ object FamilyModels {
         return entity.copy(
             type = type,
             categoryId = category,
-            subCategoryId = null,
+            subCategoryId = entity.subCategoryId.takeIf { isBuiltInSubCategory(it, category) },
             accountId = FAMILY_ACCOUNT_ID,
             receiptUri = null,
             transferToAccountId = null,
@@ -164,6 +204,42 @@ object FamilyModels {
 
     fun transactionToMap(tx: FamilyTransaction): Map<String, Any?> =
         CloudModels.transactionToMap(normalize(tx.entity)) + ("createdBy" to tx.createdBy)
+
+    /**
+     * Kişisel kayıttan aileye eklenecek kopya ("Aileye de ekle"): yalnızca gelir ve gider; yeni kimlik,
+     * hesap `"family"`, tekrar yok (sonraki tekrarlar aileye gitmez), AI fişi ve fiş yolu yok, transfer
+     * alanları yok, ekleyen bu kullanıcı. Yerleşik kategori ve yerleşik alt kategori aynen kalır; özel
+     * kategori giderde `exp_general`, gelirde `inc_other` olur (alt kategori boşaltılır).
+     * Transferde null döner.
+     */
+    fun familyCopyOf(personal: TransactionEntity, newId: String, createdBy: String): FamilyTransaction? {
+        if (personal.type != TransactionType.EXPENSE && personal.type != TransactionType.INCOME) return null
+        val builtIn = isBuiltInCategory(personal.categoryId, personal.type)
+        val category = if (builtIn) personal.categoryId
+        else if (personal.type == TransactionType.INCOME) FALLBACK_INCOME_CATEGORY else FALLBACK_EXPENSE_CATEGORY
+        val subCategory = personal.subCategoryId.takeIf { builtIn && isBuiltInSubCategory(it, category) }
+        val entity = TransactionEntity(
+            id = newId,
+            title = personal.title,
+            amount = personal.amount,
+            currencyCode = personal.currencyCode,
+            type = personal.type,
+            categoryId = category,
+            subCategoryId = subCategory,
+            accountId = FAMILY_ACCOUNT_ID,
+            timestamp = personal.timestamp,
+            note = personal.note,
+            isRecurring = false,
+            recurringPeriod = null,
+            receiptUri = null,
+            paymentMethod = personal.paymentMethod,
+            isAiScanned = false,
+            recurringDayOfWeek = 1,
+            recurringDayOfMonth = 1,
+            recurringId = null
+        )
+        return FamilyTransaction(entity, createdBy)
+    }
 
     /** Bozuk belge ya da (aile alanında olmaması gereken) transfer null döner. */
     fun transactionFromMap(docId: String, d: Map<String, Any?>): FamilyTransaction? {

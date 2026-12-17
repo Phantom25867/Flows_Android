@@ -188,6 +188,137 @@ class FamilyModelsTest {
         )
     }
 
+    @Test
+    fun `only the creator or the admin can edit a family record`() {
+        val byBaba = tx("t6", 10.0, "baba")
+        assertTrue(household.canEdit(byBaba, "baba"))
+        assertTrue(household.canEdit(byBaba, "anne"))
+        assertFalse(household.canEdit(byBaba, "cocuk"))
+        val legacy = tx("t7", 10.0, "")
+        assertFalse(household.canEdit(legacy, "baba"))
+        assertTrue(household.canEdit(legacy, "anne"))
+        assertFalse(household.canEdit(legacy, ""))
+    }
+
+    @Test
+    fun `built in subcategories are kept only under their own category`() {
+        val withSub = tx("t8", 10.0, "anne").let { it.copy(entity = it.entity.copy(subCategoryId = "exp_dining_cafes")) }
+        assertEquals("exp_dining_cafes", FamilyModels.transactionToMap(withSub)["subCategoryId"])
+        val custom = withSub.copy(entity = withSub.entity.copy(subCategoryId = "custom_sub_abc123"))
+        assertNull(FamilyModels.transactionToMap(custom)["subCategoryId"])
+        val otherParent = withSub.copy(entity = withSub.entity.copy(subCategoryId = "exp_health_other"))
+        assertNull(FamilyModels.transactionToMap(otherParent)["subCategoryId"])
+        assertFalse(FamilyModels.isBuiltInSubCategory("my_cat_x", "my_cat"))
+        assertFalse(FamilyModels.isBuiltInSubCategory(null, "exp_dining"))
+    }
+
+    // ---------- Aileye de ekle ----------
+
+    private fun personal(
+        type: TransactionType = TransactionType.EXPENSE,
+        category: String = "exp_dining",
+        sub: String? = "exp_dining_groceries"
+    ) = TransactionEntity(
+        id = "p1",
+        title = "Market",
+        amount = 250.0,
+        currencyCode = "EUR",
+        type = type,
+        categoryId = category,
+        subCategoryId = sub,
+        accountId = "acc_bank",
+        timestamp = 1_700_000_000_000L,
+        note = "not",
+        isRecurring = true,
+        recurringPeriod = "MONTHLY",
+        receiptUri = "/data/receipt.jpg",
+        paymentMethod = "CREDIT_CARD",
+        isAiScanned = true,
+        recurringDayOfWeek = 3,
+        recurringDayOfMonth = 15,
+        recurringId = "r1"
+    )
+
+    @Test
+    fun `family copy keeps the entry but not account recurrence or receipt`() {
+        val copy = FamilyModels.familyCopyOf(personal(), "new-id", "baba")!!
+        assertEquals("baba", copy.createdBy)
+        val e = copy.entity
+        assertEquals("new-id", e.id)
+        assertEquals("Market", e.title)
+        assertEquals(250.0, e.amount, 0.0)
+        assertEquals("EUR", e.currencyCode)
+        assertEquals(TransactionType.EXPENSE, e.type)
+        assertEquals(1_700_000_000_000L, e.timestamp)
+        assertEquals("not", e.note)
+        assertEquals("CREDIT_CARD", e.paymentMethod)
+        assertEquals("exp_dining", e.categoryId)
+        assertEquals("exp_dining_groceries", e.subCategoryId)
+        assertEquals(FamilyModels.FAMILY_ACCOUNT_ID, e.accountId)
+        assertFalse(e.isRecurring)
+        assertNull(e.recurringPeriod)
+        assertNull(e.recurringId)
+        assertFalse(e.isAiScanned)
+        assertNull(e.receiptUri)
+        assertNull(e.transferToAccountId)
+        assertNull(e.transferToAmount)
+        val map = FamilyModels.transactionToMap(copy)
+        assertEquals("exp_dining_groceries", map["subCategoryId"])
+        assertEquals("baba", map["createdBy"])
+    }
+
+    @Test
+    fun `family copy falls back for custom categories and skips transfers`() {
+        val expense = FamilyModels.familyCopyOf(personal(category = "custom_cat_1", sub = "custom_sub_1"), "a", "anne")!!
+        assertEquals("exp_general", expense.entity.categoryId)
+        assertNull(expense.entity.subCategoryId)
+        val income = FamilyModels.familyCopyOf(personal(type = TransactionType.INCOME, category = "custom_cat_2", sub = null), "b", "anne")!!
+        assertEquals("inc_other", income.entity.categoryId)
+        val builtInIncome = FamilyModels.familyCopyOf(personal(type = TransactionType.INCOME, category = "inc_salary", sub = "inc_salary_bonus_commission"), "c", "anne")!!
+        assertEquals("inc_salary", builtInIncome.entity.categoryId)
+        assertEquals("inc_salary_bonus_commission", builtInIncome.entity.subCategoryId)
+        val customSubUnderBuiltIn = FamilyModels.familyCopyOf(personal(sub = "custom_sub_9"), "d", "anne")!!
+        assertEquals("exp_dining", customSubUnderBuiltIn.entity.categoryId)
+        assertNull(customSubUnderBuiltIn.entity.subCategoryId)
+        assertNull(FamilyModels.familyCopyOf(personal(type = TransactionType.TRANSFER, category = "transfer", sub = null), "e", "anne"))
+    }
+
+    // ---------- Dönem başlangıcı ----------
+
+    @Test
+    fun `period start day is read only when it is a whole day between 1 and 28`() {
+        assertEquals(15, FamilyModels.parsePeriodStartDay(15L))
+        assertEquals(1, FamilyModels.parsePeriodStartDay(1))
+        assertEquals(28, FamilyModels.parsePeriodStartDay(28.0))
+        assertNull(FamilyModels.parsePeriodStartDay(null))
+        assertNull(FamilyModels.parsePeriodStartDay(0L))
+        assertNull(FamilyModels.parsePeriodStartDay(29L))
+        assertNull(FamilyModels.parsePeriodStartDay(2.5))
+        assertNull(FamilyModels.parsePeriodStartDay("5"))
+        assertNull(FamilyModels.parsePeriodStartDay(Double.NaN))
+    }
+
+    @Test
+    fun `household period start falls back to the personal day`() {
+        val base = FamilyModels.newHouseholdMap("h1", "Ev", "anne", "Ayşe", "TRY", 5L)
+        assertEquals(1, base["periodStartDay"])
+        assertEquals(10, FamilyModels.householdFromMap("h1", base + ("periodStartDay" to 10L))!!.periodStartDay)
+        val legacy = FamilyModels.householdFromMap("h1", base - "periodStartDay")!!
+        assertNull(legacy.periodStartDay)
+        assertEquals(20, legacy.periodStartDayOr(20))
+        assertEquals(28, legacy.periodStartDayOr(31))
+        assertNull(FamilyModels.householdFromMap("h1", base + ("periodStartDay" to 40L))!!.periodStartDay)
+        assertEquals(10, household.copy(periodStartDay = 10).periodStartDayOr(20))
+    }
+
+    @Test
+    fun `new household takes the creator's start day clamped to 1 to 28`() {
+        assertEquals(15, FamilyModels.newHouseholdMap("h1", "Ev", "anne", "Ayşe", "TRY", 5L, 15)["periodStartDay"])
+        assertEquals(28, FamilyModels.newHouseholdMap("h1", "Ev", "anne", "Ayşe", "TRY", 5L, 31)["periodStartDay"])
+        assertEquals(1, FamilyModels.newHouseholdMap("h1", "Ev", "anne", "Ayşe", "TRY", 5L, 0)["periodStartDay"])
+        assertEquals(15, FamilyModels.householdFromMap("h1", FamilyModels.newHouseholdMap("h1", "Ev", "anne", "Ayşe", "TRY", 5L, 15))!!.periodStartDay)
+    }
+
     // ---------- Limitler ----------
 
     @Test

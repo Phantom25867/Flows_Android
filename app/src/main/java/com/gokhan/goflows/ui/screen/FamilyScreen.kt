@@ -115,16 +115,27 @@ data class FamilyCardSummary(
 internal fun familyCurrencyOf(household: Household): AppCurrency =
     AppCurrency.fromCode(household.mainCurrency) ?: CurrencyPreference.main
 
+/**
+ * Ailenin dönem başlangıç günü: ailenin ortak günü (`periodStartDay`), eski ailelerde üyenin kendi
+ * bütçe başlangıç günü.
+ */
+internal fun familyStartDayOf(household: Household): Int = household.periodStartDayOr(BudgetPeriod.startDay)
+
+/** Bir anın ait olduğu aile dönemi (yıl, ay), ailenin dönem başlangıç gününe göre. */
+internal fun familyPeriodOf(household: Household, millis: Long): Pair<Int, Int> =
+    periodYearMonthOf(millis, familyStartDayOf(household))
+
 /** Kart ve özet için bu dönemin aile toplamları. */
 internal fun familySummaryOf(state: FamilyRepository.State, rates: ExchangeRates?): FamilyModels.Summary? {
     val household = state.household ?: return null
+    val startDay = familyStartDayOf(household)
     return FamilyModels.summarize(
         transactions = state.transactions,
         household = household,
         limits = state.limits,
         rates = rates,
-        period = yearMonthOf(System.currentTimeMillis()),
-        periodOf = ::yearMonthOf
+        period = periodYearMonthOf(System.currentTimeMillis(), startDay),
+        periodOf = { millis -> periodYearMonthOf(millis, startDay) }
     )
 }
 
@@ -259,6 +270,7 @@ internal fun FamilyScreen(
                         familyCurrency = familyCurrency,
                         busy = busy,
                         onRename = { name -> runAction { repository.rename(name) } },
+                        onSetPeriodStartDay = { day -> runAction { repository.setPeriodStartDay(day) } },
                         onCreateInvite = { onCreated -> runAction { onCreated(repository.createInvite()) } },
                         onMakeAdmin = { uid -> runAction { repository.transferAdmin(uid) } },
                         onRemove = { uid -> runAction { repository.removeMember(uid) } },
@@ -281,7 +293,9 @@ internal fun FamilyScreen(
             else -> NoFamilyContent(
                 defaultCurrency = defaultCurrency,
                 busy = busy,
-                onCreate = { name, currency -> runAction { repository.createHousehold(name, myName, currency.code) } },
+                onCreate = { name, currency ->
+                    runAction { repository.createHousehold(name, myName, currency.code, BudgetPeriod.startDay) }
+                },
                 onJoin = { code ->
                     runAction {
                         when (repository.join(code, myName)) {
@@ -300,20 +314,23 @@ internal fun FamilyScreen(
 
     if (household != null && (creating || editing != null)) {
         val existing = editing
+        // Kaydı yalnızca ekleyen ya da yönetici değiştirir; diğerleri salt-okunur görür.
+        val canEdit = existing == null || household.canEdit(existing, myUid)
         FamilyTransactionDialog(
             existing = existing,
             familyCurrency = familyCurrencyOf(household),
             addedBy = existing?.let { memberDisplayName(household, it.createdBy) },
+            readOnly = !canEdit,
             onDismiss = {
                 creating = false
                 editing = null
             },
             onSave = { entity ->
-                repository.saveTransaction(FamilyTransaction(entity, existing?.createdBy ?: myUid))
+                if (canEdit) repository.saveTransaction(FamilyTransaction(entity, existing?.createdBy ?: myUid))
                 creating = false
                 editing = null
             },
-            onDelete = existing?.let { tx ->
+            onDelete = existing?.takeIf { canEdit }?.let { tx ->
                 {
                     repository.deleteTransaction(tx.id)
                     editing = null
@@ -565,7 +582,7 @@ private fun FamilySummaryTab(
     familyCurrency: AppCurrency,
     rates: ExchangeRates?
 ) {
-    val period = yearMonthOf(System.currentTimeMillis())
+    val period = familyPeriodOf(household, System.currentTimeMillis())
     val summary = remember(state.transactions, household, state.limits, rates, period) {
         familySummaryOf(state, rates)
     } ?: return
@@ -740,6 +757,7 @@ private fun FamilyTransactionDialog(
     existing: FamilyTransaction?,
     familyCurrency: AppCurrency,
     addedBy: String?,
+    readOnly: Boolean,
     onDismiss: () -> Unit,
     onSave: (TransactionEntity) -> Unit,
     onDelete: (() -> Unit)?
@@ -776,6 +794,9 @@ private fun FamilyTransactionDialog(
                 if (addedBy != null) {
                     Text(txt(R.string.fam_added_by, addedBy), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
                 }
+                if (readOnly) {
+                    Text(txt(R.string.fam_only_owner_edits), color = GoFlowsColors.orange, fontSize = 12.sp)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(TransactionType.EXPENSE to txt(R.string.gider), TransactionType.INCOME to txt(R.string.gelir)).forEach { (option, label) ->
                         val selected = option == type
@@ -784,7 +805,7 @@ private fun FamilyTransactionDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(12.dp))
-                                .clickable {
+                                .clickable(enabled = !readOnly) {
                                     type = option
                                     // Tür değişince o türün yerleşik kategorisine geçilir.
                                     val ids = if (option == TransactionType.INCOME) FamilyModels.INCOME_CATEGORY_IDS else FamilyModels.EXPENSE_CATEGORY_IDS
@@ -808,6 +829,7 @@ private fun FamilyTransactionDialog(
                     value = title,
                     onValueChange = { if (it.length <= 200) title = it },
                     singleLine = true,
+                    readOnly = readOnly,
                     label = { Text(txt(R.string.fam_tx_title)) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     colors = dialogFieldColors(),
@@ -817,6 +839,7 @@ private fun FamilyTransactionDialog(
                     value = amountText,
                     onValueChange = { if (it.length <= 16) amountText = it },
                     singleLine = true,
+                    readOnly = readOnly,
                     label = { Text(txt(R.string.fam_tx_amount)) },
                     suffix = { Text(currency.symbol, color = GoFlowsColors.textSecondary) },
                     isError = amountText.isNotBlank() && amount == null,
@@ -824,7 +847,7 @@ private fun FamilyTransactionDialog(
                     colors = dialogFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
-                CurrencyDropdown(currency = currency, enabled = true, onSelect = { currency = it })
+                CurrencyDropdown(currency = currency, enabled = !readOnly, onSelect = { currency = it })
 
                 Text(txt(R.string.fam_tx_category), color = GoFlowsColors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 categories.chunked(2).forEach { row ->
@@ -835,7 +858,7 @@ private fun FamilyTransactionDialog(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .clickable { categoryId = option.id },
+                                    .clickable(enabled = !readOnly) { categoryId = option.id },
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (selected) GoFlowsColors.cardActive else GoFlowsColors.surface,
                                 border = BorderStroke(1.dp, if (selected) option.accentColor else GoFlowsColors.divider)
@@ -862,7 +885,7 @@ private fun FamilyTransactionDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable {
+                        .clickable(enabled = !readOnly) {
                             val cal = Calendar.getInstance().apply { timeInMillis = timestamp }
                             android.app.DatePickerDialog(
                                 context,
@@ -892,13 +915,14 @@ private fun FamilyTransactionDialog(
                 OutlinedTextField(
                     value = note,
                     onValueChange = { if (it.length <= 2000) note = it },
+                    readOnly = readOnly,
                     label = { Text(txt(R.string.fam_tx_note)) },
                     maxLines = 4,
                     colors = dialogFieldColors(),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (onDelete != null) {
+                if (onDelete != null && !readOnly) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Text(txt(R.string.fam_tx_delete), color = GoFlowsColors.red)
                     }
@@ -906,49 +930,58 @@ private fun FamilyTransactionDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = {
-                    val value = amount ?: return@Button
-                    val label = categories.firstOrNull { it.id == categoryId }?.label.orEmpty()
-                    val entity = (old ?: TransactionEntity(
-                        id = UUID.randomUUID().toString(),
-                        title = "",
-                        amount = 0.0,
-                        currencyCode = currency.code,
-                        type = type,
-                        categoryId = categoryId,
-                        subCategoryId = null,
-                        accountId = FamilyModels.FAMILY_ACCOUNT_ID,
-                        timestamp = timestamp,
-                        note = "",
-                        isRecurring = false,
-                        recurringPeriod = null,
-                        receiptUri = null,
-                        paymentMethod = PaymentMethod.CASH.name,
-                        isAiScanned = false,
-                        recurringDayOfWeek = 1,
-                        recurringDayOfMonth = 1,
-                        recurringId = null
-                    )).copy(
-                        title = title.trim().ifEmpty { label },
-                        amount = value,
-                        currencyCode = currency.code,
-                        type = type,
-                        categoryId = categoryId,
-                        timestamp = timestamp,
-                        note = note.trim()
-                    )
-                    onSave(entity)
-                },
-                enabled = amount != null,
-                colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent, contentColor = GoFlowsColors.onAccent)
-            ) {
-                Text(txt(R.string.kaydet), fontWeight = FontWeight.Bold)
+            if (readOnly) {
+                // Salt-okunur görünüm: yalnızca kapatılır.
+                TextButton(onClick = onDismiss) {
+                    Text(txt(R.string.kapat), color = GoFlowsColors.textSecondary, fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                Button(
+                    onClick = {
+                        val value = amount ?: return@Button
+                        val label = categories.firstOrNull { it.id == categoryId }?.label.orEmpty()
+                        val entity = (old ?: TransactionEntity(
+                            id = UUID.randomUUID().toString(),
+                            title = "",
+                            amount = 0.0,
+                            currencyCode = currency.code,
+                            type = type,
+                            categoryId = categoryId,
+                            subCategoryId = null,
+                            accountId = FamilyModels.FAMILY_ACCOUNT_ID,
+                            timestamp = timestamp,
+                            note = "",
+                            isRecurring = false,
+                            recurringPeriod = null,
+                            receiptUri = null,
+                            paymentMethod = PaymentMethod.CASH.name,
+                            isAiScanned = false,
+                            recurringDayOfWeek = 1,
+                            recurringDayOfMonth = 1,
+                            recurringId = null
+                        )).copy(
+                            title = title.trim().ifEmpty { label },
+                            amount = value,
+                            currencyCode = currency.code,
+                            type = type,
+                            categoryId = categoryId,
+                            timestamp = timestamp,
+                            note = note.trim()
+                        )
+                        onSave(entity)
+                    },
+                    enabled = amount != null,
+                    colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent, contentColor = GoFlowsColors.onAccent)
+                ) {
+                    Text(txt(R.string.kaydet), fontWeight = FontWeight.Bold)
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+            if (!readOnly) {
+                TextButton(onClick = onDismiss) {
+                    Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+                }
             }
         }
     )
@@ -979,7 +1012,7 @@ private fun FamilyLimitsTab(
     rates: ExchangeRates?,
     onSaveLimits: (Map<String, Double>) -> Unit
 ) {
-    val period = yearMonthOf(System.currentTimeMillis())
+    val period = familyPeriodOf(household, System.currentTimeMillis())
     val summary = remember(state.transactions, household, state.limits, rates, period) { familySummaryOf(state, rates) }
     val spentById = summary?.categories?.associate { it.categoryId to it.spent }.orEmpty()
     var editingCategory by remember { mutableStateOf<TransactionCategory?>(null) }
@@ -1097,6 +1130,7 @@ private fun FamilyMembersTab(
     familyCurrency: AppCurrency,
     busy: Boolean,
     onRename: (String) -> Unit,
+    onSetPeriodStartDay: (Int) -> Unit,
     onCreateInvite: (onCreated: (FamilyModels.Invite) -> Unit) -> Unit,
     onMakeAdmin: (String) -> Unit,
     onRemove: (String) -> Unit,
@@ -1107,6 +1141,7 @@ private fun FamilyMembersTab(
     val iAmOwner = household.isOwner(myUid)
     var invite by remember(household.id) { mutableStateOf<FamilyModels.Invite?>(null) }
     var renaming by remember { mutableStateOf(false) }
+    var pickingPeriodDay by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<MemberConfirm?>(null) }
 
     LazyColumn(
@@ -1196,6 +1231,39 @@ private fun FamilyMembersTab(
                         }
                     }
                 }
+            }
+        }
+        item(key = "period") {
+            // Ailenin ortak dönem başlangıcı: yalnızca yönetici değiştirir, diğerleri salt-okunur görür.
+            val startDay = familyStartDayOf(household)
+            FamilyCard {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(enabled = iAmOwner && !busy) { pickingPeriodDay = true },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = GoFlowsColors.accent, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        txt(R.string.fam_period_start),
+                        color = GoFlowsColors.textPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        txt(R.string.ayin_gunu, startDay),
+                        color = if (iAmOwner) GoFlowsColors.accent else GoFlowsColors.textSecondary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (iAmOwner) {
+                        Icon(Icons.Default.ArrowDropDown, contentDescription = null, tint = GoFlowsColors.textSecondary)
+                    }
+                }
+                Text(txt(R.string.fam_period_start_hint), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
             }
         }
         item(key = "invite") {
@@ -1310,6 +1378,17 @@ private fun FamilyMembersTab(
         )
     }
 
+    if (pickingPeriodDay && iAmOwner) {
+        FamilyPeriodDayDialog(
+            selected = familyStartDayOf(household),
+            onSelect = { day ->
+                pickingPeriodDay = false
+                onSetPeriodStartDay(day)
+            },
+            onDismiss = { pickingPeriodDay = false }
+        )
+    }
+
     when (val c = confirm) {
         is MemberConfirm.Remove -> FamilyConfirmDialog(
             title = txt(R.string.fam_remove_member),
@@ -1349,6 +1428,53 @@ private fun FamilyMembersTab(
         )
         null -> Unit
     }
+}
+
+/** Ailenin dönem başlangıç günü seçici (1–28). */
+@Composable
+private fun FamilyPeriodDayDialog(selected: Int, onSelect: (Int) -> Unit, onDismiss: () -> Unit) {
+    KeyboardAwareDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(txt(R.string.fam_period_start), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                (FamilyModels.MIN_PERIOD_START_DAY..FamilyModels.MAX_PERIOD_START_DAY).chunked(7).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        row.forEach { day ->
+                            val isSelected = day == selected
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable { onSelect(day) },
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (isSelected) GoFlowsColors.accent else GoFlowsColors.surface,
+                                border = BorderStroke(1.dp, if (isSelected) GoFlowsColors.accent else GoFlowsColors.divider)
+                            ) {
+                                Text(
+                                    day.toString(),
+                                    color = if (isSelected) GoFlowsColors.onAccent else GoFlowsColors.textPrimary,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(vertical = 9.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(txt(R.string.fam_period_start_hint), color = GoFlowsColors.textSecondary, fontSize = 11.sp)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
+            }
+        }
+    )
 }
 
 @Composable

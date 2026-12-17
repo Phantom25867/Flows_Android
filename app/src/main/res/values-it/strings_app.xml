@@ -732,6 +732,11 @@
     <string name="fam_err_full">Impossibile unirsi: la famiglia potrebbe essere al completo o il codice non è più valido.</string>
     <string name="fam_err_denied">Il server non ha accettato questa operazione. Aggiorna l\'app e riprova; se continua, scrivici.</string>
     <string name="fam_sync_error">Alcune modifiche della famiglia non sono state salvate. Tocca per chiudere.</string>
+    <string name="fam_also_add">Aggiungi anche alla famiglia</string>
+    <string name="fam_also_add_hint">Una copia di questa voce viene aggiunta anche al budget familiare.</string>
+    <string name="fam_only_owner_edits">Solo chi ha aggiunto questa voce o l\'amministratore può modificarla.</string>
+    <string name="fam_period_start">Inizio del periodo familiare</string>
+    <string name="fam_period_start_hint">Il riepilogo e i limiti della famiglia usano questo giorno per tutti. Solo l\'amministratore può cambiarlo.</string>
     <string name="aylik_toplam_butce">Budget mensile totale</string>
     <string name="aylik_toplam_butce_yok">Imposta un limite di spesa per tutto il periodo</string>
     <string name="aylik_toplam_butce_gunluk">Puoi spendere %1$s al giorno fino alla fine del periodo</string>
