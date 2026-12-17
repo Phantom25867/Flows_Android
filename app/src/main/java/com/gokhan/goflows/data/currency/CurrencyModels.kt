@@ -4,6 +4,10 @@ import java.text.Collator
 import java.util.Currency
 import java.util.Locale
 
+/** Listeyi [pinned] en başta olacak şekilde döndürür; [pinned] null ya da listede yoksa liste aynen kalır. */
+fun <T> List<T>.pinnedFirst(pinned: T?): List<T> =
+    if (pinned == null || pinned !in this) this else listOf(pinned) + filter { it != pinned }
+
 /**
  * Uygulamanın desteklediği para birimleri.
  * Saf Kotlin tutulur (Android bağımlılığı yok) ki JVM testleriyle doğrulanabilsin.
@@ -81,6 +85,9 @@ enum class AppCurrency(
             INR, KRW, SEK, MXN, NZD, NOK, TWD, BRL, ZAR, PLN,
             DKK, TRY, HUF, CZK, RON, AZN
         )
+
+        /** [byUsage] sırası; [pinned] verilirse en başta (ör. ilk açılışta seçilen para birimi). */
+        fun pickerOrder(pinned: AppCurrency?): List<AppCurrency> = byUsage.pinnedFirst(pinned)
     }
 }
 
@@ -141,6 +148,10 @@ enum class AppCountry(
         fun fromName(value: String?): AppCountry =
             entries.firstOrNull { it.storageName.equals(value?.trim(), ignoreCase = true) } ?: TURKEY
 
+        /** Kayıtlı ülke adına uyan ülke; bilinmiyorsa null (varsayılana düşmez). */
+        fun fromStorageOrNull(value: String?): AppCountry? =
+            entries.firstOrNull { it.storageName.equals(value?.trim(), ignoreCase = true) }
+
         /** Cihazın bölgesine uyan ülke (ilk kurulumda varsayılan için); bilinmiyorsa null. */
         fun fromRegion(regionCode: String?): AppCountry? =
             entries.firstOrNull { it.locale.country.equals(regionCode, ignoreCase = true) }
@@ -148,6 +159,13 @@ enum class AppCountry(
         /** Yeni kullanıcı için varsayılan ülke: cihaz bölgesi, desteklenmiyorsa ABD. */
         fun deviceDefault(regionCode: String? = Locale.getDefault().country): AppCountry =
             fromRegion(regionCode) ?: USA
+
+        /**
+         * İlk açılış sorusunda önce seçili gelecek ülke: verilen bölgelerden ilk desteklenen
+         * (sırayla SIM ülkesi, mobil şebeke ülkesi, sistem bölgesi); hiçbiri uymazsa ABD.
+         */
+        fun firstLaunchGuess(vararg regionCodes: String?): AppCountry =
+            regionCodes.firstNotNullOfOrNull { code -> code?.takeIf { it.isNotBlank() }?.let(::fromRegion) } ?: USA
 
         /** Seçim listesi için [locale] diline göre alfabetik sıralı ülkeler. */
         fun sortedFor(locale: Locale): List<AppCountry> {

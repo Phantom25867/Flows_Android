@@ -89,4 +89,26 @@ class CurrencyModelsTest {
         assertEquals(AppCurrency.entries.toSet(), AppCurrency.byUsage.toSet())
         assertEquals(AppCurrency.entries.size, AppCurrency.byUsage.size)
     }
+
+    @Test
+    fun `ilk acilista ulke SIM sonra sebeke sonra sistem bolgesinden tahmin edilir`() {
+        assertEquals(AppCountry.GERMANY, AppCountry.firstLaunchGuess("de", "tr", "US"))
+        assertEquals(AppCountry.TURKEY, AppCountry.firstLaunchGuess("", "tr", "US"))
+        assertEquals(AppCountry.TURKEY, AppCountry.firstLaunchGuess(null, null, "TR"))
+        // Desteklenmeyen SIM ülkesi atlanır.
+        assertEquals(AppCountry.JAPAN, AppCountry.firstLaunchGuess("zz", null, "JP"))
+        assertEquals(AppCountry.USA, AppCountry.firstLaunchGuess(null, "", null))
+    }
+
+    @Test
+    fun `ilk secim listede en uste alinir kalani sirasini korur`() {
+        val order = AppCurrency.pickerOrder(AppCurrency.TRY)
+        assertEquals(AppCurrency.TRY, order.first())
+        assertEquals(AppCurrency.byUsage.filter { it != AppCurrency.TRY }, order.drop(1))
+        assertEquals(AppCurrency.byUsage, AppCurrency.pickerOrder(null))
+        assertEquals(listOf(3, 1, 2), listOf(1, 2, 3).pinnedFirst(3))
+        assertEquals(listOf(1, 2, 3), listOf(1, 2, 3).pinnedFirst(9))
+        assertEquals(AppCountry.TURKEY, AppCountry.fromStorageOrNull(AppCountry.TURKEY.storageName))
+        assertEquals(null, AppCountry.fromStorageOrNull("Narnia"))
+    }
 }

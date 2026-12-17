@@ -783,3 +783,5 @@ gonderim_saati	Erinnerungszeit
 gunluk_hatirlatici_metin	Du hast heute noch nichts erfasst. Vergiss nicht, deine Ausgaben einzutragen!
 gunluk_hatirlatici_test	Erinnerung jetzt testen
 n_3_acik	%1$s/3 an
+region_setup_country_hint	Wähle das Land, in dem du die App nutzt. Beträge werden im Format dieses Landes angezeigt.
+region_setup_currency_hint	Wir haben die Währung deines Landes vorgeschlagen. Ändere sie bei Bedarf; das geht auch später in den Einstellungen.

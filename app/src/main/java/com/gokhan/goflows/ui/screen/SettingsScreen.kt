@@ -270,6 +270,7 @@ import androidx.core.content.FileProvider
 import com.gokhan.goflows.data.model.TransactionType
 import com.gokhan.goflows.data.currency.AppCountry
 import com.gokhan.goflows.data.currency.AppCurrency
+import com.gokhan.goflows.data.currency.pinnedFirst
 
 
 import com.gokhan.goflows.settings.SettingsPreferences
@@ -1961,7 +1962,8 @@ fun SettingsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    AppCurrency.byUsage.forEach { cur ->
+                    // İlk açılışta seçilen para birimi en üstte, kalanı kullanım sırasıyla.
+                    AppCurrency.pickerOrder(AppCurrency.fromCode(userPrefs?.getString(REGION_SETUP_CURRENCY_KEY, null))).forEach { cur ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -2049,7 +2051,10 @@ fun SettingsScreen(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    AppCountry.sortedFor(uiLocale).forEach { cnt ->
+                    // İlk açılışta seçilen ülke en üstte, kalanı alfabetik.
+                    AppCountry.sortedFor(uiLocale)
+                        .pinnedFirst(userPrefs?.getString(REGION_SETUP_COUNTRY_KEY, null)?.let { AppCountry.fromStorageOrNull(it) })
+                        .forEach { cnt ->
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

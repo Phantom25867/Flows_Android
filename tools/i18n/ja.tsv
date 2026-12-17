@@ -767,3 +767,5 @@ gonderim_saati	通知時刻
 gunluk_hatirlatici_metin	今日はまだ記録がありません。支出の記録を忘れずに！
 gunluk_hatirlatici_test	今すぐリマインダーをテスト
 n_3_acik	%1$s/3 オン
+region_setup_country_hint	アプリを使う国を選択してください。金額はその国の形式で表示されます。
+region_setup_currency_hint	お住まいの国の通貨を提案しました。必要なら変更してください。後から設定でも変更できます。

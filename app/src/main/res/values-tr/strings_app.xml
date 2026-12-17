@@ -754,6 +754,8 @@
     <string name="gunluk_hatirlatici_metin">Bugün henüz kayıt girmedin. Harcamalarını eklemeyi unutma!</string>
     <string name="gunluk_hatirlatici_test">Hatırlatıcıyı şimdi test et</string>
     <string name="n_3_acik">%1$s/3 açık</string>
+    <string name="region_setup_country_hint">Uygulamayı kullandığın ülkeyi seç. Tutarlar bu ülkenin biçiminde gösterilir.</string>
+    <string name="region_setup_currency_hint">Seçtiğin ülkenin para birimini önerdik. İstersen değiştir; sonra Ayarlar\'dan da değiştirebilirsin.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Tekrarlayan ödemeler vadesinden %1$s gün önce hatırlatılır</item>
         <item quantity="other">Tekrarlayan ödemeler vadesinden %1$s gün önce hatırlatılır</item>

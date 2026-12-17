@@ -112,10 +112,28 @@ fun GoFlowsMainScreen(
     // Yeni kullanıcıda ülke ve para birimi cihaz bölgesinden gelir (desteklenmiyorsa ABD / USD).
     // Bölge sistem yerel ayarından okunur: uygulamaya özel dil seçiliyse (Android 13+) Locale.getDefault()
     // bölgesiz "pl" / "tr" olur ve kullanıcı yanlışlıkla ABD / USD ile başlardı.
+    // Uygulamanın indirildiği ülkeyi Play doğrudan vermez; en yakın işaret SIM kartın ülkesi, sonra
+    // mobil şebekenin ülkesi, en son sistem bölgesidir (izin gerekmez). Tablet/Wi-Fi cihazda sistem bölgesi kalır.
     val deviceCountry = remember {
         val systemRegion = android.content.res.Resources.getSystem().configuration.locales[0]?.country
-        AppCountry.deviceDefault(systemRegion?.takeIf { it.isNotBlank() } ?: java.util.Locale.getDefault().country)
+        val telephony = context.getSystemService(android.telephony.TelephonyManager::class.java)
+        AppCountry.firstLaunchGuess(
+            runCatching { telephony?.simCountryIso }.getOrNull(),
+            runCatching { telephony?.networkCountryIso }.getOrNull(),
+            systemRegion,
+            java.util.Locale.getDefault().country
+        )
     }
+    // Bu kullanıcının bu cihazda kayıtlı bölgesel ayarı yoksa ilk açılışta ülke ve para birimi sorulur.
+    // Değer aşağıdaki kayıttan önce okunur; mevcut kullanıcılara soru gelmez.
+    // Soru cevaplanmadan uygulama kapanırsa bir sonraki açılışta yine sorulur.
+    var needsRegionSetup by rememberSaveable {
+        mutableStateOf(
+            prefs.getBoolean(REGION_SETUP_PENDING_KEY, false) ||
+                (prefs.getString("currency", null) == null && prefs.getString("profile_country", null) == null)
+        )
+    }
+    LaunchedEffect(needsRegionSetup) { prefs.edit { putBoolean(REGION_SETUP_PENDING_KEY, needsRegionSetup) } }
     var currency by rememberSaveable { mutableStateOf(prefs.getString("currency", null) ?: deviceCountry.defaultCurrency.displayLabel) }
     var country by rememberSaveable { mutableStateOf(prefs.getString("profile_country", null) ?: deviceCountry.storageName) }
 
@@ -420,7 +438,9 @@ fun GoFlowsMainScreen(
         country = country,
         onCountryChange = { country = it },
         settingsPrefs = settingsPrefs,
-        settingsState = settingsState
+        settingsState = settingsState,
+        // Hesabın bulutta zaten ayarı varsa (yeni cihaz / yeniden kurulum) ilk açılış sorusu kapanır.
+        onExistingCloudSettings = { needsRegionSetup = false }
     )
 
     var editorInitialType by remember { mutableStateOf<TransactionType?>(null) }
@@ -1506,6 +1526,22 @@ fun GoFlowsMainScreen(
                 defaultCurrency = mainCurrency,
                 rates = exchangeRates,
                 onBack = { showFamily = false }
+            )
+        }
+
+        if (needsRegionSetup) {
+            RegionSetupDialog(
+                guessedCountry = deviceCountry,
+                onDone = { chosenCountry, chosenCurrency ->
+                    needsRegionSetup = false
+                    // İlk seçimler Ayarlar'daki listelerde en üstte gösterilir.
+                    prefs.edit {
+                        putString(REGION_SETUP_COUNTRY_KEY, chosenCountry.storageName)
+                        putString(REGION_SETUP_CURRENCY_KEY, chosenCurrency.code)
+                    }
+                    country = chosenCountry.storageName
+                    requestMainCurrencyChange(chosenCurrency)
+                }
             )
         }
 

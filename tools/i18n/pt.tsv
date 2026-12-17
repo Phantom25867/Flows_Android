@@ -799,3 +799,5 @@ gonderim_saati	Horário do lembrete
 gunluk_hatirlatici_metin	Você ainda não registrou nada hoje. Não esqueça de adicionar seus gastos!
 gunluk_hatirlatici_test	Testar o lembrete agora
 n_3_acik	%1$s/3 ativados
+region_setup_country_hint	Escolha o país onde você usa o app. Os valores são exibidos no formato desse país.
+region_setup_currency_hint	Sugerimos a moeda do seu país. Altere se quiser; você também pode mudar depois em Configurações.
