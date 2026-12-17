@@ -730,7 +730,13 @@
     <string name="fam_err_code_expired">Ce code d\'invitation a expiré. Demandes-en un nouveau.</string>
     <string name="fam_err_already">Tu fais déjà partie d\'une famille. Quitte-la d\'abord.</string>
     <string name="fam_err_full">Impossible de rejoindre : la famille est peut-être complète ou le code n\'est plus valable.</string>
+    <string name="fam_err_denied">Le serveur n\'a pas accepté cette action. Mets l\'appli à jour et réessaie ; si cela continue, écris-nous.</string>
     <string name="fam_sync_error">Certaines modifications familiales n\'ont pas pu être enregistrées. Touche pour fermer.</string>
+    <string name="fam_also_add">Ajouter aussi à la famille</string>
+    <string name="fam_also_add_hint">Une copie de cette opération est aussi ajoutée au budget familial.</string>
+    <string name="fam_only_owner_edits">Seule la personne qui a ajouté cette opération ou l\'administrateur peut la modifier.</string>
+    <string name="fam_period_start">Début de période de la famille</string>
+    <string name="fam_period_start_hint">Le résumé et les limites de la famille utilisent ce jour pour tout le monde. Seul l\'administrateur peut le modifier.</string>
     <string name="aylik_toplam_butce">Budget mensuel total</string>
     <string name="aylik_toplam_butce_yok">Fixe une limite de dépenses pour toute la période</string>
     <string name="aylik_toplam_butce_gunluk">Tu peux dépenser %1$s par jour jusqu\'à la fin de la période</string>

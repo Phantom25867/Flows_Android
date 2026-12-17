@@ -730,7 +730,13 @@
     <string name="fam_err_code_expired">This invite code has expired. Ask for a new one.</string>
     <string name="fam_err_already">You already belong to a family. Leave it first.</string>
     <string name="fam_err_full">Couldn\'t join: the family may be full or the code is no longer valid.</string>
+    <string name="fam_err_denied">The server didn\'t accept this action. Update the app and try again; if it keeps happening, let us know.</string>
     <string name="fam_sync_error">Some family changes couldn\'t be saved. Tap to dismiss.</string>
+    <string name="fam_also_add">Also add to family</string>
+    <string name="fam_also_add_hint">A copy of this entry is also added to the family budget.</string>
+    <string name="fam_only_owner_edits">Only the person who added this entry or the admin can change it.</string>
+    <string name="fam_period_start">Family period start</string>
+    <string name="fam_period_start_hint">The family summary and limits use this day for everyone. Only the admin can change it.</string>
     <string name="aylik_toplam_butce">Monthly total budget</string>
     <string name="aylik_toplam_butce_yok">Set one spending limit for the whole period</string>
     <string name="aylik_toplam_butce_gunluk">You can spend %1$s a day for the rest of the period</string>

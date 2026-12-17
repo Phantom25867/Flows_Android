@@ -730,7 +730,13 @@
     <string name="fam_err_code_expired">Dieser Einladungscode ist abgelaufen. Bitte um einen neuen.</string>
     <string name="fam_err_already">Du gehörst schon zu einer Familie. Verlasse sie zuerst.</string>
     <string name="fam_err_full">Beitritt fehlgeschlagen: Die Familie ist vielleicht voll oder der Code nicht mehr gültig.</string>
+    <string name="fam_err_denied">Der Server hat diese Aktion nicht angenommen. Aktualisiere die App und versuch es erneut; wenn es weiter passiert, schreib uns.</string>
     <string name="fam_sync_error">Einige Familienänderungen konnten nicht gespeichert werden. Zum Schließen tippen.</string>
+    <string name="fam_also_add">Auch zur Familie hinzufügen</string>
+    <string name="fam_also_add_hint">Eine Kopie dieses Eintrags wird auch zum Familienbudget hinzugefügt.</string>
+    <string name="fam_only_owner_edits">Nur die Person, die diesen Eintrag hinzugefügt hat, oder der Admin kann ihn ändern.</string>
+    <string name="fam_period_start">Beginn des Familienzeitraums</string>
+    <string name="fam_period_start_hint">Familienübersicht und Limits richten sich für alle nach diesem Tag. Nur der Admin kann ihn ändern.</string>
     <string name="aylik_toplam_butce">Monatliches Gesamtbudget</string>
     <string name="aylik_toplam_butce_yok">Lege ein Ausgabenlimit für den ganzen Zeitraum fest</string>
     <string name="aylik_toplam_butce_gunluk">Du kannst bis Periodenende %1$s pro Tag ausgeben</string>

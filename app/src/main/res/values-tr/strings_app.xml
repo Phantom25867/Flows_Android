@@ -730,7 +730,13 @@
     <string name="fam_err_code_expired">Bu davet kodunun süresi dolmuş. Yeni bir kod iste.</string>
     <string name="fam_err_already">Zaten bir aileye üyesin. Önce o aileden ayrılmalısın.</string>
     <string name="fam_err_full">Katılınamadı: aile dolu olabilir ya da kod artık geçerli değil.</string>
+    <string name="fam_err_denied">Sunucu bu işlemi kabul etmedi. Uygulamayı güncelleyip tekrar dene; sürerse bize yaz.</string>
     <string name="fam_sync_error">Bazı aile değişiklikleri kaydedilemedi. Dokunarak kapat.</string>
+    <string name="fam_also_add">Aileye de ekle</string>
+    <string name="fam_also_add_hint">Kaydın bir kopyası aile bütçesine de eklenir.</string>
+    <string name="fam_only_owner_edits">Bu kaydı yalnızca ekleyen kişi ya da yönetici değiştirebilir.</string>
+    <string name="fam_period_start">Ailenin dönem başlangıcı</string>
+    <string name="fam_period_start_hint">Aile özeti ve limitleri herkes için bu güne göre hesaplanır. Yalnızca yönetici değiştirebilir.</string>
     <string name="aylik_toplam_butce">Aylık Toplam Bütçe</string>
     <string name="aylik_toplam_butce_yok">Dönemin tamamı için tek bir harcama sınırı koy</string>
     <string name="aylik_toplam_butce_gunluk">Dönem sonuna kadar günde %1$s harcayabilirsin</string>

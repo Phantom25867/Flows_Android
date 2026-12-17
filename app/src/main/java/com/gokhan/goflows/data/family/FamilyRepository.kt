@@ -151,11 +151,14 @@ class FamilyRepository(
 
     // ---------- Aile kurma ve davet ----------
 
-    /** Yeni aile kurar; kullanıcı zaten bir aileye üyeyse [AlreadyInFamilyException] fırlatır. */
-    suspend fun createHousehold(name: String, myName: String, mainCurrency: String): Household {
+    /**
+     * Yeni aile kurar; kullanıcı zaten bir aileye üyeyse [AlreadyInFamilyException] fırlatır.
+     * [periodStartDay]: kurucunun kişisel bütçe başlangıç günü; ailenin ortak dönem başlangıcı olur.
+     */
+    suspend fun createHousehold(name: String, myName: String, mainCurrency: String, periodStartDay: Int): Household {
         if (current != null || findMyHouseholdsOnServer().isNotEmpty()) throw AlreadyInFamilyException()
         val id = UUID.randomUUID().toString()
-        val data = FamilyModels.newHouseholdMap(id, name, uid, myName, mainCurrency, System.currentTimeMillis())
+        val data = FamilyModels.newHouseholdMap(id, name, uid, myName, mainCurrency, System.currentTimeMillis(), periodStartDay)
         awaitServer { householdRef(id).set(withMeta(data)).await() }
         return FamilyModels.householdFromMap(id, data)!!
     }
@@ -252,6 +255,15 @@ class FamilyRepository(
         awaitServer { householdRef(household.id).update(withMeta(mapOf("name" to clean))).await() }
     }
 
+    /** Ailenin ortak dönem başlangıç gününü değiştirir (yalnızca yönetici; 1–28). */
+    suspend fun setPeriodStartDay(day: Int) {
+        val household = current ?: return
+        if (!household.isOwner(uid)) return
+        val clean = FamilyModels.clampPeriodStartDay(day)
+        if (household.periodStartDay == clean) return
+        awaitServer { householdRef(household.id).update(withMeta(mapOf("periodStartDay" to clean))).await() }
+    }
+
     /** Yönetici aileyi siler: işlemler, limitler, bilinen davet kodları, en son aile belgesi. */
     suspend fun deleteHousehold() {
         val household = current ?: return
@@ -298,17 +310,25 @@ class FamilyRepository(
 
     // ---------- İşlemler ve limitler (beklenmeyen yazımlar) ----------
 
-    /** İşlemi kaydeder; yeni kayıtta ekleyen bu kullanıcıdır, düzenlemede ekleyen değişmez. */
+    /**
+     * İşlemi kaydeder; yeni kayıtta ekleyen bu kullanıcıdır, düzenlemede ekleyen değişmez.
+     * Var olan kaydı yalnızca ekleyen ya da yönetici değiştirebilir (kurallar da reddeder).
+     */
     fun saveTransaction(tx: FamilyTransaction) {
         val household = current ?: return
+        val stored = _state.value.transactions.firstOrNull { it.id == tx.id }
+        if (stored != null && !household.canEdit(stored, uid)) return
         val createdBy = tx.createdBy.ifBlank { uid }
         transactionsOf(household.id).document(tx.id)
             .set(withMeta(FamilyModels.transactionToMap(tx.copy(createdBy = createdBy))))
             .addOnFailureListener { reportError("Aile işlemi yazılamadı", it) }
     }
 
+    /** Kaydı yalnızca ekleyen ya da yönetici silebilir (kurallar da reddeder). */
     fun deleteTransaction(id: String) {
         val household = current ?: return
+        val stored = _state.value.transactions.firstOrNull { it.id == id }
+        if (stored != null && !household.canEdit(stored, uid)) return
         transactionsOf(household.id).document(id).delete()
             .addOnFailureListener { reportError("Aile işlemi silinemedi", it) }
     }

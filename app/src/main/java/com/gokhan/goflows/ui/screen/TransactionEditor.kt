@@ -256,7 +256,12 @@ internal fun TransactionEditorSheet(
     onSave: (TransactionItem) -> Unit,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
-    onCustomCategoryDeleted: (String) -> Unit = {}
+    onCustomCategoryDeleted: (String) -> Unit = {},
+    /**
+     * Kullanıcı bir aileye üyeyse dolu: "Aileye de ekle" açıkken kaydedilen yeni gelir/giderin
+     * aileye eklenecek kopyası için çağrılır (kişisel kayıt [onSave] ile her zamanki gibi kaydedilir).
+     */
+    onAlsoAddToFamily: ((TransactionItem) -> Unit)? = null
 ) {
     val editorContext = LocalContext.current
     var showUnsavedDialog by remember { mutableStateOf(false) }
@@ -400,6 +405,10 @@ internal fun TransactionEditorSheet(
     var showRecurringSettings by remember { mutableStateOf(false) }
     // İşlemin tarihi: mevcut kayıtta kendi tarihi, yeni kayıtta şu an. Kullanıcı geçmiş bir günü seçebilir.
     var pickedTimestamp by remember { mutableLongStateOf(existingItem?.timestampMillis ?: System.currentTimeMillis()) }
+    // "Aileye de ekle": yalnızca aile üyesi yeni gelir/gider eklerken görünür, varsayılan kapalı.
+    var alsoAddToFamily by remember { mutableStateOf(false) }
+    val familyOptionVisible = onAlsoAddToFamily != null && existingItem == null &&
+        (type == TransactionType.EXPENSE || type == TransactionType.INCOME)
     var draftRecurringAmount by remember { mutableStateOf("") }
     var draftRecurringFrequency by remember { mutableStateOf(RecurringFrequency.MONTHLY) }
     var draftRecurringDayOfWeek by remember { mutableIntStateOf(1) }
@@ -1521,6 +1530,41 @@ internal fun TransactionEditorSheet(
             }
         }
 
+        if (familyOptionVisible) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(GoFlowsColors.surface)
+                    .clickable { alsoAddToFamily = !alsoAddToFamily }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    Icons.Default.FamilyRestroom,
+                    contentDescription = null,
+                    tint = if (alsoAddToFamily) GoFlowsColors.accent else GoFlowsColors.textSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(txt(R.string.fam_also_add), color = GoFlowsColors.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(txt(R.string.fam_also_add_hint), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                }
+                Spacer(Modifier.width(8.dp))
+                Switch(
+                    checked = alsoAddToFamily,
+                    onCheckedChange = { alsoAddToFamily = it },
+                    colors = SwitchDefaults.colors(
+                        checkedThumbColor = GoFlowsColors.onAccent,
+                        checkedTrackColor = GoFlowsColors.accent,
+                        uncheckedThumbColor = GoFlowsColors.textSecondary,
+                        uncheckedTrackColor = GoFlowsColors.cardActive
+                    )
+                )
+            }
+        }
+
         if (showRecurringSettings) {
             val weekDays = (1..7).map { weekdayName(it) }
             KeyboardAwareDialog(
@@ -1867,6 +1911,7 @@ internal fun TransactionEditorSheet(
                         } else existingItem?.recurringId
                     )
                     onSave(result)
+                    if (alsoAddToFamily && familyOptionVisible) onAlsoAddToFamily?.invoke(result)
                 },
                 enabled = isValid,
                 modifier = Modifier
@@ -1936,6 +1981,7 @@ internal fun TransactionEditorSheet(
                             } else existingItem?.recurringId
                         )
                         onSave(result)
+                        if (alsoAddToFamily && familyOptionVisible) onAlsoAddToFamily?.invoke(result)
                     },
                     enabled = isValid,
                     colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent),

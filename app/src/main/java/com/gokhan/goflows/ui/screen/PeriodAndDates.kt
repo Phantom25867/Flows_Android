@@ -19,11 +19,17 @@ internal object BudgetPeriod {
 }
 
 /** Bir anın ait olduğu bütçe dönemi (yıl, ay). Başlangıç günü 1 ise takvim ayıyla aynıdır. */
-internal fun yearMonthOf(millis: Long): Pair<Int, Int> {
+internal fun yearMonthOf(millis: Long): Pair<Int, Int> = periodYearMonthOf(millis, BudgetPeriod.startDay)
+
+/**
+ * Verilen başlangıç gününe göre bir anın ait olduğu dönem (yıl, ay). Kişisel dönem [yearMonthOf];
+ * ailenin ortak dönemi (ailenin `periodStartDay` günü) bununla hesaplanır.
+ */
+internal fun periodYearMonthOf(millis: Long, startDay: Int): Pair<Int, Int> {
     val cal = Calendar.getInstance().apply { timeInMillis = millis }
     val year = cal.get(Calendar.YEAR)
     val month = cal.get(Calendar.MONTH)
-    return if (cal.get(Calendar.DAY_OF_MONTH) < BudgetPeriod.startDay.coerceIn(1, 28)) {
+    return if (cal.get(Calendar.DAY_OF_MONTH) < startDay.coerceIn(1, 28)) {
         shiftYearMonth(year, month, -1)
     } else {
         year to month
