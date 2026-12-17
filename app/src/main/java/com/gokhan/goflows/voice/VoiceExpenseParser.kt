@@ -662,6 +662,19 @@ object VoiceExpenseParser {
         )
     }
 
+    /** Söylenen tutar: noktalı ondalık metni, söylendiyse para birimi ve metinde kapladığı aralıklar. */
+    internal class SpokenAmount(val amountText: String, val currencyCode: String?, val consumed: List<IntRange>)
+
+    /** Sesli harcamadaki tutar çözümünün aynısı (sesle fiyat için); tutar yoksa null. */
+    internal fun spokenAmount(spokenText: String, languageCode: String, mainCurrencyCode: String? = null): SpokenAmount? {
+        val language = languageCode.substringBefore('-').lowercase(Locale.ROOT)
+        val flat = String(CharArray(spokenText.length) { spokenText[it].lowercaseChar() })
+        val mentions = currencyMentions(flat)
+        val amount = extractAmount(flat, language, mentions) ?: return null
+        val currency = amount.currency?.let { resolveCurrency(it.codes, mainCurrencyCode) }
+        return SpokenAmount(amount.text, currency, amount.consumed)
+    }
+
     private fun isCjk(language: String) = language == "ja" || language == "ko" || language == "zh"
 
     /** Kelime başı eşleşmesi; kısa kelimelerde tam kelime, CJK dillerde alt metin. */

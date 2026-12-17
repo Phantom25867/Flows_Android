@@ -30,6 +30,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -811,8 +812,8 @@ private fun FamilyTransactionDialog(
     val old = existing?.entity
     var type by remember { mutableStateOf(old?.type ?: TransactionType.EXPENSE) }
     var title by remember { mutableStateOf(old?.title ?: "") }
-    var amountText by remember { mutableStateOf(old?.amount?.let { formatAmount(it, stripZeros = true) } ?: "") }
     var currency by remember { mutableStateOf(old?.currencyCode?.let { AppCurrency.fromCode(it) } ?: familyCurrency) }
+    var amountText by remember { mutableStateOf(old?.amount?.let { formatMoneyInput(it, currency) } ?: "") }
     var categoryId by remember { mutableStateOf(old?.categoryId ?: FamilyModels.EXPENSE_CATEGORY_IDS.first()) }
     var timestamp by remember { mutableLongStateOf(old?.timestamp ?: System.currentTimeMillis()) }
     var note by remember { mutableStateOf(old?.note ?: "") }
@@ -890,7 +891,11 @@ private fun FamilyTransactionDialog(
                     isError = amountText.isNotBlank() && amount == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = dialogFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
+                    // Alandan çıkınca binlik ayraçlı yazılır ("60000" → "60.000,00").
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { state ->
+                        val parsed = amount
+                        if (!state.isFocused && !readOnly && parsed != null) amountText = formatMoneyInput(parsed, currency)
+                    }
                 )
                 CurrencyDropdown(currency = currency, enabled = !readOnly, onSelect = { currency = it })
 
@@ -983,7 +988,7 @@ private fun FamilyTransactionDialog(
             } else {
                 Button(
                     onClick = {
-                        val value = amount ?: return@Button
+                        val value = amount?.let { roundToCurrency(it, currency) } ?: return@Button
                         val label = categories.firstOrNull { it.id == categoryId }?.label.orEmpty()
                         val entity = (old ?: TransactionEntity(
                             id = UUID.randomUUID().toString(),
@@ -1125,7 +1130,7 @@ private fun FamilyLimitsTab(
 
     editingCategory?.takeIf { canEdit }?.let { category ->
         var text by remember(category) {
-            mutableStateOf(state.limits[category.id]?.let { formatAmount(it, stripZeros = true) } ?: "")
+            mutableStateOf(state.limits[category.id]?.let { formatAmountForInput(it) } ?: "")
         }
         val value = if (text.isBlank()) null else parseMoneyInput(text)
         KeyboardAwareDialog(

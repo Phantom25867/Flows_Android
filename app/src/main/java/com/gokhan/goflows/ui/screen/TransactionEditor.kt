@@ -272,8 +272,10 @@ internal fun TransactionEditorSheet(
     }
     var amountText by remember {
         mutableStateOf(
-            existingItem?.amount?.takeIf { it > 0.0 }?.let { formatAmount(it, stripZeros = false, groupDigits = false) }
-                ?: scannedTotalText?.let { raw -> parseMoneyInput(raw)?.let { formatAmount(it, stripZeros = false, groupDigits = false) } ?: raw }
+            existingItem?.amount?.takeIf { it > 0.0 }?.let {
+                formatMoneyInput(it, AppCurrency.fromCode(existingItem?.currencyCode) ?: CurrencyPreference.main)
+            }
+                ?: scannedTotalText?.let { raw -> parseMoneyInput(raw)?.let { formatAmount(it, stripZeros = false, groupDigits = true) } ?: raw }
                 ?: ""
         )
     }
@@ -321,7 +323,7 @@ internal fun TransactionEditorSheet(
     LaunchedEffect(scannedPhotoPath, scannedTotalText, initialTitle, presetCategory, presetSubCategoryId, presetCurrencyCode) {
         val parsedScannedTotal = scannedTotalText?.let(::parseMoneyInput)
         if (parsedScannedTotal != null && parsedScannedTotal > 0.0) {
-            amountText = formatAmount(parsedScannedTotal, stripZeros = false, groupDigits = false)
+            amountText = formatMoneyInput(parsedScannedTotal, selectedCurrency)
             isAiScanned = true
         }
         if (scannedPhotoPath != null || !scannedTotalText.isNullOrBlank()) {
@@ -446,11 +448,15 @@ internal fun TransactionEditorSheet(
     fun formatCurrentAmount() {
         val parsed = parseMoneyInput(amountText)
         if (parsed != null && parsed > 0.0) {
-            amountText = formatAmount(parsed, stripZeros = false, groupDigits = false)
+            amountText = formatMoneyInput(parsed, selectedCurrency)
         }
     }
 
-    val parsedAmount = parseMoneyInput(amountText) ?: 0.0
+    // Para birimi değişince alan yeni birimin ondalık basamağıyla yeniden yazılır (TRY "60.000,00" → JPY "60.000").
+    LaunchedEffect(selectedCurrency) { formatCurrentAmount() }
+
+    // Kaydedilen tutar para biriminin basamağına yuvarlanır: JPY/KRW'de kuruş saklanmaz.
+    val parsedAmount = parseMoneyInput(amountText)?.let { roundToCurrency(it, selectedCurrency) } ?: 0.0
     val isValid = parsedAmount.isFinite() && parsedAmount > 0.0
 
     val handleBackOrClose = {
@@ -620,7 +626,7 @@ internal fun TransactionEditorSheet(
                     },
                 singleLine = true,
                 label = { Text(txt(R.string.tutar)) },
-                placeholder = { Text(formatAmount(0.0, stripZeros = false), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GoFlowsColors.textSecondary.copy(alpha = 0.5f)) },
+                placeholder = { Text(formatMoneyInput(0.0, selectedCurrency), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GoFlowsColors.textSecondary.copy(alpha = 0.5f)) },
                 suffix = {
                     // Para birimi seçici: farklı birimde (ör. yurt dışı) harcama girilebilir.
                     Box {
@@ -1829,7 +1835,7 @@ internal fun TransactionEditorSheet(
                     TextButton(
                         enabled = parseMoneyInput(draftRecurringAmount) != null,
                         onClick = {
-                            amountText = formatAmountForInput(parseMoneyInput(draftRecurringAmount) ?: 0.0)
+                            amountText = formatMoneyInput(parseMoneyInput(draftRecurringAmount) ?: 0.0, selectedCurrency)
                             recurringFrequency = draftRecurringFrequency
                             recurringDayOfWeek = draftRecurringDayOfWeek
                             recurringDayOfMonth = draftRecurringDayOfMonth

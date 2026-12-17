@@ -177,6 +177,8 @@ import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material.icons.filled.Storefront
+import androidx.compose.material.icons.filled.LocationOn
 
 import androidx.compose.material3.AlertDialog
 
@@ -350,10 +352,28 @@ fun SettingsScreen(
     /** Aile bütçesi ekranını açar (Bütçe ve Gizlilik bölümündeki satır). */
     onOpenFamily: (() -> Unit)? = null,
     onOpenAccounts: (() -> Unit)? = null,
-    onOpenInvestments: (() -> Unit)? = null
+    onOpenInvestments: (() -> Unit)? = null,
+    /** Fişten fiyat paylaşımı onayı (null = sorulmadı, kapalı sayılır); verilmezse satır gösterilmez. */
+    sharePrices: Boolean? = null,
+    onSharePricesChange: ((Boolean) -> Unit)? = null,
+    /** Ürün aramasında ve paylaşılan fiyatlarda kullanılan şehir (null = tüm şehirler); verilmezse satır gösterilmez. */
+    priceCity: String? = null,
+    onPriceCityChange: ((String?) -> Unit)? = null
 ) {
 
     BackHandler(onBack = onBack)
+    // Ürün araması şehri penceresi (Gizlilik bölümündeki "Şehir" satırı).
+    var showPriceCityDialog by remember { mutableStateOf(false) }
+    if (showPriceCityDialog && onPriceCityChange != null) {
+        CityEditDialog(
+            initial = priceCity,
+            onDismiss = { showPriceCityDialog = false },
+            onSave = { value ->
+                showPriceCityDialog = false
+                onPriceCityChange(value)
+            }
+        )
+    }
 
 
 
@@ -1260,6 +1280,26 @@ fun SettingsScreen(
                                     scope.launch { settingsPrefs.setCrashReportsEnabled(checked) }
                                 }
                             )
+                            if (onSharePricesChange != null) {
+                                SettingsSubDivider()
+                                SettingsSubSwitchRow(
+                                    icon = Icons.Default.Storefront,
+                                    title = txt(R.string.share_prices_setting),
+                                    subtitle = txt(R.string.share_prices_setting_desc),
+                                    checked = sharePrices == true,
+                                    onCheckedChange = onSharePricesChange
+                                )
+                            }
+                            if (onPriceCityChange != null) {
+                                SettingsSubDivider()
+                                SettingsSubRow(
+                                    icon = Icons.Default.LocationOn,
+                                    title = txt(R.string.products_city),
+                                    subtitle = txt(R.string.products_city_hint),
+                                    value = priceCity ?: txt(R.string.products_all_cities),
+                                    onClick = { showPriceCityDialog = true }
+                                )
+                            }
                             SettingsSubDivider()
                             SettingsSubSwitchRow(
                                 icon = Icons.Default.Fingerprint,

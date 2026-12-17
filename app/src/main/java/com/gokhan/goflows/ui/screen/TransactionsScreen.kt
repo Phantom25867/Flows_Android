@@ -91,6 +91,7 @@ fun IslemlerContent(
                     item.title.searchKey().contains(q) ||
                     item.category.label.searchKey().contains(q) ||
                     item.note.searchKey().contains(q) ||
+                    formatAmount(item.amount, stripZeros = true).searchKey().contains(q) ||
                     formatAmountForInput(item.amount).searchKey().contains(q) ||
                     item.amount.roundToInt().toString().contains(q)
 

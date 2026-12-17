@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -467,7 +468,7 @@ private fun AccountEditorDialog(
     var openingText by remember {
         mutableStateOf(
             existing?.entity?.openingBalance?.takeIf { it != 0.0 }
-                ?.let { formatAmount(kotlin.math.abs(it), stripZeros = true) } ?: ""
+                ?.let { formatAmountForInput(kotlin.math.abs(it)) } ?: ""
         )
     }
     var showCurrencyMenu by remember { mutableStateOf(false) }
@@ -628,7 +629,7 @@ private fun AccountEditorDialog(
         confirmButton = {
             Button(
                 onClick = {
-                    val raw = openingValue ?: return@Button
+                    val raw = openingValue?.let { roundToCurrency(it, currency) } ?: return@Button
                     val signed = if (type == AccountType.CREDIT_CARD) -raw else raw
                     onSave(name.trim(), type, currency, signed)
                 },
@@ -775,10 +776,19 @@ internal fun TransferEditorDialog(
         mutableStateOf(existing?.transferToAccountId ?: active.firstOrNull { it.id != fromId }?.id)
     }
     var amountText by remember {
-        mutableStateOf(existing?.amount?.let { formatAmount(it, stripZeros = true) } ?: "")
+        mutableStateOf(
+            existing?.amount?.let { value ->
+                AppCurrency.fromCode(existing?.currencyCode)?.let { formatMoneyInput(value, it) } ?: formatAmountForInput(value)
+            } ?: ""
+        )
     }
     var receivedText by remember {
-        mutableStateOf(existing?.transferToAmount?.let { formatAmount(it, stripZeros = true) } ?: "")
+        mutableStateOf(
+            existing?.transferToAmount?.let { value ->
+                active.firstOrNull { it.id == existing?.transferToAccountId }?.currency
+                    ?.let { formatMoneyInput(value, it) } ?: formatAmountForInput(value)
+            } ?: ""
+        )
     }
     // Kullanıcı alınan tutarı elle değiştirdiyse kur önerisi artık üzerine yazmaz.
     var receivedEdited by remember { mutableStateOf(existing?.transferToAmount != null) }
@@ -793,7 +803,7 @@ internal fun TransferEditorDialog(
         if (receivedEdited || from == null || to == null || sameCurrency) return
         val value = amount ?: run { receivedText = ""; return }
         AccountBalances.suggestTransferAmount(value, from.currency.code, to.currency.code, rates, to.currency.fractionDigits)
-            ?.let { receivedText = formatAmount(it, stripZeros = true) }
+            ?.let { receivedText = formatMoneyInput(it, to.currency) }
     }
 
     val received = if (sameCurrency) amount else parseMoneyInput(receivedText)
@@ -838,7 +848,11 @@ internal fun TransferEditorDialog(
                     suffix = { Text(from?.currency?.symbol ?: "", color = GoFlowsColors.textSecondary) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     colors = dialogFieldColors(),
-                    modifier = Modifier.fillMaxWidth()
+                    // Alandan çıkınca binlik ayraçlı yazılır ("60000" → "60.000,00").
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { state ->
+                        val value = amount
+                        if (!state.isFocused && value != null && from != null) amountText = formatMoneyInput(value, from.currency)
+                    }
                 )
                 AccountPickerField(
                     label = txt(R.string.transfer_to),
@@ -863,7 +877,10 @@ internal fun TransferEditorDialog(
                         suffix = { Text(to.currency.symbol, color = GoFlowsColors.textSecondary) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         colors = dialogFieldColors(),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().onFocusChanged { state ->
+                            val value = received
+                            if (!state.isFocused && value != null && receivedEdited) receivedText = formatMoneyInput(value, to.currency)
+                        }
                     )
                     // Girilen iki tutardan gerçekleşen kur; yoksa günlük kur gösterilir.
                     val effectiveRate = if (amount != null && received != null && amount > 0) received / amount
@@ -905,8 +922,9 @@ internal fun TransferEditorDialog(
                 onClick = {
                     val source = from ?: return@Button
                     val target = to ?: return@Button
-                    val sent = amount ?: return@Button
-                    val got = received ?: return@Button
+                    // Tutarlar hesabın para biriminin basamağına yuvarlanır (JPY/KRW tam sayı).
+                    val sent = amount?.let { roundToCurrency(it, source.currency) } ?: return@Button
+                    val got = received?.let { roundToCurrency(it, target.currency) } ?: return@Button
                     onSave(
                         TransactionItem(
                             id = existing?.id ?: UUID.randomUUID().toString(),

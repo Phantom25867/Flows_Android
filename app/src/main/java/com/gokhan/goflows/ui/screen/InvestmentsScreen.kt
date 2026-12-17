@@ -347,10 +347,10 @@ internal fun parseDecimalInput(raw: String): Double? {
     return value.setScale(8, RoundingMode.HALF_UP).toDouble().takeIf { it.isFinite() && it > 0.0 }
 }
 
-/** Fiyatı düzenleme alanına yazar: 1'in altındaki fiyatlarda 8 ondalığa kadar. */
+/** Fiyatı düzenleme alanına yazar: binlik ayraçlı; 1'in altındaki fiyatlarda 8 ondalığa kadar. */
 private fun formatDecimalInput(value: Double): String =
     NumberFormat.getNumberInstance(CurrencyPreference.locale).apply {
-        isGroupingUsed = false
+        isGroupingUsed = true
         minimumFractionDigits = 0
         maximumFractionDigits = if (abs(value) < 1.0) 8 else 2
         roundingMode = RoundingMode.HALF_UP
@@ -979,7 +979,7 @@ private fun TradeEditorDialog(
     }
 
     val quantity = parseDecimalInput(quantityText)
-    val price = parseDecimalInput(priceText)
+    val price = parsePriceInput(priceText)
     val total = if (quantity != null && price != null) quantity * price else null
     val tooMuch = side == TradeSide.SELL && quantity != null && quantity > available + Position.EPSILON
     val account = accounts.firstOrNull { it.id == accountId }

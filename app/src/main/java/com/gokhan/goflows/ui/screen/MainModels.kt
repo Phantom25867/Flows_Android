@@ -84,7 +84,9 @@ enum class DashboardCardType(
     FAMILY("family", R.string.fam_title, R.string.fam_card_desc, false, true),
     CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, false, false),
     LIMITS("limits", R.string.kategori_limitleri, R.string.market_yakit_ve_fatura, true, false),
-    GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, false);
+    GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, false),
+    // Kimlik "market_prices" kalır (kayıtlı kart düzeni bozulmasın); kart artık "Ürünler".
+    MARKET_PRICES("market_prices", R.string.products_title, R.string.products_start, true, true);
 
     val title: String get() = txt(titleRes)
     val description: String get() = txt(descriptionRes)
