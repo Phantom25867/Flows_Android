@@ -855,3 +855,14 @@ android_label_retake	Reprendre
 android_market_prices_recent	Récemment partagés par toi
 android_market_prices_no_results	Aucun prix trouvé pour cette recherche.
 android_market_prices_load_failed	Impossible de charger les prix. Vérifie ta connexion et réessaie.
+products_title	Produits
+products_search_hint	Rechercher un produit, ex. lait
+products_empty	Aucun prix partagé pour ce produit au cours des 30 derniers jours.
+products_start	Recherchez un produit : voyez dans quel magasin, à quelle date et à quel prix.
+products_city	Ville
+products_city_select	Choisir une ville
+products_city_hint	Les résultats sont affichés pour cette ville. Laissez vide pour toutes les villes.
+products_all_cities	Toutes les villes
+products_mine	À vous
+products_in_city	%1$s
+voice_price_saved	Prix de %1$s enregistré.

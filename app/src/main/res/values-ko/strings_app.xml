@@ -807,6 +807,17 @@
     <string name="android_market_prices_recent">최근 공유한 상품</string>
     <string name="android_market_prices_no_results">이 검색에 맞는 가격이 없습니다.</string>
     <string name="android_market_prices_load_failed">가격을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="products_title">상품</string>
+    <string name="products_search_hint">상품 검색 (예: 우유)</string>
+    <string name="products_empty">최근 30일 동안 이 상품에 공유된 가격이 없습니다.</string>
+    <string name="products_start">상품을 검색해 어느 매장에서 언제 얼마였는지 확인하세요.</string>
+    <string name="products_city">도시</string>
+    <string name="products_city_select">도시 선택</string>
+    <string name="products_city_hint">이 도시 기준으로 결과가 표시됩니다. 비워 두면 모든 도시가 표시됩니다.</string>
+    <string name="products_all_cities">모든 도시</string>
+    <string name="products_mine">내 기록</string>
+    <string name="products_in_city">%1$s</string>
+    <string name="voice_price_saved">%1$s 가격을 저장했습니다.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>

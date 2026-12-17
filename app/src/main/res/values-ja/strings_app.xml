@@ -807,6 +807,17 @@
     <string name="android_market_prices_recent">最近共有した商品</string>
     <string name="android_market_prices_no_results">この検索に一致する価格は見つかりませんでした。</string>
     <string name="android_market_prices_load_failed">価格を読み込めませんでした。接続を確認してもう一度お試しください。</string>
+    <string name="products_title">商品</string>
+    <string name="products_search_hint">商品を検索（例：牛乳）</string>
+    <string name="products_empty">過去30日間にこの商品の価格は共有されていません。</string>
+    <string name="products_start">商品を検索して、どの店でいつ、いくらだったかを確認できます。</string>
+    <string name="products_city">都市</string>
+    <string name="products_city_select">都市を選択</string>
+    <string name="products_city_hint">結果はこの都市で表示されます。空欄にするとすべての都市が対象になります。</string>
+    <string name="products_all_cities">すべての都市</string>
+    <string name="products_mine">あなた</string>
+    <string name="products_in_city">%1$s</string>
+    <string name="voice_price_saved">%1$sの価格を保存しました。</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

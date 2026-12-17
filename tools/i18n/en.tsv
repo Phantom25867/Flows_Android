@@ -838,3 +838,14 @@ android_label_retake	Retake
 android_market_prices_recent	Recently shared by you
 android_market_prices_no_results	No prices found for this search.
 android_market_prices_load_failed	Couldn't load prices. Check your connection and try again.
+products_title	Products
+products_search_hint	Search products, e.g. milk
+products_empty	No prices have been shared for this product in the last 30 days.
+products_start	Search for a product: see which store had it, when, and for how much.
+products_city	City
+products_city_select	Select city
+products_city_hint	Results are shown for this city. Leave it empty for all cities.
+products_all_cities	All cities
+products_mine	Yours
+products_in_city	%1$s
+voice_price_saved	%1$s price saved.

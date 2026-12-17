@@ -872,3 +872,14 @@ android_label_retake	Zrób ponownie
 android_market_prices_recent	Ostatnio udostępnione
 android_market_prices_no_results	Nie znaleziono cen dla tego wyszukiwania.
 android_market_prices_load_failed	Nie udało się wczytać cen. Sprawdź połączenie i spróbuj ponownie.
+products_title	Produkty
+products_search_hint	Szukaj produktu, np. mleko
+products_empty	W ciągu ostatnich 30 dni nikt nie udostępnił ceny tego produktu.
+products_start	Wyszukaj produkt: zobacz, w którym sklepie, kiedy i za ile.
+products_city	Miasto
+products_city_select	Wybierz miasto
+products_city_hint	Wyniki są pokazywane dla tego miasta. Zostaw puste, aby zobaczyć wszystkie miasta.
+products_all_cities	Wszystkie miasta
+products_mine	Twoje
+products_in_city	%1$s
+voice_price_saved	Zapisano cenę: %1$s.
