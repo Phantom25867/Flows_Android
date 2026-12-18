@@ -10,10 +10,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.printToLog
+import androidx.compose.ui.test.printToString
 import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -67,9 +67,11 @@ class MainFlowSmokeTest {
                 rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
             }
         } catch (e: Throwable) {
-            // Hata ayıklamak için ekrandaki ağacı logcat'e yaz.
-            rule.onRoot(useUnmergedTree = true).printToLog("goflowsE2E")
-            throw e
+            // Hata ayıklamak için ekrandaki tüm pencerelerin ağacını hata mesajına ekle.
+            val tree = runCatching {
+                rule.onAllNodes(isRoot(), useUnmergedTree = true).printToString(maxDepth = Int.MAX_VALUE)
+            }.getOrElse { it.toString() }
+            throw AssertionError("'$text' bulunamadı. Ekran:\n$tree", e)
         }
     }
 
