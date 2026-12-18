@@ -40,6 +40,13 @@ class MainFlowSmokeTest {
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
 
     private fun open(userId: String) {
+        // Bildirim izni penceresi ekranı örtüp testi durdurmasın diye izni önceden ver.
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+                context.packageName,
+                android.Manifest.permission.POST_NOTIFICATIONS,
+            )
+        }
         Strings.bind(rule.activity)
         ThemeState.load(rule.activity)
         rule.setContent { GoFlowsTheme { GoFlowsMainScreen(userId = userId) } }
