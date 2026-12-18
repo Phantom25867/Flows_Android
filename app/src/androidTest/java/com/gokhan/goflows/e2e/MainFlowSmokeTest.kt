@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.core.content.edit
@@ -57,7 +58,13 @@ class MainFlowSmokeTest {
 
     private fun clickText(text: String) {
         rule.waitUntil(10_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
-        rule.onAllNodesWithText(text).onFirst().performClick()
+        val node = rule.onAllNodesWithText(text).onFirst()
+        // Düğme ekranın dışında kalabilir (küçük ekran, kaydırmalı form); dokunma yerine tıklama eylemini çağır.
+        if (node.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick) != null) {
+            node.performSemanticsAction(SemanticsActions.OnClick)
+        } else {
+            node.performClick()
+        }
         rule.waitForIdle()
     }
 
