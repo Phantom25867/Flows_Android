@@ -31,6 +31,7 @@ jobs:
             adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
             adb shell am instrument -w -r -e class com.gokhan.goflows.e2e.MainFlowSmokeTest com.gokhan.goflows.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
             adb logcat -d > logcat.txt || true
+            grep -E "AndroidRuntime|ActivityTaskManager: (START|Displayed|Finishing|Force)|wm_on_destroy|recreat|goflows|TestRunner" logcat.txt | tail -150 || true
             ! grep -qE "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" instrument.txt
       - if: always()
         uses: actions/upload-artifact@v4
