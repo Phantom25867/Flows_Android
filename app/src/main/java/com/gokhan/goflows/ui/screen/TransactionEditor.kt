@@ -601,8 +601,13 @@ internal fun TransactionEditorSheet(
             }
 
         // Tarama akışında çekilen fiş fotoğrafı (üst bölüm) ve hemen altında tutar alanı.
-        if (scannedPhotoPath != null) {
-            ScannedReceiptPhoto(path = scannedPhotoPath)
+        // Kayıtlı bir işlem yeniden açıldığında, cihazda duruyorsa kaydedilen fiş fotoğrafı da gösterilir.
+        val savedReceiptPath = remember(existingItem?.receiptUri) {
+            existingItem?.receiptUri?.takeIf { runCatching { java.io.File(it).isFile }.getOrDefault(false) }
+        }
+        val receiptPhotoPath = scannedPhotoPath ?: savedReceiptPath
+        if (receiptPhotoPath != null) {
+            ScannedReceiptPhoto(path = receiptPhotoPath)
         }
 
         Row(

@@ -777,19 +777,21 @@ fun GoFlowsMainScreen(
     fun handleSpokenText(spokenText: String) {
         if (spokenText.isBlank()) return
         val parsed = VoiceExpenseParser.parse(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
+        val category = TransactionCategory.fromId(parsed.categoryId)
         openNewDraft(
-            TransactionType.EXPENSE,
+            if (parsed.isIncome) TransactionType.INCOME else TransactionType.EXPENSE,
             totalText = parsed.amountText,
             title = parsed.title
                 ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
-                ?: parsed.categoryId?.let { TransactionCategory.fromId(it)?.label }
-                ?: txt(R.string.harcama),
-            category = TransactionCategory.fromId(parsed.categoryId),
+                ?: category?.label
+                ?: txt(if (parsed.isIncome) R.string.gelir else R.string.harcama),
+            category = category,
             subCategoryId = parsed.subCategoryId,
             currencyCode = parsed.currencyCode
         )
-        // Market + ürün + fiyat söylendiyse ("Migros, süt, 70 TL") kayıt anında fiyat da saklanır.
-        pendingVoicePrice = parseVoicePriceItem(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
+        // Market + ürün + fiyat söylendiyse ("Migros, süt, 70 TL") kayıt anında fiyat da saklanır (gelirde değil).
+        pendingVoicePrice = if (parsed.isIncome) null
+            else parseVoicePriceItem(spokenText, Strings.locale.toLanguageTag(), mainCurrency.code)
     }
 
     // Yedek yol: cihazda uygulama içi ses tanıma yoksa sistemin (Google) penceresi kullanılır.

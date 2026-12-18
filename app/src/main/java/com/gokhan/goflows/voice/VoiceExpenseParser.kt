@@ -19,8 +19,77 @@ object VoiceExpenseParser {
         val title: String?,
         val categoryId: String?,
         val subCategoryId: String?,
-        val currencyCode: String? = null
+        val currencyCode: String? = null,
+        /** Cümle bir gelir anlatıyorsa ("maaş yattı 30000", "got my salary") true; [categoryId] gelir kategorisidir. */
+        val isIncome: Boolean = false
     )
+
+    private class IncomeRule(val categoryId: String, val words: Map<String, List<String>>)
+
+    // Gelir sözcükleri tam kelime olarak eşleşir ("gelirken" gelir sayılmaz); çok kelimeli ifadeler bütün olarak aranır.
+    // Sıra önemlidir: kira geliri, kira giderinden (exp_housing_rent_mortgage) önce yakalanır.
+    private val INCOME_RULES = listOf(
+        IncomeRule(
+            "inc_rental",
+            mapOf(
+                "tr" to listOf("kira geliri", "kira gelirim", "kira geldi", "kirayı aldım", "kiracı ödedi"),
+                "en" to listOf("rental income", "rent received", "tenant paid"),
+                "de" to listOf("mieteinnahme", "mieteinnahmen", "miete erhalten"),
+                "es" to listOf("ingreso por alquiler", "alquiler cobrado"),
+                "fr" to listOf("revenu locatif", "revenus locatifs", "loyer reçu"),
+                "it" to listOf("affitto incassato", "reddito da affitto"),
+                "pt" to listOf("renda de aluguel", "aluguel recebido"),
+                "pl" to listOf("przychód z najmu", "czynsz otrzymany"),
+                "ja" to listOf("家賃収入"),
+                "ko" to listOf("임대 수입", "임대수입")
+            )
+        ),
+        IncomeRule(
+            "inc_salary",
+            mapOf(
+                "tr" to listOf("maaş", "maaşım", "maaşı", "maaşımı", "maaşlar", "ikramiye", "ikramiyem", "prim", "primim"),
+                "en" to listOf("salary", "paycheck", "paycheque", "payday", "wage", "wages", "bonus"),
+                "de" to listOf("gehalt", "lohn", "bonus"),
+                "es" to listOf("salario", "sueldo", "nómina"),
+                "fr" to listOf("salaire", "paie"),
+                "it" to listOf("stipendio", "salario", "tredicesima"),
+                "pt" to listOf("salário", "ordenado", "bônus", "bónus"),
+                "pl" to listOf("pensja", "wypłata", "wynagrodzenie", "premia"),
+                "ja" to listOf("給料", "給与", "ボーナス"),
+                "ko" to listOf("월급", "급여", "보너스")
+            )
+        ),
+        IncomeRule(
+            "inc_other",
+            mapOf(
+                "tr" to listOf("gelir", "geliri", "gelirim", "kazandım", "kazanç", "harçlık", "para geldi", "para yattı"),
+                "en" to listOf("income", "earned", "got paid", "i received"),
+                "de" to listOf("einnahme", "einnahmen", "verdient", "einkommen"),
+                "es" to listOf("ingreso", "ingresos", "gané", "cobré"),
+                "fr" to listOf("revenu", "revenus", "gagné", "j'ai reçu"),
+                "it" to listOf("entrata", "entrate", "guadagnato", "incassato"),
+                "pt" to listOf("receita", "ganhei", "recebi"),
+                "pl" to listOf("przychód", "dochód", "zarobiłem", "zarobiłam"),
+                "ja" to listOf("収入"),
+                "ko" to listOf("수입")
+            )
+        )
+    )
+
+    private fun isCjkWord(word: String) = word.any { it.code > 0x2E80 }
+
+    /** Söylenen cümlede gelir sözcüğü varsa gelir kategorisinin kimliği; yoksa null. */
+    internal fun incomeCategory(lower: String, language: String): String? {
+        val joined = " " + lower.split(Regex("[^\\p{L}\\p{N}']+")).filter { it.isNotEmpty() }.joinToString(" ") + " "
+        fun has(word: String) = if (isCjkWord(word)) lower.contains(word) else joined.contains(" $word ")
+        for (rule in INCOME_RULES) if (rule.words[language].orEmpty().any(::has)) return rule.categoryId
+        for (rule in INCOME_RULES) {
+            for ((wordLanguage, words) in rule.words) {
+                if (wordLanguage != language && words.any { (it.length > 3 || isCjkWord(it)) && has(it) }) return rule.categoryId
+            }
+        }
+        return null
+    }
 
     private class Rule(
         val subCategoryId: String,
@@ -650,6 +719,20 @@ object VoiceExpenseParser {
         val currency = amount?.currency?.let { resolveCurrency(it.codes, mainCurrencyCode) }
 
         val hit = findRule(lower, language)
+        // Gelir sözcüğü, marka ya da vergi kuralı yoksa gider kelimelerinin önüne geçer ("kira geliri" gelirdir,
+        // "gelir vergisi" ise gider).
+        val incomeId = incomeCategory(lower, language)
+            ?.takeIf { hit == null || (hit.brand == null && hit.rule.subCategoryId != "exp_finance_taxes_fees") }
+        if (incomeId != null) {
+            return Result(
+                amountText = amount?.text,
+                title = extractTitle(spokenText, language, locale, amount?.consumed.orEmpty()),
+                categoryId = incomeId,
+                subCategoryId = null,
+                currencyCode = currency,
+                isIncome = true
+            )
+        }
         val title = hit?.brand?.let { titleCase(it, locale) }
             ?: extractTitle(spokenText, language, locale, amount?.consumed.orEmpty())
 
