@@ -13,6 +13,8 @@ import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.settings.SettingsPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.util.TimeZone
@@ -20,8 +22,8 @@ import java.util.TimeZone
 /**
  * Günlük hatırlatıcının cihaz tarafı.
  *
- * Gönderim zamanını sunucu (Cloudflare Worker, FCM) belirler; sunucu cihaza yalnızca
- * `type = daily_reminder` içeren bir veri mesajı yollar. Cihaz şunları kendisi kontrol eder:
+ * Gönderim zamanını cihaz belirler: [DailyReminderWorker] seçilen saatte çalışır (iOS'taki yerel bildirim gibi).
+ * İleride sunucu (FCM) `type = daily_reminder` veri mesajı da yollayabilir; iki yol da aynı kontrolleri kullanır:
  * hatırlatıcı açık mı, bildirim izni var mı, bugün zaten gösterildi mi ve bugün kayıt var mı.
  * Metin, uygulamanın kendi çeviri kaynaklarından (10 dil) alınır.
  */
@@ -33,11 +35,22 @@ object DailyReminder {
     private const val NOTIFICATION_ID = 4101
     private const val KEY_LAST_DAY = "daily_reminder_last_day"
 
-    /** Cihazın saat dilimini ve FCM belirtecini yerelde saklar (uygulama açılışında çağrılır). */
+    /**
+     * Cihazın saat dilimini ve FCM belirtecini yerelde saklar (uygulama açılışında çağrılır) ve
+     * hatırlatıcı ayarı (aç/kapa, saat) değiştikçe yerel zamanlamayı günceller.
+     */
     fun registerDevice(context: Context, scope: CoroutineScope) {
         val appContext = context.applicationContext
         val settings = SettingsPreferences(appContext)
         scope.launch(Dispatchers.IO) { settings.setDeviceTimeZone(TimeZone.getDefault().id) }
+        scope.launch(Dispatchers.IO) {
+            settings.settings
+                .map { it.dailyReminderEnabled to it.dailyReminderMinutes }
+                .distinctUntilChanged()
+                .collect { (enabled, minutes) ->
+                    runCatching { DailyReminderWorker.schedule(appContext, enabled, minutes) }
+                }
+        }
         // Play Services yoksa ya da Firebase hazır değilse sessizce geç.
         runCatching {
             FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->

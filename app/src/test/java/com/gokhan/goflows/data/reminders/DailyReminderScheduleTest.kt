@@ -64,4 +64,39 @@ class DailyReminderScheduleTest {
     fun `o gün kayıt varsa atlanır`() {
         assertFalse(DailyReminderSchedule.shouldSend(true, null, "2026-12-16", true))
     }
+
+    private val istanbul = ZoneId.of("Europe/Istanbul")
+
+    private fun millis(text: String, zone: ZoneId = istanbul): Long =
+        java.time.LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli()
+
+    @Test
+    fun `sonraki çalışma bugün saat gelmediyse bugündür`() {
+        val now = millis("2026-12-18T20:00:00")
+        assertEquals(90 * 60_000L, DailyReminderSchedule.delayUntilNext(now, 21 * 60 + 30, istanbul))
+    }
+
+    @Test
+    fun `sonraki çalışma saat geçtiyse ya da tam şu ansa ertesi gündür`() {
+        val atTime = millis("2026-12-18T21:30:00")
+        assertEquals(24 * 60 * 60_000L, DailyReminderSchedule.delayUntilNext(atTime, 21 * 60 + 30, istanbul))
+        val after = millis("2026-12-18T22:00:00")
+        assertEquals(23 * 60 * 60_000L + 30 * 60_000L, DailyReminderSchedule.delayUntilNext(after, 21 * 60 + 30, istanbul))
+    }
+
+    @Test
+    fun `yaz saati geçişinde ertesi günün yerel saati kullanılır`() {
+        val berlin = ZoneId.of("Europe/Berlin")
+        // 29 Mart 2026 gecesi saat ileri alınır: o gün 23 saattir.
+        val now = millis("2026-03-28T22:00:00", berlin)
+        assertEquals(22 * 60 * 60_000L, DailyReminderSchedule.delayUntilNext(now, 21 * 60, berlin))
+    }
+
+    @Test
+    fun `geç çalışan iş gece yarısından sonra bildirim göstermez`() {
+        assertTrue(DailyReminderSchedule.isWithinWindow(millis("2026-12-18T21:20:00"), 21 * 60 + 30, istanbul))
+        assertTrue(DailyReminderSchedule.isWithinWindow(millis("2026-12-18T23:59:00"), 21 * 60 + 30, istanbul))
+        assertFalse(DailyReminderSchedule.isWithinWindow(millis("2026-12-19T00:10:00"), 21 * 60 + 30, istanbul))
+        assertFalse(DailyReminderSchedule.isWithinWindow(millis("2026-12-18T21:00:00"), 21 * 60 + 30, istanbul))
+    }
 }
