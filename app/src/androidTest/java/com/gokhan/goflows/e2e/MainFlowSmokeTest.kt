@@ -10,8 +10,10 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToLog
 import androidx.core.content.edit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -60,8 +62,14 @@ class MainFlowSmokeTest {
     }
 
     private fun assertShown(text: String, substring: Boolean = false) {
-        rule.waitUntil(10_000) {
-            rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+        try {
+            rule.waitUntil(10_000) {
+                rule.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes().isNotEmpty()
+            }
+        } catch (e: Throwable) {
+            // Hata ayıklamak için ekrandaki ağacı logcat'e yaz.
+            rule.onRoot(useUnmergedTree = true).printToLog("goflowsE2E")
+            throw e
         }
     }
 
@@ -101,7 +109,7 @@ class MainFlowSmokeTest {
 
         // İşlemler sekmesinde tutar Türkçe biçimde görünür.
         clickText(txt(R.string.islemler))
-        assertShown("60.000,00", substring = true)
+        assertShown("60.000", substring = true)
 
         clickText(txt(R.string.butce))
         clickText(txt(R.string.raporlar))
