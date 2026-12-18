@@ -601,8 +601,13 @@ internal fun TransactionEditorSheet(
             }
 
         // Tarama akışında çekilen fiş fotoğrafı (üst bölüm) ve hemen altında tutar alanı.
-        if (scannedPhotoPath != null) {
-            ScannedReceiptPhoto(path = scannedPhotoPath)
+        // Kayıtlı bir işlem yeniden açıldığında, cihazda duruyorsa kaydedilen fiş fotoğrafı da gösterilir.
+        val savedReceiptPath = remember(existingItem?.receiptUri) {
+            existingItem?.receiptUri?.takeIf { runCatching { java.io.File(it).isFile }.getOrDefault(false) }
+        }
+        val receiptPhotoPath = scannedPhotoPath ?: savedReceiptPath
+        if (receiptPhotoPath != null) {
+            ScannedReceiptPhoto(path = receiptPhotoPath)
         }
 
         Row(
@@ -1492,6 +1497,27 @@ internal fun TransactionEditorSheet(
             )
         }
 
+        // Not alanı: iOS ve web'de vardı, Android'de kaydediliyordu ama yazılamıyordu.
+        OutlinedTextField(
+            value = note,
+            onValueChange = { note = it.take(2000) },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 1,
+            maxLines = 4,
+            label = { Text(txt(R.string.transfer_note)) },
+            shape = RoundedCornerShape(14.dp),
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = GoFlowsColors.surface,
+                unfocusedContainerColor = GoFlowsColors.surface,
+                focusedBorderColor = GoFlowsColors.accent,
+                unfocusedBorderColor = GoFlowsColors.divider,
+                focusedLabelColor = GoFlowsColors.accent,
+                unfocusedLabelColor = GoFlowsColors.textSecondary,
+                focusedTextColor = GoFlowsColors.textPrimary,
+                unfocusedTextColor = GoFlowsColors.textPrimary
+            )
+        )
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(txt(R.string.odeme_yontemi),  color = GoFlowsColors.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Row(
@@ -1839,9 +1865,13 @@ internal fun TransactionEditorSheet(
                             recurringFrequency = draftRecurringFrequency
                             recurringDayOfWeek = draftRecurringDayOfWeek
                             recurringDayOfMonth = draftRecurringDayOfMonth
-                            category = draftRecurringCategory
-                            selectedCategoryId = draftRecurringCategory.id
-                            selectedSubCategoryId = null
+                            // Kategori yalnızca bu pencerede değiştirildiyse güncellenir; aksi halde
+                            // seçili özel kategori ve alt kategori korunur.
+                            if (draftRecurringCategory != category) {
+                                category = draftRecurringCategory
+                                selectedCategoryId = draftRecurringCategory.id
+                                selectedSubCategoryId = null
+                            }
                             paymentMethod = draftRecurringPaymentMethod
                             isRecurring = true
                             showRecurringSettings = false

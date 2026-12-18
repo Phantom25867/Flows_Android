@@ -36,6 +36,7 @@ import com.gokhan.goflows.data.backup.DriveApi
 import com.gokhan.goflows.data.backup.DriveApiException
 import com.gokhan.goflows.data.backup.DriveBackup
 import com.gokhan.goflows.data.backup.DriveBackupFile
+import com.gokhan.goflows.data.local.CategoryNameResolver
 import com.gokhan.goflows.data.backup.DriveBackupWorker
 
 import androidx.compose.foundation.BorderStroke
@@ -379,6 +380,8 @@ fun SettingsScreen(
 
     val context = LocalContext.current
     val customCategories = LocalCategoryEntities.current
+    val subCategoriesById = LocalSubCategories.current
+    val accountsById = LocalAccounts.current
     val uiLocale = Strings.locale
     val currentCurrency = AppCurrency.fromSetting(currency)
     val currentCountry = AppCountry.fromName(country)
@@ -1407,7 +1410,16 @@ fun SettingsScreen(
                                 title = txt(R.string.csv_olarak_disa_aktar),
                                 subtitle = txtPlural(R.plurals.kayit_excel_uyumlu_csv, transactions.size),
                                 onClick = {
-                                    val csv = buildTransactionsCsv(transactions, customCategories)
+                                    val csv = buildTransactionsCsv(
+                                        transactions = transactions,
+                                        customCategories = customCategories,
+                                        subCategoryName = { id ->
+                                            subCategoriesById[id]?.let { sub ->
+                                                if (sub.nameKey == "Diğer") txt(R.string.diger) else CategoryNameResolver.resolve(context, sub.nameKey)
+                                            }.orEmpty()
+                                        },
+                                        accountName = { id -> accountsById[id]?.displayName ?: id }
+                                    )
                                     val ok = shareTextFile(
                                         context = context,
                                         fileName = "flows_transactions.csv",
@@ -3283,7 +3295,9 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
 
 private fun buildTransactionsCsv(
     transactions: List<TransactionItem>,
-    customCategories: Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity> = emptyMap()
+    customCategories: Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity> = emptyMap(),
+    subCategoryName: (String) -> String = { "" },
+    accountName: (String) -> String = { it }
 ): String {
 
     val csv = CsvFormat.forLocale(CurrencyPreference.locale)
@@ -3302,7 +3316,12 @@ private fun buildTransactionsCsv(
 
         appendLine(
 
-            listOf(txt(R.string.tarih), txt(R.string.baslik), txt(R.string.kategori), txt(R.string.tur), txt(R.string.tutar), txt(R.string.odeme_yontemi), txt(R.string.tekrarlayan))
+            // Sütunlar iOS ve web'deki CSV ile aynı sırada.
+            listOf(
+                txt(R.string.tarih), txt(R.string.baslik), txt(R.string.kategori), txt(R.string.alt_kategori_adi),
+                txt(R.string.tur), txt(R.string.tutar), txt(R.string.acc_currency), txt(R.string.acc_field),
+                txt(R.string.odeme_yontemi), txt(R.string.tekrarlayan), txt(R.string.fam_tx_note)
+            )
 
                 .joinToString(csv.delimiter.toString()) { escape(it) }
 
@@ -3320,6 +3339,8 @@ private fun buildTransactionsCsv(
 
                     categoryLabelOf(item, customCategories),
 
+                    item.subCategoryId?.let(subCategoryName).orEmpty(),
+
                     when (item.type) {
                         TransactionType.INCOME -> txt(R.string.gelir)
                         TransactionType.EXPENSE -> txt(R.string.gider)
@@ -3328,9 +3349,16 @@ private fun buildTransactionsCsv(
 
                     csv.amount(item.amount),
 
+                    item.currencyCode,
+
+                    item.transferToAccountId?.let { "${accountName(item.accountId)} → ${accountName(it)}" }
+                        ?: accountName(item.accountId),
+
                     item.paymentMethod.label,
 
-                    if (item.isRecurring) item.recurringFrequency.name else "-"
+                    if (item.isRecurring) item.recurringFrequency.name else "-",
+
+                    item.note
 
                 ).joinToString(csv.delimiter.toString()) { escape(it) }
 

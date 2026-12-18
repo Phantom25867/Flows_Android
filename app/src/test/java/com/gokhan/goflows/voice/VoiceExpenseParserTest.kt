@@ -238,4 +238,44 @@ class VoiceExpenseParserTest {
         assertEquals("exp_transport_loan_leasing", VoiceExpenseParser.parse("car loan 300 dollars", "en-US").subCategoryId)
         assertEquals("exp_finance_insurance", VoiceExpenseParser.parse("sigorta 900 lira", "tr-TR").subCategoryId)
     }
+
+    // --- Sesle gelir ---
+
+    @Test
+    fun `maas cumlesi gelir olarak okunur`() {
+        val r = VoiceExpenseParser.parse("maaş yattı 45000 lira", "tr-TR")
+        assertEquals(true, r.isIncome)
+        assertEquals("inc_salary", r.categoryId)
+        assertNull(r.subCategoryId)
+        assertEquals("45000", r.amountText)
+        assertEquals("TRY", r.currencyCode)
+    }
+
+    @Test
+    fun `kira geliri gelir, kira gider`() {
+        assertEquals("inc_rental", VoiceExpenseParser.parse("kira geliri 15000", "tr-TR").categoryId)
+        val rent = VoiceExpenseParser.parse("kira 15000", "tr-TR")
+        assertEquals(false, rent.isIncome)
+        assertEquals("exp_housing_rent_mortgage", rent.subCategoryId)
+    }
+
+    @Test
+    fun `gelir vergisi gider kalir`() {
+        val r = VoiceExpenseParser.parse("gelir vergisi 2000 lira", "tr-TR")
+        assertEquals(false, r.isIncome)
+        assertEquals("exp_finance_taxes_fees", r.subCategoryId)
+    }
+
+    @Test
+    fun `gelir kelimesi baska kelimenin basinda gelir sayilmaz`() {
+        assertEquals(false, VoiceExpenseParser.parse("eve gelirken 30 lira ekmek", "tr-TR").isIncome)
+    }
+
+    @Test
+    fun `diger dillerde gelir`() {
+        assertEquals("inc_salary", VoiceExpenseParser.parse("got my salary 3200 dollars", "en-US").categoryId)
+        assertEquals("inc_salary", VoiceExpenseParser.parse("Gehalt 2800 Euro", "de-DE").categoryId)
+        assertEquals("inc_other", VoiceExpenseParser.parse("freelance income 500 euros", "en-GB").categoryId)
+        assertEquals("inc_salary", VoiceExpenseParser.parse("給料 250000円", "ja-JP").categoryId)
+    }
 }

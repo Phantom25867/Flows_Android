@@ -793,6 +793,8 @@ internal fun TransferEditorDialog(
     // Kullanıcı alınan tutarı elle değiştirdiyse kur önerisi artık üzerine yazmaz.
     var receivedEdited by remember { mutableStateOf(existing?.transferToAmount != null) }
     var note by remember { mutableStateOf(existing?.note ?: "") }
+    // Geçmiş tarihli transfer girilebilsin (işlem formundaki tarih seçicinin aynısı).
+    var timestamp by remember { mutableStateOf(existing?.timestampMillis ?: System.currentTimeMillis()) }
 
     val from = active.firstOrNull { it.id == fromId }
     val to = active.firstOrNull { it.id == toId }
@@ -898,6 +900,10 @@ internal fun TransferEditorDialog(
                         )
                     }
                 }
+                TransactionDateField(
+                    timestampMillis = timestamp,
+                    onPick = { timestamp = it }
+                )
                 OutlinedTextField(
                     value = note,
                     onValueChange = { if (it.length <= 120) note = it },
@@ -938,7 +944,7 @@ internal fun TransferEditorDialog(
                             transferToAccountId = target.id,
                             transferToAmount = got,
                             paymentMethod = existing?.paymentMethod ?: PaymentMethod.DEBIT_CARD,
-                            timestampMillis = existing?.timestampMillis ?: System.currentTimeMillis(),
+                            timestampMillis = timestamp,
                             note = note.trim()
                         )
                     )
