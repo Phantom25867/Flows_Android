@@ -24,9 +24,10 @@ class RecurringPlanStartTest {
         val start = recurringPlanStarts(records).getValue("plan")
         assertEquals(at(2026, 11, 10), start)
         // Eski hesap en yeni kaydı (18 Aralık) başlangıç sayıp 14 öngörüyordu.
-        assertEquals(31, expectedOccurrencesInMonth(latest, 2026, 12, start))
+        assertEquals(31, expectedOccurrencesInMonth(latest, 2026, Calendar.DECEMBER, start))
+        assertEquals(14, expectedOccurrencesInMonth(latest, 2026, Calendar.DECEMBER))
         // Plan başlamadan önceki dönemde ödeme öngörülmez; başladığı ayda başlangıç gününden itibaren sayılır.
-        assertEquals(0, expectedOccurrencesInMonth(latest, 2026, 10, start))
-        assertEquals(21, expectedOccurrencesInMonth(latest, 2026, 11, start))
+        assertEquals(0, expectedOccurrencesInMonth(latest, 2026, Calendar.OCTOBER, start))
+        assertEquals(21, expectedOccurrencesInMonth(latest, 2026, Calendar.NOVEMBER, start))
     }
 }
