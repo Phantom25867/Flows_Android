@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -57,6 +58,14 @@ fun IslemlerContent(
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var activeFilter by rememberSaveable { mutableStateOf(QuickFilter.ALL) }
     var selectedCategory by rememberSaveable { mutableStateOf<TransactionCategory?>(null) }
+    // Özel kategori filtresi (kimlik). Özel kategorilerin kaydı arayüzde "Diğer"e düştüğü için ayrı tutulur.
+    var selectedCustomId by rememberSaveable { mutableStateOf<String?>(null) }
+    val customCategories = LocalCategoryEntities.current
+    val selectedCustom = selectedCustomId?.let { customCategories[it] }
+    val chipLabel = selectedCustom?.nameKey ?: selectedCategory?.label
+    val chipAccent = selectedCustom?.let {
+        runCatching { Color(android.graphics.Color.parseColor(it.colorHex)) }.getOrNull()
+    } ?: selectedCategory?.accentColor ?: GoFlowsColors.accent
     var showCategoryDialog by remember { mutableStateOf(false) }
 
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -66,7 +75,7 @@ fun IslemlerContent(
         selectedIds = emptySet()
     }
 
-    LaunchedEffect(searchQuery, activeFilter, selectedCategory) {
+    LaunchedEffect(searchQuery, activeFilter, selectedCategory, selectedCustomId) {
         selectedIds = emptySet()
     }
 
@@ -84,12 +93,12 @@ fun IslemlerContent(
     }
     val monthNet = monthIncome - monthExpense
 
-    val filteredTransactions = remember(monthTransactions, searchQuery, activeFilter, selectedCategory) {
+    val filteredTransactions = remember(monthTransactions, searchQuery, activeFilter, selectedCategory, selectedCustomId, customCategories) {
         val q = searchQuery.searchKey()
         monthTransactions.filter { item ->
             val matchesQuery = q.isEmpty() ||
                     item.title.searchKey().contains(q) ||
-                    item.category.label.searchKey().contains(q) ||
+                    categoryLabelOf(item, customCategories).searchKey().contains(q) ||
                     item.note.searchKey().contains(q) ||
                     formatAmount(item.amount, stripZeros = true).searchKey().contains(q) ||
                     formatAmountForInput(item.amount).searchKey().contains(q) ||
@@ -103,7 +112,12 @@ fun IslemlerContent(
                 QuickFilter.RECURRING -> item.isRecurring
             }
 
-            val matchesCategory = selectedCategory == null || item.category == selectedCategory
+            val isCustom = customCategories[item.categoryId]?.type == item.type
+            val matchesCategory = when {
+                selectedCustomId != null -> item.categoryId == selectedCustomId
+                selectedCategory != null -> !isCustom && item.category == selectedCategory
+                else -> true
+            }
 
             matchesQuery && matchesFilter && matchesCategory
         }
@@ -170,7 +184,7 @@ fun IslemlerContent(
                     TransactionSearchBar(
                         query = searchQuery,
                         onQueryChange = { searchQuery = it },
-                        hasActiveCategory = selectedCategory != null,
+                        hasActiveCategory = chipLabel != null,
                         onCategoryFilterClick = { showCategoryDialog = true }
                     )
 
@@ -217,21 +231,24 @@ fun IslemlerContent(
                             }
                         }
 
-                        if (selectedCategory != null) {
+                        if (chipLabel != null) {
                             Surface(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
-                                    .clickable { selectedCategory = null },
+                                    .clickable {
+                                        selectedCategory = null
+                                        selectedCustomId = null
+                                    },
                                 shape = RoundedCornerShape(12.dp),
-                                color = selectedCategory!!.accentColor.copy(alpha = 0.18f),
-                                border = BorderStroke(1.dp, selectedCategory!!.accentColor.copy(alpha = 0.5f))
+                                color = chipAccent.copy(alpha = 0.18f),
+                                border = BorderStroke(1.dp, chipAccent.copy(alpha = 0.5f))
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = selectedCategory!!.label,
+                                        text = chipLabel,
                                         color = GoFlowsColors.textPrimary,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -253,11 +270,12 @@ fun IslemlerContent(
             if (groupedByDay.isEmpty()) {
                 item(key = "empty_transactions") {
                     EmptyTransactionsCard(
-                        hasFilter = searchQuery.isNotBlank() || activeFilter != QuickFilter.ALL || selectedCategory != null,
+                        hasFilter = searchQuery.isNotBlank() || activeFilter != QuickFilter.ALL || chipLabel != null,
                         onClearFilters = {
                             searchQuery = ""
                             activeFilter = QuickFilter.ALL
                             selectedCategory = null
+                            selectedCustomId = null
                         }
                     )
                 }
@@ -332,9 +350,17 @@ fun IslemlerContent(
 
         if (showCategoryDialog) {
             CategoryPickerDialog(
-                selectedCategory = selectedCategory,
+                selectedCategory = selectedCategory.takeIf { selectedCustomId == null },
                 onSelect = { cat ->
                     selectedCategory = cat
+                    selectedCustomId = null
+                    showCategoryDialog = false
+                },
+                customCategories = customCategories.values.sortedBy { it.sortOrder },
+                selectedCustomId = selectedCustomId,
+                onSelectCustom = { id ->
+                    selectedCustomId = id
+                    selectedCategory = null
                     showCategoryDialog = false
                 },
                 onDismiss = { showCategoryDialog = false }
@@ -932,7 +958,10 @@ internal fun EmptyTransactionsCard(
 internal fun CategoryPickerDialog(
     selectedCategory: TransactionCategory?,
     onSelect: (TransactionCategory?) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    customCategories: List<com.gokhan.goflows.data.local.entity.CategoryEntity> = emptyList(),
+    selectedCustomId: String? = null,
+    onSelectCustom: (String) -> Unit = {}
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -940,14 +969,17 @@ internal fun CategoryPickerDialog(
         titleContentColor = GoFlowsColors.textPrimary,
         title = { Text(txt(R.string.kategoriye_gore_filtrele), fontWeight = FontWeight.Bold, fontSize = 17.sp) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .clickable { onSelect(null) },
                     shape = RoundedCornerShape(12.dp),
-                    color = if (selectedCategory == null) GoFlowsColors.cardActive else GoFlowsColors.card
+                    color = if (selectedCategory == null && selectedCustomId == null) GoFlowsColors.cardActive else GoFlowsColors.card
                 ) {
                     Text(
                         txt(R.string.tum_kategoriler),
@@ -974,6 +1006,30 @@ internal fun CategoryPickerDialog(
                             Icon(cat.icon, contentDescription = null, tint = cat.accentColor, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(cat.label, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+
+                // Kullanıcının eklediği kategoriler: kendi adı, simgesi ve rengiyle.
+                customCategories.forEach { custom ->
+                    val accent = runCatching { Color(android.graphics.Color.parseColor(custom.colorHex)) }
+                        .getOrNull() ?: GoFlowsColors.accent
+                    val active = selectedCustomId == custom.id
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectCustom(custom.id) },
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (active) accent.copy(alpha = 0.22f) else GoFlowsColors.card
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(subCategoryIcon(custom.iconName), contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Text(custom.nameKey, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Medium)
                         }
                     }
                 }

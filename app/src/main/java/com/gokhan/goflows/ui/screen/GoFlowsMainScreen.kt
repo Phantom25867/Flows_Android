@@ -1056,9 +1056,13 @@ fun GoFlowsMainScreen(
     val customCategoriesById = remember(expenseCategoryGroups, incomeCategoryGroups) {
         (expenseCategoryGroups + incomeCategoryGroups).map { it.category }.filter { it.isCustom }.associateBy { it.id }
     }
+    val subCategoriesById = remember(expenseCategoryGroups, incomeCategoryGroups) {
+        (expenseCategoryGroups + incomeCategoryGroups).flatMap { it.subCategories }.associateBy { it.id }
+    }
     CompositionLocalProvider(
         LocalAccounts provides accountsById,
-        LocalCategoryEntities provides customCategoriesById
+        LocalCategoryEntities provides customCategoriesById,
+        LocalSubCategories provides subCategoriesById
     ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(

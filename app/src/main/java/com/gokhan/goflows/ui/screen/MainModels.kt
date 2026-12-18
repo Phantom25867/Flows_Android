@@ -374,6 +374,9 @@ internal val categoryIconOptions = listOf(
 /** Özel kategori kimliği → kategori kaydı; işlem satırlarında ad/simge/renk için. */
 internal val LocalCategoryEntities = compositionLocalOf<Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity>> { emptyMap() }
 
+/** Bütün alt kategoriler (kimlik → kayıt): CSV gibi yerler alt kategori adını buradan okur. */
+internal val LocalSubCategories = compositionLocalOf<Map<String, com.gokhan.goflows.data.local.entity.SubCategoryEntity>> { emptyMap() }
+
 /**
  * Raporlarda ve dışa aktarmada bir kaydın kategorisi. Hazır kategoriler kendi adı,
  * simgesi ve rengiyle; kullanıcının eklediği özel kategoriler de "Diğer"e karışmadan
