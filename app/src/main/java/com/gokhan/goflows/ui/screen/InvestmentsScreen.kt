@@ -781,7 +781,10 @@ private fun AddInvestmentDialog(
             } else {
                 PriceRepository.searchCrypto(query)
             }
-        }.getOrElse {
+        }.getOrElse { e ->
+            // Sorgu değişince önceki arama iptal edilir; iptal "arama başarısız" sayılmamalı,
+            // yoksa yeni aramanın sonuçları hata mesajının arkasında kalır.
+            if (e is kotlinx.coroutines.CancellationException) throw e
             failed = true
             emptyList()
         }

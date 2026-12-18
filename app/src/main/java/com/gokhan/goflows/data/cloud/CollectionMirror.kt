@@ -75,13 +75,17 @@ class CollectionMirror<T>(
         }
     }
 
-    /** Yerel liste değişti (Room akışı ya da ekran durumu). */
+    /** Yerel liste değişti (Room akışı ya da ekran durumu). [localList] yalnızca tetikleyicidir. */
+    @Suppress("UNUSED_PARAMETER")
     fun onLocal(localList: List<T>) {
         scope.launch(dispatcher) {
             mutex.withLock {
                 ensureInitialized()
                 val current = known ?: return@withLock
-                pushLocalDiff(current, localList.associateBy(idOf))
+                // [localList] akış yayınladığında yakalanmıştı; kilidi bekleyen sürede buluttan gelen bir
+                // kayıt yerele yazılmış olabilir. Eski listeyle karşılaştırmak o kaydı silinmiş sanıp
+                // buluttan da sildirirdi, bu yüzden kilidin içinde güncel yerel durum okunur.
+                pushLocalDiff(current, readLocal().associateBy(idOf))
             }
         }
     }

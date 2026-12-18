@@ -405,6 +405,8 @@ internal fun TransactionEditorSheet(
         mutableIntStateOf(existingItem?.recurringDayOfMonth ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH))
     }
     var showRecurringSettings by remember { mutableStateOf(false) }
+    // Tekrar günü tekrar ayarlarından elle seçildiyse tarih değişikliği onu ezmez.
+    var recurringDayEdited by remember { mutableStateOf(existingItem?.isRecurring == true) }
     // İşlemin tarihi: mevcut kayıtta kendi tarihi, yeni kayıtta şu an. Kullanıcı geçmiş bir günü seçebilir.
     var pickedTimestamp by remember { mutableLongStateOf(existingItem?.timestampMillis ?: System.currentTimeMillis()) }
     // "Aileye de ekle": yalnızca aile üyesi yeni gelir/gider eklerken görünür, varsayılan kapalı.
@@ -799,7 +801,9 @@ internal fun TransactionEditorSheet(
                                     val newCatId = group.category.id
                                     val isSameCategory = selectedCategoryId == newCatId
                                     selectedCategoryId = newCatId
-                                    category = categoryModel ?: category
+                                    // Özel kategoride yerleşik model yoktur; önceki yerleşik kategori (ör. Yemek) kalırsa
+                                    // kayıt o kategorinin limitine sayılırdı.
+                                    category = categoryModel ?: fallbackCategory(type)
                                     if (!isSameCategory) {
                                         selectedSubCategoryId = null
                                     }
@@ -1355,6 +1359,7 @@ internal fun TransactionEditorSheet(
                                         colorHex = ""
                                     )
                                     selectedCategoryId = catId
+                                    category = fallbackCategory(type)
                                     selectedSubCategoryId = null
                                     categoryCreationStep = 0
                                 }
@@ -1453,6 +1458,7 @@ internal fun TransactionEditorSheet(
                                     iconName = newSubCategoryIconName
                                 )
                                 selectedCategoryId = catId
+                                category = fallbackCategory(type)
                                 selectedSubCategoryId = subId
                                 categoryCreationStep = 0
                             }
@@ -1473,7 +1479,15 @@ internal fun TransactionEditorSheet(
 
         TransactionDateField(
             timestampMillis = pickedTimestamp,
-            onPick = { pickedTimestamp = it }
+            onPick = { picked ->
+                pickedTimestamp = picked
+                // Tekrar günü, kullanıcı ayrıca seçmediyse işlemin tarihinden gelir (bugünden değil).
+                if (!recurringDayEdited) {
+                    val cal = Calendar.getInstance().apply { timeInMillis = picked }
+                    recurringDayOfMonth = cal.get(Calendar.DAY_OF_MONTH)
+                    recurringDayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
+                }
+            }
         )
 
         // Hesap seçici yalnızca birden fazla hesap varsa (ya da kayıt başka bir hesaptaysa) görünür.
@@ -1616,15 +1630,10 @@ internal fun TransactionEditorSheet(
                     ) {
                         OutlinedTextField(
                             value = draftRecurringAmount,
+                            // Ana tutar alanıyla aynı: binlik ayraçlı değer (ör. 1.250,50) olduğu gibi bırakılır,
+                            // parseMoneyInput çözer. Noktayı virgüle çevirmek 1.250,5'i 1,25'e düşürüyordu.
                             onValueChange = { input ->
-                                val normalized = input.replace(".", ",")
-                                val decimalIndex = normalized.indexOf(',')
-                                draftRecurringAmount = if (decimalIndex >= 0) {
-                                    normalized.substring(0, decimalIndex + 1) +
-                                            normalized.substring(decimalIndex + 1).filter(Char::isDigit).take(2)
-                                } else {
-                                    normalized.filter(Char::isDigit)
-                                }
+                                if (input.length <= 16) draftRecurringAmount = input
                             },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
@@ -1865,6 +1874,7 @@ internal fun TransactionEditorSheet(
                             recurringFrequency = draftRecurringFrequency
                             recurringDayOfWeek = draftRecurringDayOfWeek
                             recurringDayOfMonth = draftRecurringDayOfMonth
+                            recurringDayEdited = true
                             // Kategori yalnızca bu pencerede değiştirildiyse güncellenir; aksi halde
                             // seçili özel kategori ve alt kategori korunur.
                             if (draftRecurringCategory != category) {

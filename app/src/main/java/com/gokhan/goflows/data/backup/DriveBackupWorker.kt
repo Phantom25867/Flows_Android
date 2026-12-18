@@ -11,7 +11,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.gokhan.goflows.data.local.UserDataStore
+import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.ui.screen.buildBackupJsonFromStorage
+import com.gokhan.goflows.ui.screen.decodeTransactions
 import com.google.firebase.auth.FirebaseAuth
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -27,6 +29,9 @@ class DriveBackupWorker(context: Context, params: WorkerParameters) : CoroutineW
 
     override suspend fun doWork(): Result {
         val context = applicationContext
+        // Soğuk süreçte metin kaynakları bağlı değildir; çözümleme hatası işlemleri boş okutur
+        // ve sağlam yedeklerin yerine boş yedek yüklenirdi.
+        Strings.ensure(context)
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return Result.success()
         val prefs = UserDataStore.userPrefs(context, uid)
         val email = DriveBackup.connectedEmail(prefs)
@@ -40,6 +45,13 @@ class DriveBackupWorker(context: Context, params: WorkerParameters) : CoroutineW
             val token = DriveBackup.authorizeSilently(context, email)
             if (token == null) {
                 DriveBackup.markAutoNeedsConsent(prefs)
+                return Result.success()
+            }
+            // Kayıtlı işlem varken hiçbiri okunamadıysa boş yedek yüklenmez (eski yedekler budanmasın).
+            val rawCount = prefs.getString("transactions_json", null)
+                ?.let { runCatching { org.json.JSONArray(it).length() }.getOrNull() } ?: 0
+            if (rawCount > 0 && decodeTransactions(prefs).isEmpty()) {
+                Log.w(TAG, "İşlemler okunamadı; otomatik yedek atlandı")
                 return Result.success()
             }
             val json = buildBackupJsonFromStorage(context, uid)

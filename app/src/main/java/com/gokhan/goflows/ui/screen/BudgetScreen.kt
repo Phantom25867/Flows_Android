@@ -88,6 +88,7 @@ fun ButceContent(
             .sortedByDescending { it.timestampMillis }
             .distinctBy { recurringKey(it) }
     }
+    val recurringPlanStartMillis = remember(transactions.toList()) { recurringPlanStarts(transactions) }
     val paidRecurringCounts = remember(monthTransactions) {
         monthTransactions
             .filter { it.type == TransactionType.EXPENSE && it.isRecurring }
@@ -314,6 +315,7 @@ fun ButceContent(
                 RecurringObligationsCard(
                     templates = recurringExpenseTemplates,
                     paidCounts = paidRecurringCounts,
+                    planStarts = recurringPlanStartMillis,
                     selectedYear = selectedYear,
                     selectedMonth = selectedMonth,
                     isCurrentMonth = isCurrentMonth,
@@ -977,13 +979,16 @@ internal fun CategoryLimitEditorSheet(
 internal fun RecurringObligationsCard(
     templates: List<TransactionItem>,
     paidCounts: Map<String, Int>,
+    planStarts: Map<String, Long>,
     selectedYear: Int,
     selectedMonth: Int,
     isCurrentMonth: Boolean,
     onMarkPaid: (TransactionItem) -> Unit
 ) {
     val totalPlanned = templates.sumOf { template ->
-        template.amount * expectedOccurrencesInMonth(template, selectedYear, selectedMonth)
+        template.amount * expectedOccurrencesInMonth(
+            template, selectedYear, selectedMonth, planStarts[recurringKey(template)] ?: template.timestampMillis
+        )
     }
     val weekDays = (1..7).map { weekdayName(it) }
 
@@ -1019,7 +1024,9 @@ internal fun RecurringObligationsCard(
             } else {
                 templates.forEach { item ->
                     val key = recurringKey(item)
-                    val expected = expectedOccurrencesInMonth(item, selectedYear, selectedMonth)
+                    val expected = expectedOccurrencesInMonth(
+                        item, selectedYear, selectedMonth, planStarts[key] ?: item.timestampMillis
+                    )
                     val paid = (paidCounts[key] ?: 0).coerceAtMost(expected)
                     val isComplete = expected > 0 && paid >= expected
                     val frequencyLabel = when (item.recurringFrequency) {

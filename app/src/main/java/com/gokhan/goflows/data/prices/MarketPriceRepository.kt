@@ -68,6 +68,11 @@ class MarketPriceRepository(
 
     private var listeners: List<ListenerRegistration> = emptyList()
 
+    /** Tarama hakkı belgesinin gerçek hâli okundu mu. Okunmadan harcama yazılırsa (set, birleştirmesiz)
+     * sunucudaki kazanılmış haklar sıfırlanırdı. */
+    @Volatile
+    private var creditsKnown = false
+
     // ---------- Dinleme ----------
 
     fun start() {
@@ -80,6 +85,8 @@ class MarketPriceRepository(
                     return@addSnapshotListener
                 }
                 snap ?: return@addSnapshotListener
+                // Belge varsa ya da sunucu "belge yok" dediyse durum gerçektir; önbellekteki boş görüntü değildir.
+                if (snap.exists() || !snap.metadata.isFromCache) creditsKnown = true
                 _state.update {
                     it.copy(creditsLoaded = true, credits = MarketPrices.creditStateFromMap(snap.takeIf { s -> s.exists() }?.data))
                 }
@@ -106,6 +113,8 @@ class MarketPriceRepository(
      * başarısız olursa tarama yine de engellenmez.
      */
     fun spendScanCredit() {
+        // Durum bilinmiyorsa (çevrimdışı ilk açılış, dinleyici hatası) yazılmaz; tarama yine engellenmez.
+        if (!creditsKnown) return
         val next = MarketPrices.afterSpend(_state.value.credits, System.currentTimeMillis()) ?: return
         // Dinleyici bekleyen yazımı da görür; art arda iki taramada eski değer yeniden yazılmasın.
         _state.update { it.copy(credits = next) }

@@ -1,6 +1,8 @@
 package com.gokhan.goflows.ui.screen
 
 import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -26,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -48,13 +51,13 @@ import com.gokhan.goflows.security.AppLock
 @Composable
 internal fun AppLockScreen() {
     val context = LocalContext.current
-    val activity = context as? FragmentActivity
+    // Kilit ekranı bir Dialog penceresinde çizilir; oradaki bağlam Activity'nin kendisi değil, onu saran
+    // bir ContextThemeWrapper'dır. Doğrudan "as? FragmentActivity" null verir, bu yüzden sarmalayıcılar açılır.
+    val activity = remember(context) { context.findHostActivity() as? FragmentActivity }
 
     fun prompt() {
-        if (activity == null) {
-            AppLock.unlock()
-            return
-        }
+        // Activity bulunamazsa kilit açılmaz; kullanıcı düğmeyle yeniden dener.
+        if (activity == null) return
         AppLock.authenticate(
             activity = activity,
             title = txt(R.string.kilit_baslik),
@@ -63,7 +66,7 @@ internal fun AppLockScreen() {
     }
 
     // Kilitliyken geri tuşu uygulamayı arka plana alır; alttaki ekranda işlem yapılmaz.
-    BackHandler { (context as? Activity)?.moveTaskToBack(true) }
+    BackHandler { activity?.moveTaskToBack(true) }
     LaunchedEffect(Unit) { prompt() }
 
     Surface(modifier = Modifier.fillMaxSize(), color = GoFlowsColors.background) {
@@ -135,4 +138,10 @@ internal fun AppLockScreen() {
             }
         }
     }
+}
+
+private tailrec fun Context.findHostActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findHostActivity()
+    else -> null
 }
