@@ -420,6 +420,7 @@ fun GoFlowsMainScreen(
     var cloudSyncEnabled by remember { mutableStateOf(true) }
     // Hesap silme yarıda kalınca artırılır: eşitleme baştan (ilk eşitleme gibi) kurulur.
     var cloudSyncGeneration by remember { mutableIntStateOf(0) }
+    val autoRecordSync = remember(cloudSyncGeneration) { AutoRecordSyncState() }
     // Ailenin dinlenmesi ana ekran açıkken sürer; hesap silme yarıda kalırsa yeni nesille yeniden başlar.
     DisposableEffect(userId, cloudSyncGeneration) {
         transactionViewModel.family.start()
@@ -457,6 +458,7 @@ fun GoFlowsMainScreen(
         )
     }
     CloudSyncEffects(
+        autoRecordSync = autoRecordSync,
         viewModel = transactionViewModel,
         enabled = cloudSyncEnabled,
         generation = cloudSyncGeneration,
@@ -557,14 +559,17 @@ fun GoFlowsMainScreen(
     // Açılışta ve gün değiştiğinde bir kez bakılır; ayarlar diskteki değerden okunur ki
     // kapatılmış ayar, yükleme anındaki varsayılan yüzünden yanlışlıkla çalışmasın.
     var autoRecordDay by remember { mutableLongStateOf(startOfDayMillis(System.currentTimeMillis())) }
+    val autoRecordReady = autoRecordSync.transactionsReady
+    val cloudDismissed = autoRecordSync.cloudDismissed
     LaunchedEffect(Unit) {
         while (true) {
             kotlinx.coroutines.delay(60 * 60 * 1000L)
             autoRecordDay = startOfDayMillis(System.currentTimeMillis())
         }
     }
-    LaunchedEffect(roomInitialized, settingsState.autoRecordRecurring, autoRecordDay) {
-        if (!roomInitialized) return@LaunchedEffect
+    // Bulut verisi (işlemler ve bütün cihazlarda silinen otomatik kayıtlar) gelmeden kayıt üretilmez.
+    LaunchedEffect(roomInitialized, settingsState.autoRecordRecurring, autoRecordDay, autoRecordReady, cloudDismissed) {
+        if (!roomInitialized || !autoRecordReady || cloudDismissed == null) return@LaunchedEffect
         val saved = settingsPrefs.currentSettings()
         if (!saved.autoRecordRecurring) return@LaunchedEffect
         BudgetPeriod.startDay = saved.budgetStartDay
@@ -572,7 +577,7 @@ fun GoFlowsMainScreen(
         val pending = pendingRecurringOccurrences(
             all = transactions.toList(),
             nowMillis = System.currentTimeMillis(),
-            dismissedIds = settingsPrefs.dismissedAutoRecords()
+            dismissedIds = settingsPrefs.dismissedAutoRecords() + cloudDismissed
         ).filter { it.id !in existingIds }
         if (pending.isEmpty()) return@LaunchedEffect
         transactions.addAll(0, pending.sortedByDescending { it.timestampMillis })
@@ -895,7 +900,10 @@ fun GoFlowsMainScreen(
     // Kendiliğinden işlenmiş bir tekrarlayan kayıt silinirse aynı gün bir daha eklenmez.
     fun rememberDismissedAutoRecords(removed: List<TransactionItem>) {
         val ids = removed.map { it.id }.filter { it.startsWith(AUTO_RECURRING_PREFIX) }
-        if (ids.isNotEmpty()) coroutineScope.launch { settingsPrefs.addDismissedAutoRecords(ids) }
+        if (ids.isEmpty()) return
+        coroutineScope.launch { settingsPrefs.addDismissedAutoRecords(ids) }
+        // Diğer cihazlar da bilsin: yoksa onlar aynı günü yeniden üretip buluta geri yazar.
+        transactionViewModel.cloud.pushAutoRecordDismissals(ids)
     }
 
     fun deleteTransactionWithUndo(item: TransactionItem) {

@@ -74,4 +74,31 @@ interface InvestmentDao {
      */
     @Upsert
     suspend fun upsertAssetsInPlace(assets: List<AssetEntity>)
+
+    @Query("SELECT * FROM asset_trades WHERE assetId = :assetId")
+    suspend fun tradesOf(assetId: String): List<AssetTradeEntity>
+
+    /**
+     * Aynı varlığın iki kopyası: [duplicateId]'nin alım/satımları [targetId]'ye taşınır, kopya silinir.
+     * İşlemler önce okunur, kopya silinince (CASCADE) yeni varlık kimliğiyle geri yazılır; hepsi tek
+     * işlemde olduğu için akışlar ara durumu görmez.
+     */
+    @Transaction
+    suspend fun mergeAssetInto(duplicateId: String, targetId: String) {
+        val moved = tradesOf(duplicateId).map { it.copy(assetId = targetId) }
+        deleteAsset(duplicateId)
+        if (moved.isNotEmpty()) upsertTrades(moved)
+    }
+
+    /**
+     * Buluttan gelen asıl varlık, bu cihazdaki kopyanın ([duplicateId]) yerine geçer: kopyanın
+     * alım/satımları asıla taşınır. Tekil kısıt (kaynak + sembol + birim) yüzünden önce kopya silinir.
+     */
+    @Transaction
+    suspend fun replaceAsset(duplicateId: String, canonical: AssetEntity) {
+        val moved = tradesOf(duplicateId).map { it.copy(assetId = canonical.id) }
+        deleteAsset(duplicateId)
+        upsertAssetsInPlace(listOf(canonical))
+        if (moved.isNotEmpty()) upsertTrades(moved)
+    }
 }

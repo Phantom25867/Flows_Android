@@ -6,6 +6,7 @@ import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
@@ -103,14 +104,77 @@ class CloudSyncRepository(
         commitInChunks(ops, collection)
     }
 
-    fun pushBudget(budget: CloudModels.Budget) {
+    /**
+     * Bütçeyi yazar. [previous] (bilinen bulut değeri) varsa yalnızca değişen alanlar `update` ile
+     * yazılır; böylece çevrimdışıyken yapılan bir değişiklik başka cihazda değişen limitleri ezmez.
+     * İlk yazımda ya da belge bulutta yoksa tam belge yazılır.
+     */
+    fun pushBudget(previous: CloudModels.Budget?, budget: CloudModels.Budget) {
+        val patch = previous?.let { CloudModels.budgetPatch(it, budget) }
+        if (patch == null) {
+            setFullBudget(budget)
+            return
+        }
+        if (patch.isEmpty()) return
+        budgetDoc.update(withMeta(patch.mapValues { (_, v) -> if (v === CloudModels.DeleteField) FieldValue.delete() else v }))
+            .addOnFailureListener { error ->
+                // Belge silinmişse (yeni kurulum, yarım kalan hesap silme) tam belge yazılır.
+                if ((error as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                    setFullBudget(budget)
+                } else {
+                    reportError("Bütçe yazılamadı", error)
+                }
+            }
+    }
+
+    private fun setFullBudget(budget: CloudModels.Budget) {
         budgetDoc.set(withMeta(CloudModels.budgetToMap(budget)))
             .addOnFailureListener { reportError("Bütçe yazılamadı", it) }
     }
 
-    fun pushSettings(settings: CloudModels.SharedSettings) {
-        settingsDoc.set(withMeta(CloudModels.settingsToMap(settings)), SetOptions.merge())
+    /** Ortak ayarlar merge ile yazılır; [previous] varsa yalnızca değişen ayarlar gönderilir. */
+    fun pushSettings(previous: CloudModels.SharedSettings?, settings: CloudModels.SharedSettings) {
+        val data = previous?.let { CloudModels.settingsPatch(it, settings) } ?: CloudModels.settingsToMap(settings)
+        if (data.isEmpty()) return
+        settingsDoc.set(withMeta(data), SetOptions.merge())
             .addOnFailureListener { reportError("Ayarlar yazılamadı", it) }
+    }
+
+    // ---------- Silinen otomatik tekrar kayıtları ----------
+
+    /**
+     * `autoRecordDismissals` koleksiyonunu dinler: bütün cihazlarda silinen otomatik kayıtların kimlikleri.
+     * Bu koleksiyon yeni olduğu için güvenlik kuralları henüz yayınlanmamış olabilir: hata eşitleme
+     * hatası sayılmaz, boş liste ve sunucu yanıtı gibi bildirilir (otomatik kayıt yerel listeyle çalışır).
+     */
+    fun listenAutoRecordDismissals(onUpdate: (ids: Set<String>, fromCache: Boolean) -> Unit): ListenerRegistration =
+        col(AUTO_DISMISSALS).addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
+            if (error != null) {
+                Log.w(TAG, "Silinen otomatik kayıtlar okunamadı", error)
+                onUpdate(emptySet(), false)
+                return@addSnapshotListener
+            }
+            snap ?: return@addSnapshotListener
+            onUpdate(snap.documents.map { it.id }.filter(CloudModels::isDismissalId).toSet(), snap.metadata.isFromCache)
+        }
+
+    /** Silinen otomatik kayıtları buluta yazar. Hata yalnızca günlüğe yazılır (bkz. [listenAutoRecordDismissals]). */
+    fun pushAutoRecordDismissals(ids: Collection<String>) {
+        val valid = ids.filter(CloudModels::isDismissalId).distinct()
+        valid.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { id -> batch.set(col(AUTO_DISMISSALS).document(id), withMeta(CloudModels.dismissalToMap(id))) }
+            batch.commit().addOnFailureListener { Log.w(TAG, "Silinen otomatik kayıt yazılamadı", it) }
+        }
+    }
+
+    /** Süresi dolmuş silme kayıtlarını temizler (en iyi çaba). */
+    fun deleteAutoRecordDismissals(ids: Collection<String>) {
+        ids.chunked(BATCH_LIMIT).forEach { chunk ->
+            val batch = firestore.batch()
+            chunk.forEach { batch.delete(col(AUTO_DISMISSALS).document(it)) }
+            batch.commit().addOnFailureListener { Log.w(TAG, "Eski silme kayıtları temizlenemedi", it) }
+        }
     }
 
     /** Bu cihazın yerel verisi buluta ilk kez yüklendiğinde profilde işaretlenir (bilgi amaçlı). */
@@ -130,6 +194,9 @@ class CloudSyncRepository(
         for (name in ALL_COLLECTIONS + MARKET_COLLECTIONS) {
             deleteCollection(name)
         }
+        // Kuralları henüz yayınlanmamış olabilecek yeni koleksiyon: hata hesap silmeyi durdurmaz.
+        runCatching { deleteCollection(AUTO_DISMISSALS) }
+            .onFailure { Log.w(TAG, "Silinen otomatik kayıtlar silinemedi", it) }
         userDoc.delete().await()
     }
 
@@ -195,6 +262,7 @@ class CloudSyncRepository(
         const val TRADES = "assetTrades"
         const val BUDGET = "budget"
         const val SETTINGS = "settings"
+        const val AUTO_DISMISSALS = "autoRecordDismissals"
 
         /** Ortak market fiyatlarının kişiye ait kayıtları; hesap silinirken raporlardan sonra silinir. */
         val MARKET_COLLECTIONS = listOf(

@@ -291,6 +291,58 @@ object CloudModels {
         )
     }
 
+    /** Yamada alanın silineceğini belirtir; [CloudSyncRepository] bunu `FieldValue.delete()` yapar. */
+    object DeleteField
+
+    /** Belge alan yolunda güvenle kullanılabilen limit anahtarı (yerleşik kimlik ya da UUID). */
+    private val FIELD_KEY = Regex("^[A-Za-z0-9_-]{1,128}$")
+
+    /**
+     * Bütçenin [previous] (bilinen bulut değeri) → [next] arasında değişen alanları, Firestore
+     * `update` için alan yolu → değer biçiminde. Limitler tek tek yazılır (`categoryLimits.exp_dining`),
+     * kaldırılan limit ve sıfırlanan aylık sınır [DeleteField] olur. Böylece bir cihazın (örneğin
+     * çevrimdışıyken yaptığı) değişikliği, başka cihazda değişen alanları ezmez.
+     * Değişen alan yoksa boş harita; güvenli yazılamayan bir anahtar varsa null (tam belge yazılmalı).
+     */
+    fun budgetPatch(previous: Budget, next: Budget): Map<String, Any?>? {
+        val before = budgetToMap(previous)
+        val after = budgetToMap(next)
+        @Suppress("UNCHECKED_CAST")
+        val oldLimits = before["categoryLimits"] as Map<String, Double>
+        @Suppress("UNCHECKED_CAST")
+        val newLimits = after["categoryLimits"] as Map<String, Double>
+        val patch = linkedMapOf<String, Any?>()
+        for (key in oldLimits.keys + newLimits.keys) {
+            val value = newLimits[key]
+            if (value == oldLimits[key]) continue
+            if (!FIELD_KEY.matches(key)) return null
+            patch["categoryLimits.$key"] = value ?: DeleteField
+        }
+        for (field in listOf("savingsTarget", "savingsCurrent", "monthlyLimit")) {
+            if (before[field] != after[field]) patch[field] = after[field] ?: DeleteField
+        }
+        if (patch.isNotEmpty()) patch["updatedBy"] = SOURCE
+        return patch
+    }
+
+    /**
+     * Üç yönlü bütçe birleştirmesi: [local] henüz yazılmamış bir düzenleme taşıyorsa, yalnızca yerelde
+     * değişen alanlar (limit başına) korunur, gerisi buluttan ([remote]) alınır.
+     */
+    fun mergeBudget(previous: Budget, remote: Budget, local: Budget): Budget {
+        fun <V> pick(p: V, r: V, l: V): V = if (l != p) l else r
+        val keys = previous.categoryLimits.keys + remote.categoryLimits.keys + local.categoryLimits.keys
+        val limits = keys.mapNotNull { key ->
+            pick(previous.categoryLimits[key], remote.categoryLimits[key], local.categoryLimits[key])?.let { key to it }
+        }.toMap()
+        return Budget(
+            categoryLimits = limits,
+            savingsTarget = pick(previous.savingsTarget, remote.savingsTarget, local.savingsTarget),
+            savingsCurrent = pick(previous.savingsCurrent, remote.savingsCurrent, local.savingsCurrent),
+            monthlyLimit = pick(previous.monthlyLimit, remote.monthlyLimit, local.monthlyLimit)
+        )
+    }
+
     data class Contribution(val id: String, val amount: Double, val timestampMillis: Long)
 
     fun contributionToMap(c: Contribution): Map<String, Any?> = mapOf(
@@ -354,6 +406,59 @@ object CloudModels {
         // Alan varsa (null dahil) bulut kazanır; yoksa (eski sürüm) yerel değer korunur.
         city = if (d.containsKey("city")) cleanCity(d["city"] as? String) else fallback.city
     )
+
+    /**
+     * Ortak ayarlarda [previous] → [next] arasında değişen alanlar (merge ile yazılır). Değişen alan
+     * yoksa boş harita. Bir cihazın ayar değişikliği, başka cihazda değişen ayarları ezmez.
+     */
+    fun settingsPatch(previous: SharedSettings, next: SharedSettings): Map<String, Any?> {
+        val before = settingsToMap(previous)
+        val after = settingsToMap(next)
+        val patch = after.filter { (key, value) -> key != "updatedBy" && (key !in before || before[key] != value) }
+        return if (patch.isEmpty()) emptyMap() else patch + ("updatedBy" to SOURCE)
+    }
+
+    /** Üç yönlü ayar birleştirmesi: yalnızca yerelde değişen ayarlar korunur. */
+    fun mergeSettings(previous: SharedSettings, remote: SharedSettings, local: SharedSettings): SharedSettings {
+        fun <V> pick(p: V, r: V, l: V): V = if (l != p) l else r
+        return SharedSettings(
+            mainCurrency = pick(previous.mainCurrency, remote.mainCurrency, local.mainCurrency),
+            country = pick(previous.country, remote.country, local.country),
+            budgetStartDay = pick(previous.budgetStartDay, remote.budgetStartDay, local.budgetStartDay),
+            storyHorizonDays = pick(previous.storyHorizonDays, remote.storyHorizonDays, local.storyHorizonDays),
+            budgetAlertsEnabled = pick(previous.budgetAlertsEnabled, remote.budgetAlertsEnabled, local.budgetAlertsEnabled),
+            paymentRemindersEnabled = pick(previous.paymentRemindersEnabled, remote.paymentRemindersEnabled, local.paymentRemindersEnabled),
+            sharePrices = pick(previous.sharePrices, remote.sharePrices, local.sharePrices),
+            city = pick(previous.city, remote.city, local.city)
+        )
+    }
+
+    // ---------- Silinen otomatik tekrar kayıtları ----------
+
+    /**
+     * `autoRecordDismissals/{id}`: kullanıcının sildiği kendiliğinden işlenmiş tekrar kaydının kimliği
+     * (`auto_<plan>_<yyyyMMdd>`). Bütün cihazlar okur; böylece bir cihazda silinen kayıt başka cihazda
+     * yeniden üretilip geri gelmez.
+     */
+    fun dismissalToMap(id: String): Map<String, Any?> = mapOf("id" to id, "updatedBy" to SOURCE)
+
+    /** Kimlik `auto_` ile başlamalı ve en çok 300 karakter olmalı (kurallarla aynı). */
+    fun isDismissalId(id: String): Boolean = id.startsWith("auto_") && id.length <= 300 && '/' !in id
+
+    /**
+     * Saklama süresi dolmuş kayıtlar: kimliğin sonundaki gün damgası (`yyyyMMdd`) [keepDays] günden
+     * eskiyse. Otomatik kayıtlar yalnızca içinde bulunulan bütçe döneminde üretildiği için eski
+     * kayıtlara gerek kalmaz.
+     */
+    fun staleDismissals(ids: Collection<String>, todayStamp: Int, keepDays: Int = 70): List<String> {
+        val limit = stampMinusDays(todayStamp, keepDays)
+        return ids.filter { id -> id.substringAfterLast('_').toIntOrNull()?.let { it < limit } ?: false }
+    }
+
+    private fun stampMinusDays(stamp: Int, days: Int): Int {
+        val date = java.time.LocalDate.of(stamp / 10000, (stamp / 100) % 100, stamp % 100).minusDays(days.toLong())
+        return date.year * 10000 + date.monthValue * 100 + date.dayOfMonth
+    }
 
     private fun cleanCity(city: String?): String? =
         city?.replace(Regex("\\s+"), " ")?.trim()?.take(40)?.trim()?.takeIf { it.isNotEmpty() }

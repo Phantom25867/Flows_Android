@@ -2,6 +2,7 @@ package com.gokhan.goflows.ui.screen
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +68,9 @@ internal fun CloudSyncEffects(
     priceCity: String? = null,
     onPriceCityChange: (String?) -> Unit = {},
     /** Bu cihazdaki ilk sunucu yanıtında bulutta ayar belgesi varsa bir kez çağrılır. */
-    onExistingCloudSettings: () -> Unit = {}
+    onExistingCloudSettings: () -> Unit = {},
+    /** Otomatik tekrar kaydının bulut verisini beklemesi için (bkz. [AutoRecordSyncState]). */
+    autoRecordSync: AutoRecordSyncState? = null
 ) {
     val scope = rememberCoroutineScope()
     val cloud = viewModel.cloud
@@ -91,6 +94,7 @@ internal fun CloudSyncEffects(
     val setPriceCity by rememberUpdatedState(onPriceCityChange)
     // Ayar belgesinin ilk sunucu yanıtı görüldü mü (yerel yazımdan önceki hâli gösterir).
     var settingsServerSeen by remember(viewModel, generation) { mutableStateOf(false) }
+    var dismissalsServerSeen by remember(viewModel, generation) { mutableStateOf(false) }
 
     // Telefonda limit konamayan (özel ya da bilinmeyen) kategorilerin buluttaki limitleri. Ekrana
     // alınmazlar ama buluta yazılan bütçede korunurlar; yoksa telefon web'de konan bu limitleri silerdi.
@@ -142,7 +146,8 @@ internal fun CloudSyncEffects(
                     upserts.associate { it.id to CloudModels.transactionToMap(it) },
                     deletes
                 )
-            }
+            },
+            onApplied = { fromCache -> if (!fromCache) autoRecordSync?.transactionsReady = true }
         )
     }
 
@@ -194,8 +199,10 @@ internal fun CloudSyncEffects(
                 setCurrent(remote.savingsCurrent)
                 setMonthlyLimit(remote.monthlyLimit)
             },
-            push = { cloud.pushBudget(it) },
-            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.BUDGET) }
+            push = { previous, value -> cloud.pushBudget(previous, value) },
+            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.BUDGET) },
+            // Henüz yazılmamış yerel düzenleme (800 ms bekleme ya da çevrimdışı) gelen bulut değeriyle ezilmez.
+            merge = CloudModels::mergeBudget
         )
     }
 
@@ -219,8 +226,9 @@ internal fun CloudSyncEffects(
                     if (local.paymentRemindersEnabled != remote.paymentRemindersEnabled) settingsPrefs.setPaymentRemindersEnabled(remote.paymentRemindersEnabled)
                 }
             },
-            push = { cloud.pushSettings(it) },
-            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.SETTINGS) }
+            push = { previous, value -> cloud.pushSettings(previous, value) },
+            onFirstSyncDone = { viewModel.markCloudSynced(CloudSyncRepository.SETTINGS) },
+            merge = CloudModels::mergeSettings
         )
     }
 
@@ -243,6 +251,23 @@ internal fun CloudSyncEffects(
                     if (raw != null) existingCloudSettings()
                 }
                 settingsMirror.onRemote(raw?.let { CloudModels.settingsFromMap(it, localSettings()) }, fromCache)
+            },
+            cloud.listenAutoRecordDismissals { ids, fromCache ->
+                val gate = autoRecordSync ?: return@listenAutoRecordDismissals
+                val firstServer = !fromCache && !dismissalsServerSeen
+                if (fromCache && gate.cloudDismissed == null) return@listenAutoRecordDismissals
+                if (!fromCache) dismissalsServerSeen = true
+                gate.cloudDismissed = ids
+                if (firstServer) scope.launch {
+                    // Bu sürümden önce yalnızca bu cihazda hatırlanan silmeler bir kez buluta taşınır;
+                    // saklama süresi dolanlar temizlenir.
+                    val today = todayStamp()
+                    val local = settingsPrefs.dismissedAutoRecords()
+                    val upload = local.filter { it !in ids } - CloudModels.staleDismissals(local, today).toSet()
+                    if (upload.isNotEmpty()) cloud.pushAutoRecordDismissals(upload)
+                    val stale = CloudModels.staleDismissals(ids, today)
+                    if (stale.isNotEmpty()) cloud.deleteAutoRecordDismissals(stale)
+                }
             }
         )
         onDispose {
@@ -270,4 +295,25 @@ internal fun CloudSyncEffects(
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         settingsMirror.onLocal(localSettings())
     }
+}
+
+/**
+ * Otomatik tekrar kaydı ([pendingRecurringOccurrences]) bulut verisi gelmeden çalışmasın diye:
+ * işlemlerin sunucu görüntüsü uygulanmadan ve silinen otomatik kayıtlar okunmadan kayıt üretilmez.
+ * Yoksa başka cihazda silinmiş bir kayıt, bu cihazın eski verisinden yeniden üretilip buluta geri
+ * yazılırdı.
+ */
+@Stable
+internal class AutoRecordSyncState {
+    /** Bu oturumda işlemlerin sunucu görüntüsü yerele uygulandı. */
+    var transactionsReady by mutableStateOf(false)
+
+    /** Bütün cihazlarda silinen otomatik kayıtlar; null = henüz okunmadı. */
+    var cloudDismissed by mutableStateOf<Set<String>?>(null)
+}
+
+/** Bugünün gün damgası (yyyyMMdd), otomatik kayıt kimlikleriyle aynı biçimde. */
+private fun todayStamp(): Int {
+    val c = java.util.Calendar.getInstance()
+    return c.get(java.util.Calendar.YEAR) * 10000 + (c.get(java.util.Calendar.MONTH) + 1) * 100 + c.get(java.util.Calendar.DAY_OF_MONTH)
 }
