@@ -10,6 +10,12 @@ import java.util.Calendar
 internal fun recurringKey(item: TransactionItem): String =
     item.recurringId?.takeIf { it.isNotBlank() } ?: item.id
 
+/** Her tekrar planının başlangıcı: planın en eski kaydının zamanı (en yeni kayıt değil). */
+internal fun recurringPlanStarts(transactions: List<TransactionItem>): Map<String, Long> =
+    transactions.filter { it.isRecurring }
+        .groupBy { recurringKey(it) }
+        .mapValues { (_, records) -> records.minOf { it.timestampMillis } }
+
 /** Bütçe ekranı ile Genel Bakış kartlarının ortak kullandığı aylık bütçe özeti. */
 internal data class MonthBudgetSnapshot(
     val income: Double,
@@ -47,13 +53,15 @@ internal fun computeMonthBudgetSnapshot(
         val paidCounts = monthExpenses.filter { it.isRecurring }
             .groupingBy { recurringKey(it) }
             .eachCount()
+        val planStarts = recurringPlanStarts(transactions)
         transactions
             .filter { it.type == TransactionType.EXPENSE && it.isRecurring }
             .sortedByDescending { it.timestampMillis }
             .distinctBy { recurringKey(it) }
             .forEach { template ->
-                val expected = expectedOccurrencesInMonth(template, year, month)
-                val unpaid = (expected - (paidCounts[recurringKey(template)] ?: 0)).coerceAtLeast(0)
+                val key = recurringKey(template)
+                val expected = expectedOccurrencesInMonth(template, year, month, planStarts[key] ?: template.timestampMillis)
+                val unpaid = (expected - (paidCounts[key] ?: 0)).coerceAtLeast(0)
                 unpaidCount += unpaid
                 unpaidReserve += unpaid * template.amount
             }
@@ -84,19 +92,27 @@ internal fun computeMonthBudgetSnapshot(
     )
 }
 
-/** Bir şablonun seçilen bütçe döneminde kaç kez planlandığını hesaplar. */
-internal fun expectedOccurrencesInMonth(item: TransactionItem, year: Int, month: Int): Int {
+/**
+ * Bir şablonun seçilen bütçe döneminde kaç kez planlandığını hesaplar. [planStartMillis] planın ilk
+ * kaydının zamanıdır; şablon (en yeni kayıt) yalnızca sıklık ve tutar için kullanılır.
+ */
+internal fun expectedOccurrencesInMonth(
+    item: TransactionItem,
+    year: Int,
+    month: Int,
+    planStartMillis: Long = item.timestampMillis
+): Int {
     if (!item.isRecurring) return 0
 
     val dayCount = periodLengthDays(year, month)
-    val startCalendar = Calendar.getInstance().apply { timeInMillis = item.timestampMillis }
-    val (startYear, startMonth) = yearMonthOf(item.timestampMillis)
+    val startCalendar = Calendar.getInstance().apply { timeInMillis = planStartMillis }
+    val (startYear, startMonth) = yearMonthOf(planStartMillis)
     val isStartPeriod = year == startYear && month == startMonth
 
     // Bir tekrar planı oluşturulmadan önceki dönemlere ödeme öngörüsü yazma.
     if (year < startYear || (year == startYear && month < startMonth)) return 0
 
-    val firstEligibleDay = if (isStartPeriod) dayIndexInPeriod(item.timestampMillis).coerceIn(1, dayCount) else 1
+    val firstEligibleDay = if (isStartPeriod) dayIndexInPeriod(planStartMillis).coerceIn(1, dayCount) else 1
     val periodStart = periodStartMillis(year, month)
     return when (item.recurringFrequency) {
         RecurringFrequency.DAILY -> (dayCount - firstEligibleDay + 1).coerceAtLeast(1)

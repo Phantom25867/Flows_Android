@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.AddToDrive
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableLongStateOf
 import com.gokhan.goflows.data.backup.BackupValidation
 import com.gokhan.goflows.data.backup.DriveApi
@@ -512,15 +513,20 @@ fun SettingsScreen(
 
             val targetFile = File(context.filesDir, "profile_avatar_${System.currentTimeMillis()}.jpg")
 
-            file.copyTo(targetFile, overwrite = true)
+            // Depolama doluysa kopyalama hata verir; uygulama çökmek yerine kullanıcıya söyler.
+            val copied = runCatching { file.copyTo(targetFile, overwrite = true) }.isSuccess
 
             file.delete()
 
-            cleanupOldProfileAvatars(context, targetFile.name)
+            if (copied) {
+                cleanupOldProfileAvatars(context, targetFile.name)
 
-            onUpdateProfilePhoto(targetFile.absolutePath)
+                onUpdateProfilePhoto(targetFile.absolutePath)
 
-            Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, txt(R.string.gorsel_kaydedilemedi), Toast.LENGTH_SHORT).show()
+            }
 
         }
 
@@ -605,7 +611,8 @@ fun SettingsScreen(
     var driveBackups by remember { mutableStateOf<List<DriveBackupFile>?>(null) }
     var driveRestoreTarget by remember { mutableStateOf<DriveBackupFile?>(null) }
     var showDriveDisconnect by remember { mutableStateOf(false) }
-    var pendingDriveAction by remember { mutableStateOf<DriveAction?>(null) }
+    // Google izin ekranı açıkken aktivite yeniden kurulursa (ör. karanlık mod) beklenen işlem kaybolmasın.
+    var pendingDriveAction by rememberSaveable { mutableStateOf<DriveAction?>(null) }
     var driveAuto by remember { mutableStateOf(userPrefs?.let { DriveBackup.isAutoEnabled(it) } ?: false) }
     var driveAutoNeedsConsent by remember { mutableStateOf(userPrefs?.let { DriveBackup.autoNeedsConsent(it) } ?: false) }
     // Dosyadan geri yüklemede veri silinmeden önce onay istenir; seçilen dosya burada bekler.
