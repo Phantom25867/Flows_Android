@@ -12,7 +12,9 @@ import java.util.Calendar
  *
  * Kimlikler gün bazında sabittir ("auto_<plan>_<yyyyMMdd>"): iki cihaz aynı günü
  * birbirinden habersiz eklese de bulutta tek kayıt olur. Kullanıcının sildiği otomatik
- * kayıtlar [dismissedIds] ile bir daha eklenmez.
+ * kayıtlar [dismissedIds] ile bir daha eklenmez. Bu liste bulutta da tutulur
+ * (`autoRecordDismissals`), böylece bir cihazda silinen kayıt başka cihazda yeniden üretilmez;
+ * üretim de bulut verisi gelene kadar bekler (bkz. [AutoRecordSyncState]).
  */
 internal const val AUTO_RECURRING_PREFIX = "auto_"
 

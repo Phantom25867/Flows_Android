@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.core.content.edit
+import com.gokhan.goflows.data.cloud.AssetDedup
 import com.gokhan.goflows.data.cloud.CloudModels
 import com.gokhan.goflows.data.cloud.CloudSyncRepository
 import com.gokhan.goflows.data.cloud.CollectionMirror
@@ -348,18 +349,7 @@ class TransactionViewModel(
             idOf = { it.id },
             toMap = CloudModels::assetToMap,
             readLocal = { investmentDao.getAssets() },
-            applyLocal = { upserts, deletes ->
-                // Aynı kaynak + sembol + birimde başka kimlikli bir varlık bu cihazda zaten varsa
-                // (iki cihaz aynı varlığı ayrı ayrı eklediyse) gelen kayıt atlanır.
-                val conflicts = upserts.filter { a ->
-                    investmentDao.findAsset(a.source, a.symbol, a.currencyCode)?.let { it.id != a.id } ?: false
-                }
-                val ready = upserts - conflicts.toSet()
-                if (ready.isNotEmpty()) investmentDao.upsertAssetsInPlace(ready)
-                deletes.forEach { investmentDao.deleteAsset(it) }
-                tradeMirror.retry()
-                conflicts.map { it.id }.toSet()
-            }
+            applyLocal = { upserts, deletes -> applyCloudAssets(upserts, deletes).also { tradeMirror.retry() } }
         )
         tradeMirror = roomMirror<AssetTradeEntity>(
             collection = CloudSyncRepository.TRADES,
@@ -368,7 +358,13 @@ class TransactionViewModel(
             readLocal = { investmentDao.getTrades() },
             applyLocal = { upserts, deletes ->
                 val assetIds = investmentDao.getAssets().map { it.id }.toSet()
-                val (ready, waiting) = upserts.partition { it.assetId in assetIds }
+                // Kopya varlığa bağlı gelen alım/satım asıl varlığa taşınır. Yerel hali buluttakinden
+                // farklı kaldığı için ayna onu buluta da asıl varlık kimliğiyle yazar.
+                val remapped = upserts.map { t ->
+                    val canonical = assetAliases[t.assetId]
+                    if (t.assetId !in assetIds && canonical != null && canonical in assetIds) t.copy(assetId = canonical) else t
+                }
+                val (ready, waiting) = remapped.partition { it.assetId in assetIds }
                 if (ready.isNotEmpty()) investmentDao.upsertTrades(ready)
                 deletes.forEach { investmentDao.deleteTrade(it) }
                 waiting.map { it.id }.toSet()
@@ -393,6 +389,53 @@ class TransactionViewModel(
             cloud.listen(CloudSyncRepository.ASSETS, CloudModels::assetFromMap, assetMirror::onRemote),
             cloud.listen(CloudSyncRepository.TRADES, CloudModels::tradeFromMap, tradeMirror::onRemote)
         )
+    }
+
+    /** Kopya varlık kimliği → asıl varlık kimliği (bkz. [AssetDedup]); bu oturumda görülenler. */
+    private val assetAliases = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /**
+     * Buluttan gelen varlıkları uygular; uygulanamayanların kimliklerini döndürür.
+     *
+     * Aynı kaynak + sembol + birimde iki kimlik varsa (iki cihaz aynı varlığı ayrı ayrı eklediyse)
+     * bütün cihazlar aynı asılı seçer ([AssetDedup]). Kopya buluttan geliyorsa atlanır, alım/satımları
+     * asıla taşınır; kopya bu cihazdaysa asıl onun yerine geçer ve kopyanın alım/satımları taşınır
+     * (ayna ardından kopyayı buluttan siler, taşınan işlemleri yazar). Buluttan silinen bir varlığın
+     * yerinde aynı anahtarlı başka varlık varsa işlemleri silinmez, ona taşınır: silinen bir kopyadır.
+     *
+     * Önceden aynı partide gelen iki kopyanın ikincisi tekil kısıta takılıp sessizce yazılmıyor ama
+     * yazılmış sayılıyordu; sonraki yerel farkta buluttan silinip diğer cihazlarda alım/satımlarını
+     * da sildiriyordu. Artık yerelde gerçekten bulunmayan hiçbir kayıt yazılmış sayılmaz.
+     */
+    private suspend fun applyCloudAssets(upserts: List<AssetEntity>, deletes: List<String>): Set<String> {
+        val local = investmentDao.getAssets()
+        fun key(a: AssetEntity) = AssetDedup.Key(a.source, a.symbol, a.currencyCode)
+        val candidates = (local.associateBy { it.id } + upserts.associateBy { it.id }).values
+        val aliases = AssetDedup.aliases(candidates, { it.id }, ::key, { it.createdAt })
+        assetAliases.putAll(aliases)
+
+        val skipped = mutableSetOf<String>()
+        val ready = mutableListOf<AssetEntity>()
+        for (asset in upserts) {
+            if (asset.id in aliases) {
+                skipped += asset.id
+                continue
+            }
+            val localDuplicate = local.firstOrNull { it.id != asset.id && key(it) == key(asset) }
+            if (localDuplicate != null) investmentDao.replaceAsset(localDuplicate.id, asset) else ready += asset
+        }
+        if (ready.isNotEmpty()) investmentDao.upsertAssetsInPlace(ready)
+
+        for (id in deletes) {
+            val current = investmentDao.getAssets()
+            val gone = current.firstOrNull { it.id == id } ?: continue
+            val survivor = current.firstOrNull { it.id != id && key(it) == key(gone) }
+            if (survivor != null) investmentDao.mergeAssetInto(id, survivor.id) else investmentDao.deleteAsset(id)
+        }
+
+        val present = investmentDao.getAssets().map { it.id }.toSet()
+        skipped += upserts.filter { it.id !in present }.map { it.id }
+        return skipped
     }
 
     /**

@@ -48,7 +48,7 @@ class MirrorTest {
             readLocal = { local },
             isEmpty = { it.isEmpty() },
             applyLocal = { local = it },
-            push = { pushed += it },
+            push = { _, v -> pushed += v },
             onFirstSyncDone = { done = true }
         )
         m.onLocal("yerel-2")
@@ -66,10 +66,10 @@ class MirrorTest {
     @Test
     fun `belge eşitleme - bulutta belge yoksa dolu yerel değer yüklenir, boş değer yüklenmez`() {
         val pushed = mutableListOf<String>()
-        DocMirror(false, { "yerel" }, { it.isEmpty() }, {}, { pushed += it }, {}).onRemote(null, false)
+        DocMirror(false, { "yerel" }, { it.isEmpty() }, {}, { _, v -> pushed += v }, {}).onRemote(null, false)
         assertEquals(listOf("yerel"), pushed)
         pushed.clear()
-        DocMirror(false, { "" }, { it.isEmpty() }, {}, { pushed += it }, {}).onRemote(null, false)
+        DocMirror(false, { "" }, { it.isEmpty() }, {}, { _, v -> pushed += v }, {}).onRemote(null, false)
         assertTrue(pushed.isEmpty())
     }
 
@@ -103,5 +103,57 @@ class MirrorTest {
         val changes = MirrorDiff.remoteChanged(previous, remote, local, same)
         assertEquals(setOf("1-bulut", "2-bulut", "yeni"), changes.upserts.toSet())
         assertTrue(changes.deletes.isEmpty())
+    }
+
+    @Test
+    fun `belge eşitleme - yazılmamış yerel düzenleme gelen bulut değeriyle birleşir, ezilmez`() {
+        var local = mapOf("a" to 1, "b" to 1)
+        val pushed = mutableListOf<Pair<Map<String, Int>?, Map<String, Int>>>()
+        val m = DocMirror(
+            alreadySynced = true,
+            readLocal = { local },
+            isEmpty = { it.isEmpty() },
+            applyLocal = { local = it },
+            push = { p, v -> pushed += p to v },
+            onFirstSyncDone = {},
+            merge = { p, r, l -> (p.keys + r.keys + l.keys).associateWith { k -> if (l[k] != p[k]) l[k]!! else r[k]!! } }
+        )
+        m.onLocal(local) // bilinen değer yüklenir, fark yok
+        // Bu cihazda "a" değişti ama bekleme süresi dolmadan başka cihazın "b" değişikliği geldi.
+        local = mapOf("a" to 2, "b" to 1)
+        m.onRemote(mapOf("a" to 1, "b" to 5), fromCache = false)
+        assertEquals(mapOf("a" to 2, "b" to 5), local)
+        // Yalnızca birleşmiş değer, bilinen bulut değerine göre yazılır.
+        assertEquals(listOf(mapOf("a" to 1, "b" to 5) to mapOf("a" to 2, "b" to 5)), pushed)
+        // Bekleme dolunca aynı değer yeniden yazılmaz.
+        m.onLocal(local)
+        assertEquals(1, pushed.size)
+    }
+
+    @Test
+    fun `belge eşitleme - yerel yazım önceki bulut değeriyle birlikte gönderilir`() {
+        var local = "a"
+        val pushed = mutableListOf<Pair<String?, String>>()
+        val m = DocMirror(true, { local }, { it.isEmpty() }, { local = it }, { p, v -> pushed += p to v }, {})
+        m.onLocal(local)
+        local = "b"
+        m.onLocal(local)
+        assertEquals(listOf<Pair<String?, String>>("a" to "b"), pushed)
+    }
+
+    @Test
+    fun `uygulanamayan kayıt için bulutun yeni hali değil önceki hali bilinir`() {
+        val previous = mapOf("t1" to "eski", "t2" to "x")
+        val remote = mapOf("t1" to "yeni", "t2" to "x", "t3" to "gelmedi")
+        val local = mapOf("t1" to "eski", "t2" to "x", "kopya" to "k")
+        val known = MirrorDiff.knownAfterApply(remote, setOf("t1", "t3", "kopya"), previous, local)
+        // t1 için eski hal bilinir: yerel eski hal buluttakinin üzerine geri yazılmaz.
+        assertEquals("eski", known["t1"])
+        // Yerelde olmayan t3 bilinmez: ne silinir ne yazılır.
+        assertTrue("t3" !in known)
+        // applyLocal'in yerelden kaldırdığı kayıt bilinir; ardından localChanged onu buluttan siler.
+        assertEquals("k", known["kopya"])
+        assertTrue(MirrorDiff.localChanged(known, mapOf("t1" to "eski", "t2" to "x"), same).upserts.isEmpty())
+        assertEquals(listOf("kopya"), MirrorDiff.localChanged(known, mapOf("t1" to "eski", "t2" to "x"), same).deletes)
     }
 }

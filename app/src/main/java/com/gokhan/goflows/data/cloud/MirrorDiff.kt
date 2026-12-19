@@ -66,4 +66,23 @@ object MirrorDiff {
         val deletes = known.keys.filter { it !in local }
         return Changes(upserts, deletes)
     }
+
+    /**
+     * Bulut görüntüsü uygulandıktan sonra bilinen durum. Uygulanamayan ([skipped]) kayıtlar için
+     * bulutun yeni hali değil, önceden bilinen hali ([previous]) ya da yoksa uygulamadan önceki yerel
+     * hali ([localBefore]) tutulur. Böylece:
+     * - yerelde hiç olmayan kayıt (varlığı gelmemiş alım/satım) buluttan silinmez,
+     * - yerelde duran eski hali, buluttaki yeni değişikliğin üzerine geri yazılmaz,
+     * - [applyLocal] yerelden kaldırdığı kayıt (birleştirilen kopya varlık) buluttan da silinir.
+     */
+    fun <T> knownAfterApply(
+        remote: Map<String, T>,
+        skipped: Set<String>,
+        previous: Map<String, T>?,
+        localBefore: Map<String, T>
+    ): Map<String, T> {
+        if (skipped.isEmpty()) return remote
+        val kept = skipped.mapNotNull { id -> (previous?.get(id) ?: localBefore[id])?.let { id to it } }
+        return remote.filterKeys { it !in skipped } + kept
+    }
 }

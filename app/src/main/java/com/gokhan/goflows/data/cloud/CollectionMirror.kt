@@ -20,8 +20,11 @@ import kotlinx.coroutines.sync.withLock
  * geri yazılmaz (yankı oluşmaz). Bütün adımlar tek bir kilitle sırayla çalışır.
  *
  * [applyLocal] uygulayamadığı kayıtların kimliklerini döndürür (örneğin varlığı henüz gelmemiş
- * alım/satım). Bunlar [known]'a girmez; böylece ne buluttan silinir ne de buluta geri yazılır,
- * bir sonraki görüntüde ya da [retry] ile tekrar denenir.
+ * alım/satım). Bunlar için [known]'da bulutun yeni hali değil, daha önce bilinen hali (yoksa yerel
+ * hali) tutulur; böylece ne buluttan silinir ne de yerel eski hali buluttaki yeni değişikliğin üzerine
+ * geri yazılır. Bir sonraki görüntüde ya da [retry] ile tekrar denenir.
+ *
+ * [onApplied], her bulut görüntüsü yerele uygulandıktan sonra çağrılır (fromCache ile).
  */
 class CollectionMirror<T>(
     private val label: String,
@@ -33,7 +36,8 @@ class CollectionMirror<T>(
     private val onFirstSyncDone: () -> Unit,
     private val readLocal: suspend () -> List<T>,
     private val applyLocal: suspend (upserts: List<T>, deletes: List<String>) -> Set<String>,
-    private val push: (upserts: List<T>, deletes: List<String>) -> Unit
+    private val push: (upserts: List<T>, deletes: List<String>) -> Unit,
+    private val onApplied: (fromCache: Boolean) -> Unit = {}
 ) {
     private val mutex = Mutex()
     private var known: Map<String, T>? = null
@@ -61,16 +65,18 @@ class CollectionMirror<T>(
                     val (toLocal, toCloud) = MirrorDiff.firstMerge(remote, local, same)
                     val skipped = if (toLocal.isEmpty) emptySet() else applyLocal(toLocal.upserts, toLocal.deletes)
                     if (!toCloud.isEmpty) push(toCloud.upserts, emptyList())
-                    known = remote.filterKeys { it !in skipped } + toCloud.upserts.associateBy(idOf)
+                    known = MirrorDiff.knownAfterApply(remote, skipped, null, local) + toCloud.upserts.associateBy(idOf)
                     onFirstSyncDone()
+                    onApplied(false)
                     return@withLock
                 }
                 val toLocal = MirrorDiff.remoteChanged(previous, remote, local, same)
                 val skipped = if (toLocal.isEmpty) emptySet() else applyLocal(toLocal.upserts, toLocal.deletes)
-                val nowKnown = remote.filterKeys { it !in skipped }
+                val nowKnown = MirrorDiff.knownAfterApply(remote, skipped, previous, local)
                 known = nowKnown
                 // Çevrimdışıyken eklenip henüz buluta gitmemiş yerel kayıtlar burada yazılır.
                 pushLocalDiff(nowKnown, if (toLocal.isEmpty) local else readLocal().associateBy(idOf))
+                onApplied(fromCache)
             }
         }
     }
