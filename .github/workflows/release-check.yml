@@ -1,0 +1,94 @@
+# Geçici: Play'e gidecek R8'li release derlemesini emülatörde dener. Birleştirilmek için değil.
+name: Release check (temporary)
+on:
+  push:
+    branches: ["claude/project-thread-wj9wdr"]
+  workflow_dispatch:
+jobs:
+  release-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - uses: gradle/actions/setup-gradle@v4
+
+      # 1) Play'e gidecek paketin aynısı (imzasız AAB + APK), lintVital dahil.
+      - name: Release AAB ve APK
+        run: bash ./gradlew --no-daemon bundleRelease assembleRelease lintVitalRelease
+      - name: APK'yı debug anahtarıyla imzala (yalnızca emülatöre kurmak için)
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          $BT/zipalign -f 4 "$APK" /tmp/aligned.apk
+          $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out release-signed.apk /tmp/aligned.apk
+      - name: Dinamik okunan kaynaklar küçültmeden sağ çıktı mı
+        run: |
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $BT/aapt2 dump resources release-signed.apk > res.txt
+          missing=0
+          for k in default_web_client_id exp_dining exp_dining_groceries exp_housing_rent_mortgage inc_salary inc_salary_primary_salary transfer; do
+            if grep -q "string/$k\b" res.txt; then echo "var: $k"; else echo "EKSİK: $k"; missing=1; fi
+          done
+          exit $missing
+
+      # 2) Aynı R8 ayarlarıyla duman testi: test türü release yapılır (yalnızca bu iş için).
+      - name: Duman testini release (R8) derlemesine bağla
+        run: |
+          cat >> app/build.gradle.kts <<'EOF'
+
+          android {
+              testBuildType = "release"
+              buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("debug") } }
+          }
+          dependencies { "releaseImplementation"(libs.androidx.compose.ui.test.manifest) }
+          EOF
+          bash ./gradlew --no-daemon assembleRelease assembleReleaseAndroidTest
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            # a) Play paketiyle aynı APK: soğuk açılış (giriş ekranı) ve çökme kontrolü
+            adb install -r release-signed.apk
+            adb logcat -c
+            adb shell am start -W -n com.gokhan.goflows/.MainActivity
+            sleep 15
+            adb shell monkey -p com.gokhan.goflows --throttle 300 --pct-syskeys 0 -s 42 300 > monkey.txt 2>&1 || true
+            sleep 3
+            adb logcat -d > logcat-launch.txt || true
+            grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in" -A25 logcat-launch.txt | head -120 || true
+            adb uninstall com.gokhan.goflows || true
+            # b) R8'li derlemede ana ekran duman testi
+            adb install -r app/build/outputs/apk/release/app-release.apk
+            adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+            adb logcat -c
+            adb shell am instrument -w -r -e class com.gokhan.goflows.e2e.MainFlowSmokeTest com.gokhan.goflows.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
+            adb logcat -d > logcat-test.txt || true
+            grep -E "FATAL EXCEPTION|AndroidRuntime" -A25 logcat-test.txt | head -120 || true
+            ! grep -q "FATAL EXCEPTION" logcat-launch.txt
+            ! grep -qE "FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed" instrument.txt
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-check-logs
+          path: |
+            res.txt
+            monkey.txt
+            instrument.txt
+            logcat-launch.txt
+            logcat-test.txt
+            app/build/outputs/mapping/release/
+            app/build/reports/
