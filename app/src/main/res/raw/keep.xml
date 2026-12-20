@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Yayın derlemesinde (R8 kaynak küçültme) adı çalışma anında getIdentifier ile okunan kaynaklar silinmesin.
+  - exp_* / inc_* / transfer: yerleşik kategori ve alt kategori adları (CategoryNameResolver). Alt kategori
+    anahtarı "${kategori}_${alt}" diye birleştirildiği için küçültücü bunları kullanılmıyor sanıyordu;
+    Play sürümünde alt kategoriler ham anahtar ("exp_dining_groceries") olarak görünürdü.
+  - default_web_client_id: Google ile giriş (GoogleSignInHelper). Silinince giriş "yapılandırılmadı" der.
+  - google-services eklentisinin ürettiği diğer Firebase kimlikleri (kütüphaneler de adla okur).
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/exp_*,@string/inc_*,@string/transfer,@string/default_web_client_id,@string/google_app_id,@string/google_api_key,@string/gcm_defaultSenderId,@string/project_id,@string/google_storage_bucket,@string/google_crash_reporting_api_key" />
