@@ -26,6 +26,7 @@ jobs:
       - name: APK'yı debug anahtarıyla imzala (yalnızca emülatöre kurmak için)
         run: |
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          mkdir -p ~/.android
           [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -validity 10000
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           $BT/zipalign -f 4 "$APK" /tmp/aligned.apk
