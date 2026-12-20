@@ -49,9 +49,26 @@ jobs:
 
           android {
               testBuildType = "release"
-              buildTypes { getByName("release") { signingConfig = signingConfigs.getByName("debug") } }
+              buildTypes { getByName("release") {
+                  signingConfig = signingConfigs.getByName("debug")
+                  proguardFiles("ci-test-rules.pro")
+              } }
           }
           dependencies { "releaseImplementation"(libs.androidx.compose.ui.test.manifest) }
+          EOF
+          # Yalnızca test altyapısının (androidx.test, tracing, compose test) ve testin doğrudan çağırdığı
+          # yardımcıların R8'de korunması; uygulamanın geri kalanı Play paketindeki gibi küçültülür.
+          cat > app/ci-test-rules.pro <<'EOF'
+          -keep class androidx.tracing.** { *; }
+          -keep class androidx.test.** { *; }
+          -keep class androidx.compose.ui.test.** { *; }
+          -keep class androidx.activity.ComponentActivity { *; }
+          -keep class com.gokhan.goflows.i18n.** { *; }
+          -keep class com.gokhan.goflows.ui.theme.** { *; }
+          -keep class com.gokhan.goflows.data.local.UserDataStore { *; }
+          -keep class com.gokhan.goflows.data.currency.** { *; }
+          -keep class com.gokhan.goflows.ui.screen.GoFlowsMainScreenKt { *; }
+          -dontwarn **
           EOF
           bash ./gradlew --no-daemon assembleRelease assembleReleaseAndroidTest
       - uses: reactivecircus/android-emulator-runner@v2
