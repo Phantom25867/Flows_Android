@@ -5,7 +5,6 @@ import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
-import com.gokhan.goflows.R
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 
@@ -17,7 +16,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
  * Belirteç Firebase projesinin web OAuth istemcisi için alınır. Kimliği google-services eklentisi
  * `google-services.json` içindeki `oauth_client`tan `default_web_client_id` kaynağı olarak üretir;
  * Firebase Console'da uygulamaya SHA-1 parmak izleri eklenip dosya yeniden indirilmeden bu kaynak
- * oluşmaz. O durumda projenin web istemcisi `google_web_client_id` kaynağından alınır.
+ * oluşmaz. O durumda [webClientId] null döner ve arayüz Google girişini kapalı gösterir.
  */
 object GoogleSignInHelper {
 
@@ -27,10 +26,7 @@ object GoogleSignInHelper {
     fun webClientId(context: Context): String? {
         @Suppress("DiscouragedApi")
         val id = context.resources.getIdentifier("default_web_client_id", "string", context.packageName)
-        val generated = if (id == 0) null else context.getString(id).ifBlank { null }
-        // google-services.json'da web istemcisi oauth_client altında yoksa eklenti kaynağı üretmez;
-        // o zaman projenin web istemcisi elle tanımlanan kaynaktan alınır (res/values/google_signin.xml).
-        return generated ?: context.getString(R.string.google_web_client_id).ifBlank { null }
+        return if (id == 0) null else context.getString(id).ifBlank { null }
     }
 
     /**

@@ -36,7 +36,7 @@ jobs:
           BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $BT/aapt2 dump resources release-signed.apk > res.txt
           missing=0
-          for k in google_web_client_id google_app_id google_api_key gcm_defaultSenderId project_id exp_dining exp_dining_groceries exp_housing_rent_mortgage exp_general inc_salary inc_salary_primary_salary transfer; do
+          for k in default_web_client_id google_app_id google_api_key gcm_defaultSenderId project_id exp_dining exp_dining_groceries exp_housing_rent_mortgage exp_general inc_salary inc_salary_primary_salary transfer; do
             if grep -q "string/$k\b" res.txt; then echo "var: $k"; else echo "EKSİK: $k"; missing=1; fi
           done
           echo "exp_/inc_ dizesi sayısı: $(grep -cE 'string/(exp|inc)_' res.txt)"
