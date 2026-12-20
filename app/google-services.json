@@ -20,6 +20,10 @@
             "package_name": "com.gokhan.goflows",
             "certificate_hash": "faa0a5d1175ec7b9ea7961dc3c55ca22345c3f8c"
           }
+        },
+        {
+          "client_id": "151874442608-uo3obtd7a3nhqluloaqivdf82c7lrmt7.apps.googleusercontent.com",
+          "client_type": 3
         }
       ],
       "api_key": [
