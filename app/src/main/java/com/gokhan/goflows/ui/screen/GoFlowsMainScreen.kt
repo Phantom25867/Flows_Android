@@ -315,37 +315,12 @@ fun GoFlowsMainScreen(
     var pendingCountrySuggestion by remember { mutableStateOf<AppCountry?>(null) }
 
     // ---- Bildirimler ----
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> if (granted) ReminderWorker.runNow(context) }
-
+    // Açılışta izin penceresi gösterilmez; izin yalnızca Ayarlar'da bildirimler açılınca istenir.
     LaunchedEffect(Unit) {
         GoFlowsNotifications.ensureChannels(context)
         ReminderWorker.schedule(context)
         // Otomatik Drive yedeği oturumdaki kullanıcının ayarını izler (hesap değişince yeniden kurulur).
         DriveBackupWorker.sync(context, DriveBackup.isAutoEnabled(prefs) && DriveBackup.connectedEmail(prefs) != null)
-    }
-    // Bildirimler açıksa ve izin yoksa (Android 13+) izni bir kez iste; reddedilirse
-    // Ayarlar → Bildirimler içinden tekrar açılabilir.
-    LaunchedEffect(
-        settingsState.budgetAlertsEnabled,
-        settingsState.paymentRemindersEnabled,
-        needsRegionSetup,
-        pendingCurrencyChange,
-        pendingCountrySuggestion
-    ) {
-        // İlk kurulum (ülke ve para birimi) ile para birimi / ülke diyalogları kapanmadan izin sorulmaz;
-        // sistem izin penceresi bu diyalogların üstüne çıkmasın. Kapanınca bu blok yeniden çalışır.
-        if (needsRegionSetup || pendingCurrencyChange != null || pendingCountrySuggestion != null) return@LaunchedEffect
-        val wantsNotifications = settingsState.budgetAlertsEnabled || settingsState.paymentRemindersEnabled
-        if (wantsNotifications &&
-            android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-            !GoFlowsNotifications.canPost(context) &&
-            !prefs.getBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, false)
-        ) {
-            prefs.edit { putBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, true) }
-            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        }
     }
     // Ödeme hatırlatıcıları: veri veya ayar değişince arka plan kontrolünü hemen çalıştır.
     LaunchedEffect(roomInitialized, transactions.toList(), settingsState.paymentRemindersEnabled, settingsState.storyHorizonDays) {

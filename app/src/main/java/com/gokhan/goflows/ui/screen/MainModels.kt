@@ -519,7 +519,6 @@ data class TransactionItem(
 
 /** Kayıt bazlı para birimi geçişi yapıldı mı? (kullanıcı tercihlerinde tutulur) */
 internal const val KEY_CURRENCY_PER_TRANSACTION = "currency_per_transaction_v1"
-internal const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
 internal const val KEY_NOTIFIED_BUDGET_ALERTS = "notified_budget_alerts"
 
 /**
