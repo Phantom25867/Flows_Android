@@ -459,9 +459,10 @@ fun InteractiveDashboardCard(
         label = "dashboard_card_scale_120hz"
     )
     val cardHeight by animateDpAsState(
-        // Geniş bütçe kartı net akış ve kullanılabilir tutar için daha uzundur.
+        // Bütçe kartı net akış ve kullanılabilir tutar için daha uzundur (186 dp'de son satır kesiliyordu).
         targetValue = when {
-            card.isExpanded && card.type == DashboardCardType.BUDGET -> 186.dp
+            card.isExpanded && card.type == DashboardCardType.BUDGET -> 216.dp
+            card.type == DashboardCardType.BUDGET -> 136.dp
             card.isExpanded -> 142.dp
             else -> 120.dp
         },
