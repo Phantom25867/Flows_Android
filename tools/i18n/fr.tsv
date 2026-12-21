@@ -861,6 +861,7 @@ android_label_credit_none	Prix partagé, mais aucun scan gagné pour cette étiq
 android_label_retake	Reprendre
 android_market_prices_load_failed	Impossible de charger les prix. Vérifie ta connexion et réessaie.
 products_title	Produits
+products_coming_soon	Bientôt
 products_search_hint	Rechercher un produit, ex. lait
 products_empty	Aucun prix partagé pour ce produit au cours des 30 derniers jours.
 products_start	Recherchez un produit : voyez dans quel magasin, à quelle date et à quel prix.

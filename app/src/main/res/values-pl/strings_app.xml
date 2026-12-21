@@ -813,6 +813,7 @@
     <string name="android_label_retake">Zrób ponownie</string>
     <string name="android_market_prices_load_failed">Nie udało się wczytać cen. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="products_title">Produkty</string>
+    <string name="products_coming_soon">Wkrótce</string>
     <string name="products_search_hint">Szukaj produktu, np. mleko</string>
     <string name="products_empty">W ciągu ostatnich 30 dni nikt nie udostępnił ceny tego produktu.</string>
     <string name="products_start">Wyszukaj produkt: zobacz, w którym sklepie, kiedy i za ile.</string>

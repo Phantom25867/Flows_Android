@@ -827,6 +827,7 @@ android_label_credit_none	가격을 공유했지만 이 가격표로는 횟수�
 android_label_retake	다시 찍기
 android_market_prices_load_failed	가격을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.
 products_title	상품
+products_coming_soon	출시 예정
 products_search_hint	상품 검색 (예: 우유)
 products_empty	최근 30일 동안 이 상품에 공유된 가격이 없습니다.
 products_start	상품을 검색해 어느 매장에서 언제 얼마였는지 확인하세요.

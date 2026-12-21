@@ -844,6 +844,7 @@ android_label_credit_none	Fiyat paylaşıldı ama bu etiket için hak verilmedi.
 android_label_retake	Tekrar çek
 android_market_prices_load_failed	Fiyatlar yüklenemedi. Bağlantını kontrol edip tekrar dene.
 products_title	Ürünler
+products_coming_soon	Yakında
 products_search_hint	Ürün ara, ör. süt
 products_empty	Son 30 günde bu ürün için paylaşılan fiyat yok.
 products_start	Bir ürün ara: hangi markette, hangi tarihte, kaç para olduğunu gör.

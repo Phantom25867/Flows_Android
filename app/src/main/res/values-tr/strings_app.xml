@@ -813,6 +813,7 @@
     <string name="android_label_retake">Tekrar çek</string>
     <string name="android_market_prices_load_failed">Fiyatlar yüklenemedi. Bağlantını kontrol edip tekrar dene.</string>
     <string name="products_title">Ürünler</string>
+    <string name="products_coming_soon">Yakında</string>
     <string name="products_search_hint">Ürün ara, ör. süt</string>
     <string name="products_empty">Son 30 günde bu ürün için paylaşılan fiyat yok.</string>
     <string name="products_start">Bir ürün ara: hangi markette, hangi tarihte, kaç para olduğunu gör.</string>
