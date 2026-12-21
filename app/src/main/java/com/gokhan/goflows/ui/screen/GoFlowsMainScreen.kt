@@ -82,6 +82,8 @@ fun GoFlowsMainScreen(
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showCardManagerSheet by remember { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // Hesaplar/Yatırımlar Ayarlar'dan açıldıysa geri, Ayarlar'a dönmeli (ana sayfaya değil).
+    var returnToSettings by rememberSaveable { mutableStateOf(false) }
     // Genel Bakış kartından Bütçe sekmesine gelince kaydırılacak bölüm.
     var budgetFocus by remember { mutableStateOf<BudgetSection?>(null) }
 
@@ -1413,7 +1415,10 @@ fun GoFlowsMainScreen(
                 totalApproximate = accountsTotalApproximate,
                 accountsWithRecords = accountsWithRecords,
                 nextSortOrder = (accountEntities.maxOfOrNull { it.sortOrder } ?: -1) + 1,
-                onBack = { showAccounts = false },
+                onBack = {
+                    showAccounts = false
+                    if (returnToSettings) { returnToSettings = false; showSettings = true }
+                },
                 onSaveAccount = { entity -> coroutineScope.launch { transactionViewModel.saveAccount(entity) } },
                 onDeleteAccount = { account ->
                     coroutineScope.launch {
@@ -1440,7 +1445,10 @@ fun GoFlowsMainScreen(
                 accounts = accounts,
                 rates = exchangeRates,
                 country = selectedCountry,
-                onBack = { showInvestments = false },
+                onBack = {
+                    showInvestments = false
+                    if (returnToSettings) { returnToSettings = false; showSettings = true }
+                },
                 onSaveTrade = { asset, trade -> coroutineScope.launch { transactionViewModel.saveTrade(asset, trade) } },
                 onDeleteTrade = { trade -> coroutineScope.launch { transactionViewModel.deleteTrade(trade.id) } },
                 onDeleteAsset = { asset ->
@@ -1679,8 +1687,8 @@ fun GoFlowsMainScreen(
                 accountUsesPassword = accountUsesPassword,
                 onDeleteAccount = deleteAccount,
                 onOpenFamily = { showFamily = true },
-                onOpenAccounts = { showSettings = false; showAccounts = true },
-                onOpenInvestments = { showSettings = false; showInvestments = true },
+                onOpenAccounts = { showSettings = false; returnToSettings = true; showAccounts = true },
+                onOpenInvestments = { showSettings = false; returnToSettings = true; showInvestments = true },
                 sharePrices = sharePrices,
                 onSharePricesChange = updateSharePrices,
                 priceCity = priceCity,
