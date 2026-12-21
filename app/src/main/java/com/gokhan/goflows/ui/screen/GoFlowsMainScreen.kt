@@ -44,6 +44,7 @@ import com.gokhan.goflows.data.accounts.AccountBalances
 import com.gokhan.goflows.data.investments.PriceRepository
 import com.gokhan.goflows.data.accounts.AccountInfo
 import com.gokhan.goflows.data.local.CategoryNameResolver
+import com.gokhan.goflows.data.auth.GuestSession
 import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.data.currency.AppCountry
 import com.gokhan.goflows.data.currency.AppCurrency
@@ -407,7 +408,8 @@ fun GoFlowsMainScreen(
     }
 
     // Firestore ile anlık eşitleme (telefon ↔ web ↔ iOS). Hesap silinirken durdurulur.
-    var cloudSyncEnabled by remember { mutableStateOf(true) }
+    // Misafir oturumunda hesap ve bulut yoktur; senkronizasyon hiç başlamaz.
+    var cloudSyncEnabled by remember { mutableStateOf(!GuestSession.isGuestUser(userId)) }
     // Hesap silme yarıda kalınca artırılır: eşitleme baştan (ilk eşitleme gibi) kurulur.
     var cloudSyncGeneration by remember { mutableIntStateOf(0) }
     val autoRecordSync = remember(cloudSyncGeneration) { AutoRecordSyncState() }
@@ -1552,6 +1554,7 @@ fun GoFlowsMainScreen(
         // Profil ikonu ile açılan sadeleştirilmiş Ayarlar ekranı (tam ekran overlay).
         if (showSettings) {
             SettingsScreen(
+                guestMode = GuestSession.isGuestUser(userId),
                 onBack = { showSettings = false },
                 userPrefs = prefs,
                 profileName = profileName,

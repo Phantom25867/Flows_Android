@@ -36,7 +36,9 @@ import com.gokhan.goflows.i18n.txt
 @Composable
 fun LoginScreen(
     authManager: AuthUserManager,
-    onLoginSuccess: (email: String, name: String) -> Unit
+    onLoginSuccess: (email: String, name: String) -> Unit,
+    /** Hesapsız, çevrimdışı misafir girişi; yalnızca isim/kullanıcı adı ile. */
+    onGuestLogin: (name: String) -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -46,6 +48,7 @@ fun LoginScreen(
     var password by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var guestName by remember { mutableStateOf("") }
 
     // Google ile giriş: hesap seçiciden dönen kimlik belirteci Firebase'e verilir. Web'de Google ile
     // açılmış hesapla aynı Firebase kullanıcısına girilir, böylece veriler ortak olur.
@@ -374,6 +377,53 @@ fun LoginScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
+                }
+
+                // Misafir girişi: hesap ve internet gerekmez; veriler yalnızca bu cihazda tutulur.
+                Spacer(Modifier.height(20.dp))
+                Text(
+                    text = txt(R.string.misafir_aciklama),
+                    color = GoFlowsColors.textSecondary,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = guestName,
+                    onValueChange = { guestName = it },
+                    label = { Text(txt(R.string.misafir_ad_alani), color = GoFlowsColors.textSecondary) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoFlowsColors.accent,
+                        unfocusedBorderColor = GoFlowsColors.divider,
+                        focusedTextColor = GoFlowsColors.textPrimary,
+                        unfocusedTextColor = GoFlowsColors.textPrimary,
+                        cursorColor = GoFlowsColors.accent
+                    ),
+                    leadingIcon = {
+                        Icon(Icons.Default.Person, contentDescription = null, tint = GoFlowsColors.textSecondary)
+                    }
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedButton(
+                    onClick = { onGuestLogin(guestName.trim()) },
+                    enabled = !isLoading && guestName.isNotBlank(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, GoFlowsColors.divider),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = GoFlowsColors.surface)
+                ) {
+                    Text(
+                        text = txt(R.string.misafir_devam_et),
+                        color = GoFlowsColors.textPrimary,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }

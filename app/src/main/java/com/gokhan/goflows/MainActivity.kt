@@ -30,6 +30,7 @@ import androidx.core.graphics.drawable.toDrawable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
 import com.gokhan.goflows.data.auth.AuthUserManager
+import com.gokhan.goflows.data.auth.GuestSession
 import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
@@ -119,11 +120,14 @@ private fun GoFlowsApp() {
         AppStage.Splash -> SplashScreen(
             onTimeout = {
                 val userId = authManager.currentUserId
-                stage = if (userId != null) {
-                    UserDataStore.claimLegacyDataIfNeeded(context, userId)
-                    AppStage.Main
-                } else {
-                    AppStage.Login
+                stage = when {
+                    userId != null -> {
+                        UserDataStore.claimLegacyDataIfNeeded(context, userId)
+                        AppStage.Main
+                    }
+                    // Misafir oturumu açıksa (hesap yok, çevrimdışı) girişi atla.
+                    GuestSession.isActive(context) -> AppStage.Main
+                    else -> AppStage.Login
                 }
             }
         )
@@ -135,15 +139,22 @@ private fun GoFlowsApp() {
                 if (userId != null) {
                     UserDataStore.claimLegacyDataIfNeeded(context, userId)
                     saveProfile(context, userId, email, name)
+                    GuestSession.end(context)
                     // Şifreyle yeni giriş yapıldı; ayrıca kilit istemeye gerek yok.
                     AppLock.unlock()
                     stage = AppStage.Main
                 }
+            },
+            onGuestLogin = { name ->
+                GuestSession.start(context, name)
+                AppLock.unlock()
+                stage = AppStage.Main
             }
         )
 
         AppStage.Main -> {
             val userId = authManager.currentUserId
+                ?: GuestSession.USER_ID.takeIf { GuestSession.isActive(context) }
             if (userId == null) {
                 // Oturum dışarıdan kapandıysa (ör. token iptali) girişe dön.
                 LaunchedEffect(Unit) { stage = AppStage.Login }
@@ -158,6 +169,7 @@ private fun GoFlowsApp() {
                                 userId = userId,
                                 onLogout = {
                                     authManager.signOut()
+                                    GuestSession.end(context)
                                     stage = AppStage.Login
                                 }
                             )

@@ -784,7 +784,6 @@ gunluk_hatirlatici	매일 알림
 gunluk_hatirlatici_aciklama	오늘 아직 기록이 없으면 선택한 시간에 알려줘요
 gonderim_saati	알림 시간
 gunluk_hatirlatici_metin	오늘 아직 기록하지 않았어요. 지출 기록을 잊지 마세요!
-gunluk_hatirlatici_test	지금 알림 테스트
 n_3_acik	%1$s/3 켬
 region_setup_country_hint	앱을 사용하는 국가를 선택하세요. 금액은 해당 국가의 형식으로 표시됩니다.
 region_setup_currency_hint	해당 국가의 통화를 추천했습니다. 원하면 변경하세요. 나중에 설정에서도 변경할 수 있습니다.
@@ -837,3 +836,7 @@ products_all_cities	모든 도시
 products_mine	내 기록
 products_in_city	%1$s
 voice_price_saved	%1$s 가격을 저장했습니다.
+misafir_aciklama	계정이 필요 없습니다. 데이터는 이 기기에만 저장되며 오프라인에서도 사용할 수 있습니다.
+misafir_ad_alani	사용자 이름 또는 이름
+misafir_devam_et	게스트로 계속
+misafir_modunda_kapali	게스트 모드에서는 꺼짐

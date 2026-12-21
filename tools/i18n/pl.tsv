@@ -832,7 +832,6 @@ gunluk_hatirlatici	Codzienne przypomnienie
 gunluk_hatirlatici_aciklama	Przypomnij o wybranej porze, jeśli dziś nic nie zapisano
 gonderim_saati	Godzina przypomnienia
 gunluk_hatirlatici_metin	Dzisiaj nic jeszcze nie zapisałeś. Nie zapomnij dodać wydatków!
-gunluk_hatirlatici_test	Przetestuj przypomnienie teraz
 n_3_acik	Włączone: %1$s/3
 region_setup_country_hint	Wybierz kraj, w którym korzystasz z aplikacji. Kwoty będą wyświetlane w formacie tego kraju.
 region_setup_currency_hint	Zaproponowaliśmy walutę Twojego kraju. Zmień ją, jeśli chcesz; możesz to też zrobić później w Ustawieniach.
@@ -888,3 +887,7 @@ products_all_cities	Wszystkie miasta
 products_mine	Twoje
 products_in_city	%1$s
 voice_price_saved	Zapisano cenę: %1$s.
+misafir_aciklama	Konto nie jest potrzebne. Dane zostają na tym urządzeniu i działają offline.
+misafir_ad_alani	Nazwa użytkownika lub imię
+misafir_devam_et	Kontynuuj jako gość
+misafir_modunda_kapali	Wyłączone w trybie gościa

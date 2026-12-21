@@ -784,7 +784,6 @@ gunluk_hatirlatici	毎日のリマインダー
 gunluk_hatirlatici_aciklama	今日まだ記録していなければ、選んだ時刻にお知らせします
 gonderim_saati	通知時刻
 gunluk_hatirlatici_metin	今日はまだ記録がありません。支出の記録を忘れずに！
-gunluk_hatirlatici_test	今すぐリマインダーをテスト
 n_3_acik	%1$s/3 オン
 region_setup_country_hint	アプリを使う国を選択してください。金額はその国の形式で表示されます。
 region_setup_currency_hint	お住まいの国の通貨を提案しました。必要なら変更してください。後から設定でも変更できます。
@@ -837,3 +836,7 @@ products_all_cities	すべての都市
 products_mine	あなた
 products_in_city	%1$s
 voice_price_saved	%1$sの価格を保存しました。
+misafir_aciklama	アカウントは不要です。データはこの端末にのみ保存され、オフラインで使えます。
+misafir_ad_alani	ユーザー名または名前
+misafir_devam_et	ゲストとして続行
+misafir_modunda_kapali	ゲストモードでは利用不可

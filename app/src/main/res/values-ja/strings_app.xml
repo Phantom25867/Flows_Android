@@ -771,7 +771,6 @@
     <string name="gunluk_hatirlatici_aciklama">今日まだ記録していなければ、選んだ時刻にお知らせします</string>
     <string name="gonderim_saati">通知時刻</string>
     <string name="gunluk_hatirlatici_metin">今日はまだ記録がありません。支出の記録を忘れずに！</string>
-    <string name="gunluk_hatirlatici_test">今すぐリマインダーをテスト</string>
     <string name="n_3_acik">%1$s/3 オン</string>
     <string name="region_setup_country_hint">アプリを使う国を選択してください。金額はその国の形式で表示されます。</string>
     <string name="region_setup_currency_hint">お住まいの国の通貨を提案しました。必要なら変更してください。後から設定でも変更できます。</string>
@@ -823,6 +822,10 @@
     <string name="products_mine">あなた</string>
     <string name="products_in_city">%1$s</string>
     <string name="voice_price_saved">%1$sの価格を保存しました。</string>
+    <string name="misafir_aciklama">アカウントは不要です。データはこの端末にのみ保存され、オフラインで使えます。</string>
+    <string name="misafir_ad_alani">ユーザー名または名前</string>
+    <string name="misafir_devam_et">ゲストとして続行</string>
+    <string name="misafir_modunda_kapali">ゲストモードでは利用不可</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

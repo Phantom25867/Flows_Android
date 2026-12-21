@@ -159,7 +159,6 @@ import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.runtime.DisposableEffect
 import com.gokhan.goflows.notifications.GoFlowsNotifications
-import com.gokhan.goflows.notifications.DailyReminder
 import com.gokhan.goflows.data.reminders.DailyReminderSchedule
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.Schedule
@@ -243,8 +242,10 @@ import androidx.compose.ui.Alignment
 
 import androidx.compose.ui.Modifier
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-
 import androidx.compose.ui.graphics.Color
 
 import androidx.compose.ui.graphics.asImageBitmap
@@ -345,6 +346,8 @@ fun SettingsScreen(
     onClearAllData: () -> Unit,
     onNavigateToTab: (Int) -> Unit,
     onLogout: () -> Unit = {},
+    /** Misafir modu: Ayarlar'da yalnızca CSV dışa aktarma ve çıkış etkin kalır. */
+    guestMode: Boolean = false,
     /** Hesap şifreyle mi açıldı (silme onayında şifre istenir) yoksa yalnızca Google ile mi. */
     accountUsesPassword: Boolean = true,
     /** Hesabı ve buluttaki bütün veriyi siler; sonuç hata mesajıyla (başarıda null) döner. */
@@ -437,10 +440,6 @@ fun SettingsScreen(
     var showHorizonDialog by remember { mutableStateOf(false) }
     var showBudgetDialog by remember { mutableStateOf(false) }
     var showReminderTimeDialog by remember { mutableStateOf(false) }
-    // Geliştirici derlemesinde "şimdi test et" satırı görünür (yayın derlemesinde gizli).
-    val isDebuggable = remember {
-        (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-    }
     var isRegionalSettingsExpanded by remember { mutableStateOf(false) }
     var isBudgetSettingsExpanded by remember { mutableStateOf(false) }
     var isPrivacyExpanded by remember { mutableStateOf(false) }
@@ -797,6 +796,7 @@ fun SettingsScreen(
 
 
 
+        CompositionLocalProvider(LocalGuestLocked provides guestMode) {
         LazyColumn(
 
             modifier = Modifier.fillMaxSize(),
@@ -849,7 +849,7 @@ fun SettingsScreen(
 
                                 .size(54.dp)
 
-                                .clickable { showPhotoSourceDialog = true },
+                                .then(if (LocalGuestLocked.current) Modifier else Modifier.clickable { showPhotoSourceDialog = true }),
 
                             contentAlignment = Alignment.Center
 
@@ -911,8 +911,7 @@ fun SettingsScreen(
 
                                 .weight(1f)
 
-                                .clickable { showProfileEdit = true }
-
+                                .then(if (LocalGuestLocked.current) Modifier else Modifier.clickable { showProfileEdit = true })
                         ) {
 
                             Text(
@@ -933,10 +932,8 @@ fun SettingsScreen(
 
                             Spacer(Modifier.height(2.dp))
 
-                            Text(
-
+                            if (LocalGuestLocked.current) GuestLockHint() else Text(
                                 text = profileEmail,
-
                                 color = GoFlowsColors.textSecondary,
 
                                 fontSize = 12.sp,
@@ -958,7 +955,7 @@ fun SettingsScreen(
                         FilledTonalIconButton(
 
                             onClick = { showProfileEdit = true },
-
+                            enabled = !LocalGuestLocked.current,
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
 
                                 containerColor = GoFlowsColors.surface
@@ -969,8 +966,7 @@ fun SettingsScreen(
 
                             Icon(
 
-                                imageVector = Icons.Default.Edit,
-
+                                imageVector = if (LocalGuestLocked.current) Icons.Default.Lock else Icons.Default.Edit,
                                 contentDescription = txt(R.string.profili_duzenle),
 
                                 tint = GoFlowsColors.accent,
@@ -1027,6 +1023,7 @@ fun SettingsScreen(
                                 selected = ThemeState.mode,
                                 onSelect = { ThemeState.setMode(context, it) }
                             )
+                            if (LocalGuestLocked.current) GuestLockHint(modifier = Modifier.padding(top = 6.dp))
                             Spacer(Modifier.height(18.dp))
                             SettingsFieldLabel(txt(R.string.renk_temasi))
                             ThemePickerGrid(
@@ -1167,14 +1164,6 @@ fun SettingsScreen(
                                     title = txt(R.string.gonderim_saati),
                                     value = DailyReminderSchedule.format(state.dailyReminderMinutes),
                                     onClick = { showReminderTimeDialog = true }
-                                )
-                            }
-                            if (isDebuggable) {
-                                SettingsSubDivider()
-                                SettingsSubRow(
-                                    icon = Icons.Default.NotificationsActive,
-                                    title = txt(R.string.gunluk_hatirlatici_test),
-                                    onClick = { scope.launch { DailyReminder.handle(context, force = true) } }
                                 )
                             }
                         }
@@ -1437,6 +1426,7 @@ fun SettingsScreen(
                             SettingsSubRow(
                                 icon = Icons.Default.Share,
                                 title = txt(R.string.csv_olarak_disa_aktar),
+                                    guestAllowed = true,
                                 subtitle = txtPlural(R.plurals.kayit_excel_uyumlu_csv, transactions.size),
                                 onClick = {
                                     val csv = buildTransactionsCsv(
@@ -1543,7 +1533,8 @@ fun SettingsScreen(
                                 title = txt(R.string.hesaptan_cikis_yap),
                                 subtitle = txt(R.string.oturumu_kapat_ve_giris),
                                 titleColor = GoFlowsColors.red,
-                                onClick = { showLogoutConfirm = true }
+                                guestAllowed = true,
+                                    onClick = { showLogoutConfirm = true }
                             )
                             if (onDeleteAccount != null) {
                                 SettingsSubDivider()
@@ -1572,7 +1563,7 @@ fun SettingsScreen(
             }
             if (isAboutExpanded) {
                 item {
-                    SettingsCard {
+                    SettingsCard(lockable = false) {
                         SettingsInfoRow(
                             icon = Icons.Default.Info,
                             title = txt(R.string.surum),
@@ -1621,6 +1612,7 @@ fun SettingsScreen(
                 }
             }
 
+        }
         }
 
     }
@@ -2599,10 +2591,35 @@ private fun SettingsSectionTitle(title: String) {
 
 
 
+/** Misafir modunda pasif Ayarlar satırları (true = kilitli). Satır yardımcıları bunu okur. */
+internal val LocalGuestLocked = staticCompositionLocalOf { false }
+
+/** Pasif satırda saydam kilit simgesi ve yanında kısa açıklama. */
 @Composable
+private fun GuestLockHint(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            Icons.Default.Lock,
+            contentDescription = null,
+            tint = GoFlowsColors.textSecondary.copy(alpha = 0.6f),
+            modifier = Modifier.size(14.dp)
+        )
+        Text(
+            txt(R.string.misafir_modunda_kapali),
+            color = GoFlowsColors.textSecondary,
+            fontSize = 10.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
 
-private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
-
+@Composable
+private fun SettingsCard(lockable: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     Card(
 
         modifier = Modifier.fillMaxWidth(),
@@ -2615,14 +2632,12 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 
     ) {
 
-        Column(modifier = Modifier.fillMaxWidth(), content = content)
-
+        // Hakkında gibi kartlar misafir kilidinden muaf tutulabilir.
+        CompositionLocalProvider(LocalGuestLocked provides (LocalGuestLocked.current && lockable)) {
+            Column(modifier = Modifier.fillMaxWidth(), content = content)
+        }
     }
-
 }
-
-
-
 @Composable
 
 private fun SettingsDivider() {
@@ -2675,21 +2690,17 @@ private fun SettingsNavRow(
     value: String? = null,
 
     titleColor: Color = GoFlowsColors.textPrimary,
-
     trailingIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.Default.ChevronRight,
-
+    guestAllowed: Boolean = false,
     onClick: () -> Unit
-
 ) {
 
+    val locked = LocalGuestLocked.current && !guestAllowed
     Row(
-
         modifier = Modifier
-
             .fillMaxWidth()
-
-            .clickable(onClick = onClick)
-
+            .alpha(if (locked) 0.5f else 1f)
+            .then(if (locked) Modifier else Modifier.clickable(onClick = onClick))
             .padding(horizontal = 16.dp, vertical = 14.dp),
 
         verticalAlignment = Alignment.CenterVertically,
@@ -2754,8 +2765,7 @@ private fun SettingsNavRow(
 
         }
 
-        Icon(trailingIcon, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(20.dp))
-
+        if (locked) GuestLockHint() else Icon(trailingIcon, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(20.dp))
     }
 
 }
@@ -2829,10 +2839,12 @@ private fun SettingsSubSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val locked = LocalGuestLocked.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
+            .alpha(if (locked) 0.5f else 1f)
+            .then(if (locked) Modifier else Modifier.clickable { onCheckedChange(!checked) })
             .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -2841,10 +2853,12 @@ private fun SettingsSubSwitchRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(title, color = GoFlowsColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, color = GoFlowsColors.textSecondary, fontSize = 11.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            if (locked) GuestLockHint(modifier = Modifier.padding(top = 2.dp))
         }
         Switch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = { if (!locked) onCheckedChange(it) },
+            enabled = !locked,
             colors = SwitchDefaults.colors(
                 checkedTrackColor = GoFlowsColors.accent,
                 checkedThumbColor = GoFlowsColors.onAccent,
@@ -2909,12 +2923,15 @@ private fun SettingsSubRow(
     subtitle: String? = null,
     value: String? = null,
     titleColor: Color = GoFlowsColors.textPrimary,
+    guestAllowed: Boolean = false,
     onClick: () -> Unit
 ) {
+    val locked = LocalGuestLocked.current && !guestAllowed
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .alpha(if (locked) 0.5f else 1f)
+            .then(if (locked) Modifier else Modifier.clickable(onClick = onClick))
             .padding(horizontal = 12.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -2942,7 +2959,7 @@ private fun SettingsSubRow(
                 modifier = Modifier.widthIn(max = 96.dp)
             )
         }
-        Icon(Icons.Default.ChevronRight, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(18.dp))
+        if (locked) GuestLockHint() else Icon(Icons.Default.ChevronRight, contentDescription = null, tint = GoFlowsColors.textSecondary, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -3494,9 +3511,11 @@ private val ThemeMode.icon: androidx.compose.ui.graphics.vector.ImageVector
 @Composable
 private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     val shape = RoundedCornerShape(14.dp)
+    val locked = LocalGuestLocked.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .alpha(if (locked) 0.5f else 1f)
             .clip(shape)
             .background(GoFlowsColors.surface)
             .border(1.dp, GoFlowsColors.divider, shape)
@@ -3518,7 +3537,7 @@ private fun ThemeModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit
                     .weight(1f)
                     .clip(RoundedCornerShape(10.dp))
                     .background(background)
-                    .selectable(selected = isSelected, role = Role.RadioButton) { onSelect(mode) }
+                    .selectable(selected = isSelected, enabled = !locked, role = Role.RadioButton) { onSelect(mode) }
                     .padding(vertical = 10.dp, horizontal = 6.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
@@ -3570,16 +3589,18 @@ private fun ThemePreviewCard(
 ) {
     val p = theme.palette(dark)
     val shape = RoundedCornerShape(14.dp)
+    val locked = LocalGuestLocked.current
     val borderColor by animateColorAsState(
         if (selected) GoFlowsColors.accent else GoFlowsColors.divider,
         label = "theme_card_border"
     )
     Column(
         modifier = modifier
+            .alpha(if (locked) 0.5f else 1f)
             .clip(shape)
             .background(GoFlowsColors.surface)
             .border(if (selected) 2.dp else 1.dp, borderColor, shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, enabled = !locked, role = Role.RadioButton, onClick = onClick)
             .padding(8.dp)
     ) {
         val screenShape = RoundedCornerShape(10.dp)

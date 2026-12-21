@@ -800,7 +800,6 @@ gunluk_hatirlatici	Günlük hatırlatıcı
 gunluk_hatirlatici_aciklama	Gün içinde kayıt girilmediyse seçtiğin saatte hatırlat
 gonderim_saati	Gönderim saati
 gunluk_hatirlatici_metin	Bugün henüz kayıt girmedin. Harcamalarını eklemeyi unutma!
-gunluk_hatirlatici_test	Hatırlatıcıyı şimdi test et
 n_3_acik	%1$s/3 açık
 region_setup_country_hint	Uygulamayı kullandığın ülkeyi seç. Tutarlar bu ülkenin biçiminde gösterilir.
 region_setup_currency_hint	Seçtiğin ülkenin para birimini önerdik. İstersen değiştir; sonra Ayarlar'dan da değiştirebilirsin.
@@ -854,3 +853,7 @@ products_all_cities	Tüm şehirler
 products_mine	Senin
 products_in_city	%1$s
 voice_price_saved	%1$s fiyatı kaydedildi.
+misafir_aciklama	Hesap gerekmez; verileriniz yalnızca bu cihazda tutulur ve internet olmadan çalışır.
+misafir_ad_alani	Kullanıcı adı veya isim
+misafir_devam_et	Misafir olarak devam et
+misafir_modunda_kapali	Misafir modunda kapalı

@@ -816,7 +816,6 @@ gunluk_hatirlatici	Recordatorio diario
 gunluk_hatirlatici_aciklama	Avisa a la hora elegida si hoy no has registrado nada
 gonderim_saati	Hora del recordatorio
 gunluk_hatirlatici_metin	Hoy aún no has registrado nada. ¡No olvides añadir tus gastos!
-gunluk_hatirlatici_test	Probar el recordatorio ahora
 n_3_acik	%1$s/3 activados
 region_setup_country_hint	Elige el país donde usas la app. Los importes se muestran con el formato de ese país.
 region_setup_currency_hint	Te sugerimos la moneda de tu país. Cámbiala si quieres; también puedes hacerlo más tarde en Ajustes.
@@ -871,3 +870,7 @@ products_all_cities	Todas las ciudades
 products_mine	Tuyo
 products_in_city	%1$s
 voice_price_saved	Precio de %1$s guardado.
+misafir_aciklama	No necesitas cuenta. Tus datos se guardan solo en este dispositivo y funcionan sin conexión.
+misafir_ad_alani	Nombre de usuario o nombre
+misafir_devam_et	Continuar como invitado
+misafir_modunda_kapali	Desactivado en modo invitado

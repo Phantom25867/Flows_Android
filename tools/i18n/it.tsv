@@ -816,7 +816,6 @@ gunluk_hatirlatici	Promemoria giornaliero
 gunluk_hatirlatici_aciklama	Ti avvisa all'orario scelto se oggi non hai registrato nulla
 gonderim_saati	Orario del promemoria
 gunluk_hatirlatici_metin	Oggi non hai ancora registrato nulla. Non dimenticare di aggiungere le tue spese!
-gunluk_hatirlatici_test	Prova il promemoria ora
 n_3_acik	%1$s/3 attivi
 region_setup_country_hint	Scegli il paese in cui usi l'app. Gli importi vengono mostrati nel formato di quel paese.
 region_setup_currency_hint	Ti abbiamo suggerito la valuta del tuo paese. Cambiala se vuoi; puoi farlo anche più tardi nelle Impostazioni.
@@ -871,3 +870,7 @@ products_all_cities	Tutte le città
 products_mine	Tuo
 products_in_city	%1$s
 voice_price_saved	Prezzo di %1$s salvato.
+misafir_aciklama	Non serve un account. I tuoi dati restano su questo dispositivo e funzionano offline.
+misafir_ad_alani	Nome utente o nome
+misafir_devam_et	Continua come ospite
+misafir_modunda_kapali	Disattivato in modalità ospite

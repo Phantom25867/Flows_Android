@@ -800,7 +800,6 @@ gunluk_hatirlatici	Tägliche Erinnerung
 gunluk_hatirlatici_aciklama	Zur gewählten Zeit erinnern, wenn heute nichts erfasst wurde
 gonderim_saati	Erinnerungszeit
 gunluk_hatirlatici_metin	Du hast heute noch nichts erfasst. Vergiss nicht, deine Ausgaben einzutragen!
-gunluk_hatirlatici_test	Erinnerung jetzt testen
 n_3_acik	%1$s/3 an
 region_setup_country_hint	Wähle das Land, in dem du die App nutzt. Beträge werden im Format dieses Landes angezeigt.
 region_setup_currency_hint	Wir haben die Währung deines Landes vorgeschlagen. Ändere sie bei Bedarf; das geht auch später in den Einstellungen.
@@ -854,3 +853,7 @@ products_all_cities	Alle Städte
 products_mine	Deins
 products_in_city	%1$s
 voice_price_saved	Preis für %1$s gespeichert.
+misafir_aciklama	Kein Konto nötig. Deine Daten bleiben auf diesem Gerät und funktionieren offline.
+misafir_ad_alani	Benutzername oder Name
+misafir_devam_et	Als Gast fortfahren
+misafir_modunda_kapali	Im Gastmodus aus
