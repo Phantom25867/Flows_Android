@@ -7,6 +7,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -76,12 +78,14 @@ fun LoginScreen(
         }
     }
 
+    // Kart ekrandan uzun olabilir (misafir girişi eklendi); kaydırılabilir olsun ki alt kısım kesilmesin.
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(GoFlowsColors.background)
             .statusBarsPadding()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
