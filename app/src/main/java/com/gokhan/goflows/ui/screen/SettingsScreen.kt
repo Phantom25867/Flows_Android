@@ -951,6 +951,10 @@ fun SettingsScreen(
 
 
 
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                         FilledTonalIconButton(
 
                             onClick = { showProfileEdit = true },
@@ -977,7 +981,6 @@ fun SettingsScreen(
 
                         }
 
-                        Spacer(Modifier.width(6.dp))
                         FilledTonalIconButton(
                             onClick = { showLogoutConfirm = true },
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -990,6 +993,7 @@ fun SettingsScreen(
                                 tint = GoFlowsColors.red,
                                 modifier = Modifier.size(18.dp)
                             )
+                        }
                         }
                     }
                 }
