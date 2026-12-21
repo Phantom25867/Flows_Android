@@ -447,8 +447,8 @@ fun GoFlowsMainScreen(
             balance = if (marketState.creditsLoaded) MarketPrices.balance(marketState.credits, System.currentTimeMillis()) else null
         )
     }
-    // İlk açılış sorusu, bulut ayarının sunucudan ilk yanıtı gelene kadar gösterilmez; yoksa bulutta
-    // ayar varken soru görünüp hemen kapanır. Çevrimdışıysa 5 sn sonra yine de sorulur.
+    // İlk açılış sorusu, bulut ayarının sunucudan ilk yanıtı gelene kadar gösterilmez (sorunun hemen
+    // kapanmaması için). Çevrimdışıysa 5 sn sonra yine de sorulur.
     var cloudSettingsChecked by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(5_000)
@@ -479,8 +479,7 @@ fun GoFlowsMainScreen(
         onSharePricesChange = updateSharePrices,
         priceCity = priceCity,
         onPriceCityChange = updatePriceCity,
-        // Hesabın bulutta zaten ayarı varsa (yeni cihaz / yeniden kurulum) ilk açılış sorusu kapanır.
-        onExistingCloudSettings = { needsRegionSetup = false },
+        // Bulutta ayar olsa da ilk açılış sorusu sorulur; verilen cevap bulut ayarlarının yerine geçer.
         onSettingsServerSeen = { cloudSettingsChecked = true }
     )
 
