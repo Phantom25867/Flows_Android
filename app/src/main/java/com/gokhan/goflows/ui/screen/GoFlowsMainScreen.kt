@@ -447,6 +447,13 @@ fun GoFlowsMainScreen(
             balance = if (marketState.creditsLoaded) MarketPrices.balance(marketState.credits, System.currentTimeMillis()) else null
         )
     }
+    // İlk açılış sorusu, bulut ayarının sunucudan ilk yanıtı gelene kadar gösterilmez; yoksa bulutta
+    // ayar varken soru görünüp hemen kapanır. Çevrimdışıysa 5 sn sonra yine de sorulur.
+    var cloudSettingsChecked by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(5_000)
+        cloudSettingsChecked = true
+    }
     CloudSyncEffects(
         autoRecordSync = autoRecordSync,
         viewModel = transactionViewModel,
@@ -473,7 +480,8 @@ fun GoFlowsMainScreen(
         priceCity = priceCity,
         onPriceCityChange = updatePriceCity,
         // Hesabın bulutta zaten ayarı varsa (yeni cihaz / yeniden kurulum) ilk açılış sorusu kapanır.
-        onExistingCloudSettings = { needsRegionSetup = false }
+        onExistingCloudSettings = { needsRegionSetup = false },
+        onSettingsServerSeen = { cloudSettingsChecked = true }
     )
 
     var editorInitialType by remember { mutableStateOf<TransactionType?>(null) }
@@ -1773,7 +1781,7 @@ fun GoFlowsMainScreen(
             )
         }
 
-        if (needsRegionSetup) {
+        if (needsRegionSetup && cloudSettingsChecked) {
             RegionSetupDialog(
                 guessedCountry = deviceCountry,
                 onDone = { chosenCountry, chosenCurrency ->

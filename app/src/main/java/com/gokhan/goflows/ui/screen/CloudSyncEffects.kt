@@ -69,6 +69,8 @@ internal fun CloudSyncEffects(
     onPriceCityChange: (String?) -> Unit = {},
     /** Bu cihazdaki ilk sunucu yanıtında bulutta ayar belgesi varsa bir kez çağrılır. */
     onExistingCloudSettings: () -> Unit = {},
+    /** Ayar belgesinin ilk sunucu yanıtı geldiğinde (belge olsun olmasın) bir kez çağrılır. */
+    onSettingsServerSeen: () -> Unit = {},
     /** Otomatik tekrar kaydının bulut verisini beklemesi için (bkz. [AutoRecordSyncState]). */
     autoRecordSync: AutoRecordSyncState? = null
 ) {
@@ -88,6 +90,7 @@ internal fun CloudSyncEffects(
     val setCurrency by rememberUpdatedState(onCurrencyChange)
     val setCountry by rememberUpdatedState(onCountryChange)
     val existingCloudSettings by rememberUpdatedState(onExistingCloudSettings)
+    val settingsSeen by rememberUpdatedState(onSettingsServerSeen)
     val latestSharePrices by rememberUpdatedState(sharePrices)
     val setSharePrices by rememberUpdatedState(onSharePricesChange)
     val latestPriceCity by rememberUpdatedState(priceCity)
@@ -249,6 +252,7 @@ internal fun CloudSyncEffects(
                 if (!fromCache && !settingsServerSeen) {
                     settingsServerSeen = true
                     if (raw != null) existingCloudSettings()
+                    settingsSeen()
                 }
                 settingsMirror.onRemote(raw?.let { CloudModels.settingsFromMap(it, localSettings()) }, fromCache)
             },
