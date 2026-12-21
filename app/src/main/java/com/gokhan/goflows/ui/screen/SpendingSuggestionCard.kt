@@ -25,7 +25,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.gokhan.goflows.data.budget.SavingsGoalNote
 import com.gokhan.goflows.data.budget.SpendingBar
 import com.gokhan.goflows.data.budget.SpendingSuggestion
 import com.gokhan.goflows.data.budget.SpendingSuggestions
@@ -82,7 +81,6 @@ internal fun SpendingSuggestionPagerCard(
         )
     }
     val pages = suggestionPages(snapshot, suggestion)
-    val goalNote = goalNoteText(snapshot, suggestion)
 
     val pagerState = rememberPagerState(initialPage = SUGGESTION_VIRTUAL_PAGES / 2) { SUGGESTION_VIRTUAL_PAGES }
     val isDragged by pagerState.interactionSource.collectIsDraggedAsState()
@@ -99,64 +97,49 @@ internal fun SpendingSuggestionPagerCard(
         }
     }
 
+    // Sade görünüm: başlık + tutar + grafik. Açıklama, birikim notu ve gösterge satırı kaldırıldı;
+    // her sayfa aynı satırlardan oluştuğu için kart sayfa geçişinde boy değiştirmez.
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = GoFlowsColors.card)
     ) {
-        Column(Modifier.padding(14.dp)) {
+        Box(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             HorizontalPager(state = pagerState) { virtualPage ->
                 val page = pages[virtualPage % SUGGESTION_PAGES]
                 Column(Modifier.fillMaxWidth()) {
-                    // Sayfaların yüksekliği eşit kalmalı: pager yüksekliği görünen sayfaya göre ölçülür,
-                    // aylık açıklama iki satıra sarınca kart büyüyüp alttaki kartları itiyordu.
-                    // Bu yüzden başlık/tutar tek satır, açıklama her sayfada tam iki satırlık yer kaplar.
                     Text(
                         page.title,
+                        modifier = Modifier.padding(end = 40.dp),
                         color = GoFlowsColors.textSecondary,
-                        fontSize = 12.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(5.dp))
+                    Spacer(Modifier.height(2.dp))
                     Text(
                         page.amount,
                         color = GoFlowsColors.textPrimary,
-                        fontSize = 21.sp,
+                        fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        page.description,
-                        color = GoFlowsColors.textPrimary.copy(alpha = 0.82f),
-                        fontSize = 12.sp,
-                        minLines = 2,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(8.dp))
                     SpendingBarChart(page.bars, page.reference, page.label)
                 }
             }
-            if (goalNote != null) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    goalNote.first,
-                    color = if (goalNote.second) GoFlowsColors.accent else GoFlowsColors.textSecondary,
-                    fontSize = 11.sp,
-                    lineHeight = 14.sp
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            // Sayfa noktaları sağ üstte; ayrı bir satır kaplamasın.
+            Row(
+                Modifier.align(Alignment.TopEnd).padding(top = 3.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 repeat(SUGGESTION_PAGES) { index ->
                     val active = pagerState.currentPage % SUGGESTION_PAGES == index
                     Box(
                         Modifier
-                            .padding(horizontal = 3.dp)
-                            .size(if (active) 8.dp else 6.dp)
+                            .padding(horizontal = 2.dp)
+                            .size(if (active) 7.dp else 5.dp)
                             .clip(CircleShape)
                             .background(if (active) GoFlowsColors.accent else GoFlowsColors.textSecondary.copy(alpha = 0.45f))
                     )
@@ -202,17 +185,6 @@ private fun suggestionPages(snapshot: MonthBudgetSnapshot, s: SpendingSuggestion
     )
 }
 
-/** Birikim hedefi satırı ve vurgulanıp vurgulanmayacağı; harcanabilir tutar yoksa gösterilmez. */
-private fun goalNoteText(snapshot: MonthBudgetSnapshot, s: SpendingSuggestion): Pair<String, Boolean>? {
-    if (snapshot.income <= 0.0 || snapshot.safeToSpend <= 0.0) return null
-    return when (s.goalNote) {
-        SavingsGoalNote.NO_GOAL -> txt(R.string.oneri_hedef_yok) to false
-        SavingsGoalNote.GOAL_REACHED -> txt(R.string.oneri_hedef_tamam) to false
-        SavingsGoalNote.ALREADY_SAVED -> txt(R.string.oneri_birikim_ayrildi) to true
-        SavingsGoalNote.RESERVED -> txt(R.string.oneri_birikim_payi, formatCurrency(s.savingsReserve, showDecimals = false)) to true
-    }
-}
-
 /**
  * Çubuklar harcananı, kesikli çizgi birikim hedefine göre önerilen limiti gösterir. Öneriyi aşan
  * çubuk kırmızıdır; içinde bulunulan gün/hafta/dönem tam renkte, öncekiler soluk çizilir.
@@ -236,7 +208,7 @@ private fun SpendingBarChart(bars: List<SpendingBar>, reference: Double, label: 
     val trackColor = GoFlowsColors.textSecondary.copy(alpha = 0.12f)
 
     Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
-        Box(Modifier.fillMaxWidth().height(64.dp)) {
+        Box(Modifier.fillMaxWidth().height(44.dp)) {
             Row(
                 Modifier.fillMaxSize(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -298,30 +270,6 @@ private fun SpendingBarChart(bars: List<SpendingBar>, reference: Double, label: 
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                     overflow = TextOverflow.Clip
-                )
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(RoundedCornerShape(2.dp)).background(if (reference > 0.0) accent else neutral))
-            Spacer(Modifier.width(4.dp))
-            Text(txt(R.string.oneri_harcanan), color = GoFlowsColors.textSecondary, fontSize = 10.sp)
-            if (reference > 0.0) {
-                Spacer(Modifier.width(12.dp))
-                Canvas(Modifier.width(14.dp).height(2.dp)) {
-                    drawLine(
-                        color = lineColor,
-                        start = Offset(0f, size.height / 2),
-                        end = Offset(size.width, size.height / 2),
-                        strokeWidth = size.height,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx()))
-                    )
-                }
-                Spacer(Modifier.width(4.dp))
-                Text(
-                    "${txt(R.string.oneri_cizgisi)} ${formatCurrency(reference, showDecimals = false)}",
-                    color = GoFlowsColors.textSecondary,
-                    fontSize = 10.sp
                 )
             }
         }
