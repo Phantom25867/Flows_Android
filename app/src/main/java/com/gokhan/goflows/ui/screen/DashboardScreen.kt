@@ -372,29 +372,23 @@ fun GenelBakisContent(
                             onHideCard(id)
                         },
                         onTap = {
-                            if (card.type == DashboardCardType.BUDGET) {
-                                onBudgetCardClick()
-                            } else if (card.type == DashboardCardType.ACCOUNTS && selectedId == null) {
-                                onAccountsCardClick()
-                            } else if (card.type == DashboardCardType.INVESTMENTS && selectedId == null) {
-                                onInvestmentsCardClick()
-                            } else if (card.type == DashboardCardType.FAMILY && selectedId == null) {
-                                onFamilyCardClick()
-                            } else if ((card.type == DashboardCardType.SAVINGS || card.type == DashboardCardType.GOALS) && selectedId == null) {
-                                onSavingsCardClick()
-                            } else if (card.type == DashboardCardType.PAYMENTS && selectedId == null) {
-                                onPaymentsCardClick()
-                            } else if (card.type == DashboardCardType.LIMITS && selectedId == null) {
-                                onLimitsCardClick()
-                            } else if (card.type == DashboardCardType.CARDS && selectedId == null) {
-                                onCardsCardClick()
-                            } else if (card.type == DashboardCardType.MARKET_PRICES && selectedId == null) {
+                            if (selectedId != null) {
+                                // Düzenleme modunda karta dokunmak (seçili kart dahil) modu kapatır;
+                                // kartın açtığı ekrana gidilmez. Kaldırma rozeti ve Büyüt/Küçült ayrı
+                                // dokunma alanlarıdır, onlar etkilenmez.
+                                selectedId = null
+                                resetDrag()
+                            } else when (card.type) {
+                                DashboardCardType.BUDGET -> onBudgetCardClick()
+                                DashboardCardType.ACCOUNTS -> onAccountsCardClick()
+                                DashboardCardType.INVESTMENTS -> onInvestmentsCardClick()
+                                DashboardCardType.FAMILY -> onFamilyCardClick()
+                                DashboardCardType.SAVINGS, DashboardCardType.GOALS -> onSavingsCardClick()
+                                DashboardCardType.PAYMENTS -> onPaymentsCardClick()
+                                DashboardCardType.LIMITS -> onLimitsCardClick()
+                                DashboardCardType.CARDS -> onCardsCardClick()
                                 // Ürünler kartı henüz etkin değil ("Yakında"): dokununca bir şey açılmaz.
-                            } else {
-                                if (selectedId != id) {
-                                    selectedId = null
-                                    resetDrag()
-                                }
+                                DashboardCardType.MARKET_PRICES -> Unit
                             }
                         }
                     )
