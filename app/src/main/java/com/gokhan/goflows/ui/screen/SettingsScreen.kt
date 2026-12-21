@@ -1361,7 +1361,7 @@ fun SettingsScreen(
             }
             if (isDataExpanded) {
                 item {
-                    SettingsCard {
+                    SettingsCard(lockable = true) {
                         SettingsExpandableRow(
                             icon = Icons.Default.Backup,
                             title = txt(R.string.yedekleme_ve_disa_aktarma),
@@ -1512,7 +1512,7 @@ fun SettingsScreen(
                     }
                 }
                 item {
-                    SettingsCard {
+                    SettingsCard(lockable = true) {
                         SettingsExpandableRow(
                             icon = Icons.Default.ManageAccounts,
                             title = txt(R.string.oturum_ve_veriler),
@@ -1563,7 +1563,7 @@ fun SettingsScreen(
             }
             if (isAboutExpanded) {
                 item {
-                    SettingsCard(lockable = false) {
+                    SettingsCard {
                         SettingsInfoRow(
                             icon = Icons.Default.Info,
                             title = txt(R.string.surum),
@@ -2619,7 +2619,7 @@ private fun GuestLockHint(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SettingsCard(lockable: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+private fun SettingsCard(lockable: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     Card(
 
         modifier = Modifier.fillMaxWidth(),
@@ -2632,7 +2632,7 @@ private fun SettingsCard(lockable: Boolean = true, content: @Composable ColumnSc
 
     ) {
 
-        // Hakkında gibi kartlar misafir kilidinden muaf tutulabilir.
+        // Yalnızca lockable kartlar misafir kilidini alır (Hesap); diğerleri açık kalır.
         CompositionLocalProvider(LocalGuestLocked provides (LocalGuestLocked.current && lockable)) {
             Column(modifier = Modifier.fillMaxWidth(), content = content)
         }
