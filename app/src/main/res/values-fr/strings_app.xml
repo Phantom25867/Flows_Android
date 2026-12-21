@@ -604,7 +604,6 @@
     <string name="tema_bakir">Cuivre</string>
     <string name="tema_grafit">Graphite</string>
     <string name="tema_gece">Minuit</string>
-    <string name="butce_ve_gizlilik">Budget et confidentialité</string>
     <string name="gizlilik_aciklama">Masquer les montants et verrouillage</string>
     <string name="kilit_etkin">Verrouillé</string>
     <string name="uygulama_kilidi">Verrouillage de l’app</string>

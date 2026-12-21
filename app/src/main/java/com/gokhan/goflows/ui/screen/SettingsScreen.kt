@@ -351,7 +351,7 @@ fun SettingsScreen(
     onDeleteAccount: ((password: String, onResult: (String?) -> Unit) -> Unit)? = null,
     /** Firebase kullanıcısının kendi tercihleri (Drive bağlantısı burada tutulur). */
     userPrefs: SharedPreferences? = null,
-    /** Aile bütçesi ekranını açar (Bütçe ve Gizlilik bölümündeki satır). */
+    /** Aile bütçesi ekranını açar (Bütçe bölümündeki satır). */
     onOpenFamily: (() -> Unit)? = null,
     onOpenAccounts: (() -> Unit)? = null,
     onOpenInvestments: (() -> Unit)? = null,
@@ -448,6 +448,7 @@ fun SettingsScreen(
     var isAccountExpanded by remember { mutableStateOf(false) }
     var isGeneralExpanded by remember { mutableStateOf(true) }
     var isBudgetExpanded by remember { mutableStateOf(true) }
+    var isPrivacySectionExpanded by remember { mutableStateOf(true) }
     var isDataExpanded by remember { mutableStateOf(true) }
     var isAppearanceExpanded by remember { mutableStateOf(true) }
     var isThemeExpanded by remember { mutableStateOf(false) }
@@ -1027,7 +1028,11 @@ fun SettingsScreen(
                             ThemePickerGrid(
                                 selected = ThemeState.theme,
                                 dark = ThemeState.isDark,
-                                onSelect = { ThemeState.setTheme(context, it) }
+                                onSelect = {
+                                    // Zaten seçili temaya tekrar dokunmak başlığı daraltır.
+                                    if (it == ThemeState.theme) isThemeExpanded = false
+                                    else ThemeState.setTheme(context, it)
+                                }
                             )
                         }
                         }
@@ -1174,11 +1179,11 @@ fun SettingsScreen(
             }
 
             // -----------------------------------------------------------------
-            // BÜTÇE VE GİZLİLİK
+            // BÜTÇE
             // -----------------------------------------------------------------
             item {
                 SettingsSectionHeader(
-                    title = txt(R.string.butce_ve_gizlilik),
+                    title = txt(R.string.butce),
                     expanded = isBudgetExpanded,
                     onClick = { isBudgetExpanded = !isBudgetExpanded }
                 )
@@ -1257,6 +1262,19 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+
+            // -----------------------------------------------------------------
+            // GİZLİLİK
+            // -----------------------------------------------------------------
+            item {
+                SettingsSectionHeader(
+                    title = txt(R.string.gizlilik),
+                    expanded = isPrivacySectionExpanded,
+                    onClick = { isPrivacySectionExpanded = !isPrivacySectionExpanded }
+                )
+            }
+            if (isPrivacySectionExpanded) {
                 item {
                     SettingsCard {
                         SettingsExpandableRow(
