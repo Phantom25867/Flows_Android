@@ -3757,7 +3757,7 @@ private fun privacyPolicyUrl(): String {
     val supported = setOf("tr", "en", "de", "fr", "es", "pt", "it", "pl", "ja", "ko")
     return "$PRIVACY_POLICY_URL?lang=${if (code in supported) code else "en"}"
 }
-private const val SUPPORT_EMAIL = "gokhan.sanay@gmail.com"
+private const val SUPPORT_EMAIL = "support@flowsbudget.app"
 
 /**
  * Destek adresine e-posta taslağı açar. Gövdeye sürüm ve cihaz bilgisi eklenir ki
