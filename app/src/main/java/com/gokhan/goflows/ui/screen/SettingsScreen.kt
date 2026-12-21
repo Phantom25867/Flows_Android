@@ -1366,6 +1366,7 @@ fun SettingsScreen(
                             icon = Icons.Default.Backup,
                             title = txt(R.string.yedekleme_ve_disa_aktarma),
                             subtitle = backupTimeText,
+                            guestAllowed = true,
                             expanded = isBackupExpanded,
                             onToggle = { isBackupExpanded = !isBackupExpanded }
                         ) {
@@ -2810,9 +2811,11 @@ private fun SettingsExpandableRow(
     expanded: Boolean,
     onToggle: () -> Unit,
     titleColor: Color = GoFlowsColors.textPrimary,
+    guestAllowed: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     SettingsNavRow(
+        guestAllowed = guestAllowed,
         icon = icon,
         title = title,
         subtitle = subtitle,
