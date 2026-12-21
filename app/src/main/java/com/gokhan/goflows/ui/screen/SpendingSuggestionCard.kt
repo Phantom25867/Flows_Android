@@ -108,14 +108,31 @@ internal fun SpendingSuggestionPagerCard(
             HorizontalPager(state = pagerState) { virtualPage ->
                 val page = pages[virtualPage % SUGGESTION_PAGES]
                 Column(Modifier.fillMaxWidth()) {
-                    Text(page.title, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                    // Sayfaların yüksekliği eşit kalmalı: pager yüksekliği görünen sayfaya göre ölçülür,
+                    // aylık açıklama iki satıra sarınca kart büyüyüp alttaki kartları itiyordu.
+                    // Bu yüzden başlık/tutar tek satır, açıklama her sayfada tam iki satırlık yer kaplar.
+                    Text(
+                        page.title,
+                        color = GoFlowsColors.textSecondary,
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Spacer(Modifier.height(5.dp))
-                    Text(page.amount, color = GoFlowsColors.textPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        page.amount,
+                        color = GoFlowsColors.textPrimary,
+                        fontSize = 21.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                     Spacer(Modifier.height(3.dp))
                     Text(
                         page.description,
                         color = GoFlowsColors.textPrimary.copy(alpha = 0.82f),
                         fontSize = 12.sp,
+                        minLines = 2,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
