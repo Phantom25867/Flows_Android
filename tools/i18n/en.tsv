@@ -844,6 +844,7 @@ android_label_credit_none	Price shared, but no scan was earned for this label.
 android_label_retake	Retake
 android_market_prices_load_failed	Couldn't load prices. Check your connection and try again.
 products_title	Products
+products_coming_soon	Coming soon
 products_search_hint	Search products, e.g. milk
 products_empty	No prices have been shared for this product in the last 30 days.
 products_start	Search for a product: see which store had it, when, and for how much.

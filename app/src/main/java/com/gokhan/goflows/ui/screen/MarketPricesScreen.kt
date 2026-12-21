@@ -55,7 +55,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -710,11 +714,42 @@ private val PRODUCTS_CARD_SCRIM = Brush.horizontalGradient(
 
 /**
  * "Ürünler" kartı (MARKET_PRICES tipi): arka planda sepet resmi, üstünde başlık, arama kutusu görünümü
- * ve kalan tarama hakkı. Karta dokunmak arama ekranını açar. Yazılar resmin üstünde olduğundan açık ve
- * koyu temada aynı (beyaz) kalır.
+ * ve kalan tarama hakkı. Yazılar resmin üstünde olduğundan açık ve koyu temada aynı (beyaz) kalır.
+ * Özellik henüz etkin değil: kart soluk çizilir, ortasında "Yakında" yazar ve dokunma bir şey açmaz
+ * (dokunma `DashboardScreen` içinde yok sayılır; düzenleme hareketleri çalışır).
  */
 @Composable
 internal fun MarketPricesCardContent(isExpanded: Boolean, summary: MarketCardSummary?) {
+    val comingSoon = txt(R.string.products_coming_soon)
+    val cardTitle = txt(R.string.products_title)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .clearAndSetSemantics { contentDescription = "$cardTitle, $comingSoon" },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.fillMaxSize().alpha(0.45f)) {
+            MarketPricesCardBody(isExpanded, summary)
+        }
+        Text(
+            comingSoon,
+            color = GoFlowsColors.textPrimary,
+            fontWeight = FontWeight.Bold,
+            fontSize = if (isExpanded) 15.sp else 13.sp,
+            maxLines = 1,
+            modifier = Modifier
+                .shadow(6.dp, RoundedCornerShape(50))
+                .clip(RoundedCornerShape(50))
+                .background(GoFlowsColors.card)
+                .border(1.dp, GoFlowsColors.divider, RoundedCornerShape(50))
+                .padding(horizontal = 14.dp, vertical = 7.dp)
+        )
+    }
+}
+
+/** Ürünler kartının asıl içeriği (resim, başlık, arama kutusu görünümü, tarama hakkı). */
+@Composable
+private fun MarketPricesCardBody(isExpanded: Boolean, summary: MarketCardSummary?) {
     val balance = summary?.balance
     Box(Modifier.fillMaxSize()) {
         Image(

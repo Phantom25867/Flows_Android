@@ -813,6 +813,7 @@
     <string name="android_label_retake">Retake</string>
     <string name="android_market_prices_load_failed">Couldn\'t load prices. Check your connection and try again.</string>
     <string name="products_title">Products</string>
+    <string name="products_coming_soon">Coming soon</string>
     <string name="products_search_hint">Search products, e.g. milk</string>
     <string name="products_empty">No prices have been shared for this product in the last 30 days.</string>
     <string name="products_start">Search for a product: see which store had it, when, and for how much.</string>

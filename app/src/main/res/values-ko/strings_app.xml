@@ -813,6 +813,7 @@
     <string name="android_label_retake">다시 찍기</string>
     <string name="android_market_prices_load_failed">가격을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
     <string name="products_title">상품</string>
+    <string name="products_coming_soon">출시 예정</string>
     <string name="products_search_hint">상품 검색 (예: 우유)</string>
     <string name="products_empty">최근 30일 동안 이 상품에 공유된 가격이 없습니다.</string>
     <string name="products_start">상품을 검색해 어느 매장에서 언제 얼마였는지 확인하세요.</string>

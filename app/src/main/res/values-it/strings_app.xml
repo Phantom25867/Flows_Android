@@ -813,6 +813,7 @@
     <string name="android_label_retake">Scatta di nuovo</string>
     <string name="android_market_prices_load_failed">Impossibile caricare i prezzi. Controlla la connessione e riprova.</string>
     <string name="products_title">Prodotti</string>
+    <string name="products_coming_soon">Prossimamente</string>
     <string name="products_search_hint">Cerca un prodotto, es. latte</string>
     <string name="products_empty">Nessun prezzo condiviso per questo prodotto negli ultimi 30 giorni.</string>
     <string name="products_start">Cerca un prodotto: scopri in quale negozio, in che data e a quale prezzo.</string>

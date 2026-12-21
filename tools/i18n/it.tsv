@@ -861,6 +861,7 @@ android_label_credit_none	Prezzo condiviso, ma questa etichetta non ha dato scan
 android_label_retake	Scatta di nuovo
 android_market_prices_load_failed	Impossibile caricare i prezzi. Controlla la connessione e riprova.
 products_title	Prodotti
+products_coming_soon	Prossimamente
 products_search_hint	Cerca un prodotto, es. latte
 products_empty	Nessun prezzo condiviso per questo prodotto negli ultimi 30 giorni.
 products_start	Cerca un prodotto: scopri in quale negozio, in che data e a quale prezzo.

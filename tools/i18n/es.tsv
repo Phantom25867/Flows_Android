@@ -861,6 +861,7 @@ android_label_credit_none	Precio compartido, pero esta etiqueta no sumó escaneo
 android_label_retake	Repetir foto
 android_market_prices_load_failed	No se pudieron cargar los precios. Revisa tu conexión e inténtalo de nuevo.
 products_title	Productos
+products_coming_soon	Próximamente
 products_search_hint	Buscar producto, p. ej. leche
 products_empty	No se han compartido precios de este producto en los últimos 30 días.
 products_start	Busca un producto: mira en qué tienda, en qué fecha y a qué precio.

@@ -151,7 +151,7 @@ fun GenelBakisContent(
     onPaymentsCardClick: () -> Unit = {},
     onLimitsCardClick: () -> Unit = {},
     onCardsCardClick: () -> Unit = {},
-    // "Ürünler" kartı (MARKET_PRICES): dokununca ürün arama ekranı açılır.
+    // "Ürünler" kartı (MARKET_PRICES): henüz etkin değil, soluk ve "Yakında" görünür; dokunma bir şey açmaz.
     market: MarketCardSummary? = null,
     onMarketCardClick: () -> Unit = {}
 ) {
@@ -389,7 +389,7 @@ fun GenelBakisContent(
                             } else if (card.type == DashboardCardType.CARDS && selectedId == null) {
                                 onCardsCardClick()
                             } else if (card.type == DashboardCardType.MARKET_PRICES && selectedId == null) {
-                                onMarketCardClick()
+                                // Ürünler kartı henüz etkin değil ("Yakında"): dokununca bir şey açılmaz.
                             } else {
                                 if (selectedId != id) {
                                     selectedId = null
