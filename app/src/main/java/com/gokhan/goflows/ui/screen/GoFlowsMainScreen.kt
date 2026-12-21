@@ -310,6 +310,10 @@ fun GoFlowsMainScreen(
     }
     val portfolio = summarize(computeHoldings(assetEntities, tradeEntities, exchangeRates, mainCurrency.code))
 
+    // ---- Ana para birimi / ülke değişikliği durumu (bildirim izni sırası bunlara bağlı) ----
+    var pendingCurrencyChange by remember { mutableStateOf<AppCurrency?>(null) }
+    var pendingCountrySuggestion by remember { mutableStateOf<AppCountry?>(null) }
+
     // ---- Bildirimler ----
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -323,7 +327,16 @@ fun GoFlowsMainScreen(
     }
     // Bildirimler açıksa ve izin yoksa (Android 13+) izni bir kez iste; reddedilirse
     // Ayarlar → Bildirimler içinden tekrar açılabilir.
-    LaunchedEffect(settingsState.budgetAlertsEnabled, settingsState.paymentRemindersEnabled) {
+    LaunchedEffect(
+        settingsState.budgetAlertsEnabled,
+        settingsState.paymentRemindersEnabled,
+        needsRegionSetup,
+        pendingCurrencyChange,
+        pendingCountrySuggestion
+    ) {
+        // İlk kurulum (ülke ve para birimi) ile para birimi / ülke diyalogları kapanmadan izin sorulmaz;
+        // sistem izin penceresi bu diyalogların üstüne çıkmasın. Kapanınca bu blok yeniden çalışır.
+        if (needsRegionSetup || pendingCurrencyChange != null || pendingCountrySuggestion != null) return@LaunchedEffect
         val wantsNotifications = settingsState.budgetAlertsEnabled || settingsState.paymentRemindersEnabled
         if (wantsNotifications &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
@@ -965,9 +978,6 @@ fun GoFlowsMainScreen(
     }
 
     // ---- Ana para birimi / ülke değişikliği ----
-    var pendingCurrencyChange by remember { mutableStateOf<AppCurrency?>(null) }
-    var pendingCountrySuggestion by remember { mutableStateOf<AppCountry?>(null) }
-
     fun hasMoneyData(): Boolean =
         transactions.isNotEmpty() || categoryLimits.isNotEmpty() || monthlyLimit > 0.0 ||
             savingsTarget > 0.0 || savingsCurrent > 0.0 || savingsContributions.isNotEmpty() ||
