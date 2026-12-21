@@ -69,6 +69,7 @@ internal val GoldAccent: Color get() = themed(dark = Color(0xFFF5C542), light = 
 // VERİ MODELLERİ - KARTLAR VE İŞLEMLER
 // -----------------------------------------------------------------------------
 
+/** İlk açılışta tüm kartlar açık (görünür) gelir; kayıtlı düzen bunu ezmez. */
 enum class DashboardCardType(
     val id: String,
     @StringRes private val titleRes: Int,
@@ -82,9 +83,9 @@ enum class DashboardCardType(
     ACCOUNTS("accounts", R.string.acc_title, R.string.acc_card_desc, false, true),
     INVESTMENTS("investments", R.string.inv_title, R.string.inv_card_desc, false, true),
     FAMILY("family", R.string.fam_title, R.string.fam_card_desc, false, true),
-    CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, false, false),
-    LIMITS("limits", R.string.kategori_limitleri, R.string.market_yakit_ve_fatura, true, false),
-    GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, false),
+    CARDS("cards", R.string.kartlarim, R.string.bu_ay_kredi_kartiyla, false, true),
+    LIMITS("limits", R.string.kategori_limitleri, R.string.market_yakit_ve_fatura, true, true),
+    GOALS("goals", R.string.finansal_hedefler, R.string.kisa_ve_uzun_vadeli, false, true),
     // Kimlik "market_prices" kalır (kayıtlı kart düzeni bozulmasın); kart artık "Ürünler".
     MARKET_PRICES("market_prices", R.string.products_title, R.string.products_start, true, true);
 
