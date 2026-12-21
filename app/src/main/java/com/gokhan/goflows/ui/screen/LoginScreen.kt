@@ -86,7 +86,7 @@ fun LoginScreen(
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+            .padding(16.dp),
         contentAlignment = Alignment.Center
     ) {
         Card(
@@ -100,12 +100,12 @@ fun LoginScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(24.dp),
+                    .padding(18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Logo
                 AppLogoLarge()
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
 
                 Text(
                     text = if (isSignUpMode) txt(R.string.yeni_hesap_olustur) else txt(R.string.hesabiniza_giris_yapin),
@@ -120,13 +120,13 @@ fun LoginScreen(
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
 
                 // Tab Selector (Giriş Yap / Yeni Hesap Oluştur)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp)
+                        .height(40.dp)
                         .clip(RoundedCornerShape(14.dp))
                         .background(GoFlowsColors.surface)
                         .padding(4.dp),
@@ -166,7 +166,7 @@ fun LoginScreen(
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
 
                 if (isSignUpMode) {
                     OutlinedTextField(
@@ -187,7 +187,7 @@ fun LoginScreen(
                             Icon(Icons.Default.Person, contentDescription = null, tint = GoFlowsColors.textSecondary)
                         }
                     )
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(10.dp))
                 }
 
                 // Email Field
@@ -211,7 +211,7 @@ fun LoginScreen(
                     }
                 )
 
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(10.dp))
 
                 // Password Field
                 OutlinedTextField(
@@ -272,7 +272,7 @@ fun LoginScreen(
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
 
                 // Primary Button
                 Button(
@@ -309,7 +309,7 @@ fun LoginScreen(
                     enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp),
+                        .height(44.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = GoFlowsColors.accent),
                     shape = RoundedCornerShape(14.dp)
                 ) {
@@ -329,7 +329,7 @@ fun LoginScreen(
                     }
                 }
 
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
 
                 // Divider
                 Row(
@@ -347,7 +347,7 @@ fun LoginScreen(
                     HorizontalDivider(modifier = Modifier.weight(1f), color = GoFlowsColors.divider)
                 }
 
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(10.dp))
 
                 // Google Login Button
                 OutlinedButton(
@@ -363,7 +363,7 @@ fun LoginScreen(
                     enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .height(40.dp),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, GoFlowsColors.divider),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = GoFlowsColors.surface)
@@ -384,7 +384,7 @@ fun LoginScreen(
                 }
 
                 // Misafir girişi: hesap ve internet gerekmez; veriler yalnızca bu cihazda tutulur.
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(12.dp))
                 Text(
                     text = txt(R.string.misafir_aciklama),
                     color = GoFlowsColors.textSecondary,
@@ -392,7 +392,7 @@ fun LoginScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = guestName,
                     onValueChange = { guestName = it },
@@ -411,13 +411,13 @@ fun LoginScreen(
                         Icon(Icons.Default.Person, contentDescription = null, tint = GoFlowsColors.textSecondary)
                     }
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 OutlinedButton(
                     onClick = { onGuestLogin(guestName.trim()) },
                     enabled = !isLoading && guestName.isNotBlank(),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(48.dp),
+                        .height(40.dp),
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, GoFlowsColors.divider),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = GoFlowsColors.surface)
@@ -438,7 +438,7 @@ fun LoginScreen(
 fun AppLogoLarge() {
     Box(
         modifier = Modifier
-            .size(80.dp)
+            .size(64.dp)
             .clip(RoundedCornerShape(20.dp)),
         contentAlignment = Alignment.Center
     ) {
