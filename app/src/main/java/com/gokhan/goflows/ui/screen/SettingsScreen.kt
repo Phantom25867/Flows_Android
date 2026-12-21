@@ -1593,7 +1593,7 @@ fun SettingsScreen(
                             icon = Icons.Default.Lock,
                             title = txt(R.string.gizlilik_politikasi),
                             subtitle = txt(R.string.gizlilik_politikasi_aciklama),
-                            onClick = { openUrl(context, PRIVACY_POLICY_URL) }
+                            onClick = { openUrl(context, privacyPolicyUrl()) }
                         )
                     }
                 }
@@ -3704,6 +3704,13 @@ private fun openUrl(context: Context, url: String) {
 }
 
 private const val PRIVACY_POLICY_URL = "https://flowsbudget.app/privacy/"
+
+/** Gizlilik sayfası 10 dilde tek sayfadır; uygulama dilini ?lang= ile iletir (desteklenmeyen dil İngilizce açılır). */
+private fun privacyPolicyUrl(): String {
+    val code = Strings.locale.language.lowercase()
+    val supported = setOf("tr", "en", "de", "fr", "es", "pt", "it", "pl", "ja", "ko")
+    return "$PRIVACY_POLICY_URL?lang=${if (code in supported) code else "en"}"
+}
 private const val SUPPORT_EMAIL = "gokhan.sanay@gmail.com"
 
 /**
