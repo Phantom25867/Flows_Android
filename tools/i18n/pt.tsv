@@ -896,3 +896,5 @@ verify_henuz_degil	O e-mail ainda não foi verificado. Clique no link e tente no
 verify_gonderildi	Link de verificação enviado.
 verify_spam	Se o e-mail não chegar, verifique a pasta de spam.
 verify_cikis	Entrar com outra conta
+region_setup_title	Vamos configurar o app
+region_setup_hint	Sugerimos país, idioma e moeda. Toque para alterar; você também pode mudar depois nas Configurações.

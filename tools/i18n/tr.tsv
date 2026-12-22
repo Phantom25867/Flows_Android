@@ -879,3 +879,5 @@ verify_henuz_degil	E-posta henüz doğrulanmamış. Bağlantıya tıklayıp tekr
 verify_gonderildi	Doğrulama bağlantısı gönderildi.
 verify_spam	Mesaj gelmediyse gereksiz (spam) klasörüne bakın.
 verify_cikis	Başka hesapla giriş yap
+region_setup_title	Uygulamayı ayarlayalım
+region_setup_hint	Ülke, dil ve para birimini önerdik. Dokunarak değiştirebilirsin; Ayarlar'dan sonra da değişir.

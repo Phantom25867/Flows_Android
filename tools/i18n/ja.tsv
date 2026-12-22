@@ -862,3 +862,5 @@ verify_henuz_degil	メールはまだ確認されていません。リンクを�
 verify_gonderildi	確認用リンクを送信しました。
 verify_spam	メールが届かない場合は迷惑メールフォルダをご確認ください。
 verify_cikis	別のアカウントでログイン
+region_setup_title	アプリを設定しましょう
+region_setup_hint	国、言語、通貨を提案しました。タップして変更できます。後から設定でも変更できます。

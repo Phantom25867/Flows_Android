@@ -896,3 +896,5 @@ verify_henuz_degil	L'e-mail n'est pas encore vérifié. Cliquez sur le lien et r
 verify_gonderildi	Lien de vérification envoyé.
 verify_spam	Si l'e-mail n'arrive pas, vérifiez vos spams.
 verify_cikis	Se connecter avec un autre compte
+region_setup_title	Configurons l'application
+region_setup_hint	Nous avons proposé un pays, une langue et une devise. Touchez pour les modifier ; vous pourrez aussi le faire dans les Réglages.

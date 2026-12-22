@@ -67,6 +67,7 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.UUID
+import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.voice.VoiceExpenseParser
 import com.gokhan.goflows.voice.VoicePriceItem
@@ -1870,7 +1871,8 @@ fun GoFlowsMainScreen(
         if (needsRegionSetup && cloudSettingsChecked) {
             RegionSetupDialog(
                 guessedCountry = deviceCountry,
-                onDone = { chosenCountry, chosenCurrency ->
+                initialLanguage = AppLanguage.selected(context),
+                onDone = { chosenCountry, chosenCurrency, chosenLanguage ->
                     needsRegionSetup = false
                     // İlk seçimler Ayarlar'daki listelerde en üstte gösterilir.
                     prefs.edit {
@@ -1879,6 +1881,12 @@ fun GoFlowsMainScreen(
                     }
                     country = chosenCountry.storageName
                     requestMainCurrencyChange(chosenCurrency)
+                    // Dil değişimi etkinliği yeniden oluşturur; kayıtlar yazıldıktan sonra yapılır.
+                    if (chosenLanguage != AppLanguage.selected(context)) {
+                        var host: android.content.Context? = context
+                        while (host is android.content.ContextWrapper && host !is android.app.Activity) host = host.baseContext
+                        (host as? android.app.Activity)?.let { AppLanguage.apply(it, chosenLanguage) }
+                    }
                 }
             )
         }
