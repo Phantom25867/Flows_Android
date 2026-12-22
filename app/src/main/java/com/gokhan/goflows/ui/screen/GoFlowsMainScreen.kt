@@ -1033,7 +1033,11 @@ fun GoFlowsMainScreen(
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
-                transactions.add(index.coerceIn(0, transactions.size), removedItem)
+                // Bildirim açıkken aynı kayıt buluttan ya da otomatik tekrardan geri gelmiş olabilir;
+                // ikinci kez eklemek listede yinelenen anahtar (çökme) ve çift kayıt demektir.
+                if (transactions.none { it.id == removedItem.id }) {
+                    transactions.add(index.coerceIn(0, transactions.size), removedItem)
+                }
             } else {
                 rememberDismissedAutoRecords(listOf(removedItem))
             }
@@ -1052,7 +1056,8 @@ fun GoFlowsMainScreen(
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
-                transactions.addAll(0, removed)
+                val present = transactions.mapTo(HashSet()) { it.id }
+                transactions.addAll(0, removed.filter { it.id !in present })
             } else {
                 rememberDismissedAutoRecords(removed)
             }
