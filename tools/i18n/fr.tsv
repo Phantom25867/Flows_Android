@@ -887,3 +887,12 @@ birikim_etiket_disari	Hors budget
 limit_artir	Augmenter la limite
 limit_azalt	Réduire la limite
 kart_harcama_yok	Aucune dépense par carte de crédit ce mois-ci.
+verify_baslik	Vérifiez votre e-mail
+verify_aciklama	Nous avons envoyé un lien de vérification à %1$s. Cliquez sur le lien, puis appuyez sur le bouton ci-dessous.
+verify_devam	Vérifié, continuer
+verify_yeniden_gonder	Renvoyer le lien
+verify_bekle	Renvoi possible dans %1$d s
+verify_henuz_degil	L'e-mail n'est pas encore vérifié. Cliquez sur le lien et réessayez.
+verify_gonderildi	Lien de vérification envoyé.
+verify_spam	Si l'e-mail n'arrive pas, vérifiez vos spams.
+verify_cikis	Se connecter avec un autre compte

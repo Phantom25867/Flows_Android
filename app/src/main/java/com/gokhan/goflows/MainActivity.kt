@@ -39,6 +39,7 @@ import com.gokhan.goflows.ui.screen.AppLockScreen
 import com.gokhan.goflows.ui.screen.GoFlowsMainScreen
 import com.gokhan.goflows.ui.screen.LoginScreen
 import com.gokhan.goflows.ui.screen.SplashScreen
+import com.gokhan.goflows.ui.screen.VerifyEmailScreen
 import com.gokhan.goflows.ui.theme.GoFlowsTheme
 import com.gokhan.goflows.ui.theme.ThemePalette
 import com.gokhan.goflows.ui.theme.ThemeState
@@ -108,19 +109,29 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-private enum class AppStage { Splash, Login, Main }
+private enum class AppStage { Splash, Login, VerifyEmail, Main }
 
 @Composable
 private fun GoFlowsApp() {
     val context = LocalContext.current
     val authManager = remember { AuthUserManager() }
     var stage by rememberSaveable { mutableStateOf(AppStage.Splash) }
+    // Doğrulama bekleyen hesabın bilgileri: doğrulanınca profil bu bilgilerle kaydedilir.
+    var pendingEmail by rememberSaveable { mutableStateOf("") }
+    var pendingName by rememberSaveable { mutableStateOf("") }
 
     when (stage) {
         AppStage.Splash -> SplashScreen(
             onTimeout = {
                 val userId = authManager.currentUserId
+                val user = authManager.currentUser
                 stage = when {
+                    // E-postası doğrulanmamış hesap uygulamaya girmez; eski veriler de bu hesaba taşınmaz.
+                    userId != null && authManager.isVerificationPending(user) -> {
+                        pendingEmail = user?.email.orEmpty()
+                        pendingName = user?.displayName.orEmpty().ifBlank { user?.email.orEmpty().substringBefore("@") }
+                        AppStage.VerifyEmail
+                    }
                     userId != null -> {
                         UserDataStore.claimLegacyDataIfNeeded(context, userId)
                         AppStage.Main
@@ -137,18 +148,42 @@ private fun GoFlowsApp() {
             onLoginSuccess = { email, name ->
                 val userId = authManager.currentUserId
                 if (userId != null) {
-                    UserDataStore.claimLegacyDataIfNeeded(context, userId)
-                    saveProfile(context, userId, email, name)
                     GuestSession.end(context)
-                    // Şifreyle yeni giriş yapıldı; ayrıca kilit istemeye gerek yok.
-                    AppLock.unlock()
-                    stage = AppStage.Main
+                    pendingEmail = email
+                    pendingName = name
+                    if (authManager.isVerificationPending(authManager.currentUser)) {
+                        stage = AppStage.VerifyEmail
+                    } else {
+                        UserDataStore.claimLegacyDataIfNeeded(context, userId)
+                        saveProfile(context, userId, email, name)
+                        // Şifreyle yeni giriş yapıldı; ayrıca kilit istemeye gerek yok.
+                        AppLock.unlock()
+                        stage = AppStage.Main
+                    }
                 }
             },
             onGuestLogin = { name ->
                 GuestSession.start(context, name)
                 AppLock.unlock()
                 stage = AppStage.Main
+            }
+        )
+
+        AppStage.VerifyEmail -> VerifyEmailScreen(
+            authManager = authManager,
+            email = pendingEmail,
+            onVerified = {
+                val userId = authManager.currentUserId
+                if (userId != null) {
+                    UserDataStore.claimLegacyDataIfNeeded(context, userId)
+                    saveProfile(context, userId, pendingEmail, pendingName)
+                    AppLock.unlock()
+                    stage = AppStage.Main
+                }
+            },
+            onSignOut = {
+                authManager.signOut()
+                stage = AppStage.Login
             }
         )
 

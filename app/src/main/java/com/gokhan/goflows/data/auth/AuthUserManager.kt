@@ -176,6 +176,29 @@ class AuthUserManager(
     }
 
     /**
+     * E-posta ile açılmış ama adresi henüz doğrulanmamış hesap: uygulamaya girilmez, doğrulama ekranı
+     * gösterilir. Google hesapları Google tarafından doğrulanmış sayılır, bu kontrole girmez.
+     */
+    fun isVerificationPending(user: FirebaseUser?): Boolean =
+        user != null &&
+            user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID } &&
+            !user.isEmailVerified
+
+    /** Hesabı sunucudan yeniden okur; adres doğrulandıysa true. Ağ yoksa hata döner. */
+    suspend fun refreshEmailVerified(): Result<Boolean> = runAuthCatching {
+        val user = auth.currentUser ?: return@runAuthCatching false
+        user.reload().await()
+        auth.currentUser?.isEmailVerified == true
+    }
+
+    /** Doğrulama bağlantısını yeniden gönderir (Firebase kendi hız sınırını uygular). */
+    suspend fun resendVerificationEmail(): Result<Unit> = runAuthCatching {
+        val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        user.sendEmailVerification().await()
+        Unit
+    }
+
+    /**
      * Parola sıfırlama e-postası gönderir.
      */
     suspend fun sendPasswordReset(email: String): Result<Unit> = try {

@@ -839,6 +839,15 @@
     <string name="limit_artir">上限を増やす</string>
     <string name="limit_azalt">上限を減らす</string>
     <string name="kart_harcama_yok">今月のクレジットカード支出はありません。</string>
+    <string name="verify_baslik">メールアドレスを確認してください</string>
+    <string name="verify_aciklama">%1$s に確認用リンクを送信しました。リンクをタップしてから、下のボタンを押してください。</string>
+    <string name="verify_devam">確認しました。続ける</string>
+    <string name="verify_yeniden_gonder">リンクを再送信</string>
+    <string name="verify_bekle">%1$d 秒後に再送信できます</string>
+    <string name="verify_henuz_degil">メールはまだ確認されていません。リンクをタップして、もう一度お試しください。</string>
+    <string name="verify_gonderildi">確認用リンクを送信しました。</string>
+    <string name="verify_spam">メールが届かない場合は迷惑メールフォルダをご確認ください。</string>
+    <string name="verify_cikis">別のアカウントでログイン</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

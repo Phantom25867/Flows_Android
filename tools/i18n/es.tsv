@@ -887,3 +887,12 @@ birikim_etiket_disari	Fuera del presupuesto
 limit_artir	Aumentar límite
 limit_azalt	Reducir límite
 kart_harcama_yok	No hay gastos con tarjeta de crédito este mes.
+verify_baslik	Verifica tu correo electrónico
+verify_aciklama	Enviamos un enlace de verificación a %1$s. Haz clic en el enlace y luego pulsa el botón de abajo.
+verify_devam	Verificado, continuar
+verify_yeniden_gonder	Reenviar enlace
+verify_bekle	Podrás reenviar en %1$d s
+verify_henuz_degil	El correo aún no está verificado. Haz clic en el enlace e inténtalo de nuevo.
+verify_gonderildi	Enlace de verificación enviado.
+verify_spam	Si no llega el correo, revisa la carpeta de spam.
+verify_cikis	Iniciar sesión con otra cuenta

@@ -853,3 +853,12 @@ birikim_etiket_disari	予算の外
 limit_artir	上限を増やす
 limit_azalt	上限を減らす
 kart_harcama_yok	今月のクレジットカード支出はありません。
+verify_baslik	メールアドレスを確認してください
+verify_aciklama	%1$s に確認用リンクを送信しました。リンクをタップしてから、下のボタンを押してください。
+verify_devam	確認しました。続ける
+verify_yeniden_gonder	リンクを再送信
+verify_bekle	%1$d 秒後に再送信できます
+verify_henuz_degil	メールはまだ確認されていません。リンクをタップして、もう一度お試しください。
+verify_gonderildi	確認用リンクを送信しました。
+verify_spam	メールが届かない場合は迷惑メールフォルダをご確認ください。
+verify_cikis	別のアカウントでログイン

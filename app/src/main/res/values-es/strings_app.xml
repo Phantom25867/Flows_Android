@@ -839,6 +839,15 @@
     <string name="limit_artir">Aumentar límite</string>
     <string name="limit_azalt">Reducir límite</string>
     <string name="kart_harcama_yok">No hay gastos con tarjeta de crédito este mes.</string>
+    <string name="verify_baslik">Verifica tu correo electrónico</string>
+    <string name="verify_aciklama">Enviamos un enlace de verificación a %1$s. Haz clic en el enlace y luego pulsa el botón de abajo.</string>
+    <string name="verify_devam">Verificado, continuar</string>
+    <string name="verify_yeniden_gonder">Reenviar enlace</string>
+    <string name="verify_bekle">Podrás reenviar en %1$d s</string>
+    <string name="verify_henuz_degil">El correo aún no está verificado. Haz clic en el enlace e inténtalo de nuevo.</string>
+    <string name="verify_gonderildi">Enlace de verificación enviado.</string>
+    <string name="verify_spam">Si no llega el correo, revisa la carpeta de spam.</string>
+    <string name="verify_cikis">Iniciar sesión con otra cuenta</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Los pagos fijos se recuerdan %1$s día antes del vencimiento</item>
         <item quantity="other">Los pagos fijos se recuerdan %1$s días antes del vencimiento</item>

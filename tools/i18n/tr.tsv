@@ -870,3 +870,12 @@ birikim_etiket_disari	Bütçe dışı
 limit_artir	Limiti artır
 limit_azalt	Limiti azalt
 kart_harcama_yok	Bu ay kredi kartıyla harcama yok.
+verify_baslik	E-postanızı doğrulayın
+verify_aciklama	%1$s adresine doğrulama bağlantısı gönderdik. Bağlantıya tıklayın, ardından aşağıdaki düğmeye basın.
+verify_devam	Doğruladım, devam et
+verify_yeniden_gonder	Bağlantıyı yeniden gönder
+verify_bekle	Yeniden göndermek için %1$d sn bekleyin
+verify_henuz_degil	E-posta henüz doğrulanmamış. Bağlantıya tıklayıp tekrar deneyin.
+verify_gonderildi	Doğrulama bağlantısı gönderildi.
+verify_spam	Mesaj gelmediyse gereksiz (spam) klasörüne bakın.
+verify_cikis	Başka hesapla giriş yap

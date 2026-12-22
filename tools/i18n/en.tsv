@@ -870,3 +870,12 @@ birikim_etiket_disari	Outside budget
 limit_artir	Increase limit
 limit_azalt	Decrease limit
 kart_harcama_yok	No credit card spending this month.
+verify_baslik	Verify your email
+verify_aciklama	We sent a verification link to %1$s. Tap the link, then press the button below.
+verify_devam	I've verified, continue
+verify_yeniden_gonder	Resend link
+verify_bekle	You can resend in %1$d s
+verify_henuz_degil	The email is not verified yet. Tap the link and try again.
+verify_gonderildi	Verification link sent.
+verify_spam	If the email hasn't arrived, check your spam folder.
+verify_cikis	Sign in with another account

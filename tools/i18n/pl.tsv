@@ -904,3 +904,12 @@ birikim_etiket_disari	Poza budżetem
 limit_artir	Zwiększ limit
 limit_azalt	Zmniejsz limit
 kart_harcama_yok	Brak wydatków kartą kredytową w tym miesiącu.
+verify_baslik	Potwierdź swój adres e-mail
+verify_aciklama	Wysłaliśmy link weryfikacyjny na adres %1$s. Kliknij link, a następnie naciśnij przycisk poniżej.
+verify_devam	Zweryfikowałem, dalej
+verify_yeniden_gonder	Wyślij link ponownie
+verify_bekle	Ponowne wysłanie za %1$d s
+verify_henuz_degil	E-mail nie został jeszcze potwierdzony. Kliknij link i spróbuj ponownie.
+verify_gonderildi	Wysłano link weryfikacyjny.
+verify_spam	Jeśli e-mail nie przyszedł, sprawdź folder spam.
+verify_cikis	Zaloguj się na inne konto
