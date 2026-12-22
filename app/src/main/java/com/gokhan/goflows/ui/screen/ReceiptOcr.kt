@@ -106,8 +106,6 @@ import kotlin.coroutines.resumeWithException
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.round
 import kotlin.math.roundToInt
 import com.gokhan.goflows.R
 import com.gokhan.goflows.i18n.Strings
@@ -601,11 +599,14 @@ private fun maskNoise(text: String): String {
     return DATE_OR_TIME.replace(withoutRates) { match -> " ".repeat(match.value.length) }
 }
 
+/**
+ * Tutarı ondalık basamağa yuvarlar. HALF_UP kullanılır (uygulamanın geri kalanı gibi); Kotlin'in
+ * `round` fonksiyonu yarı değerleri çift sayıya yuvarlar ve 0,125 gibi tutarları 0,12 yapardı.
+ */
 private fun roundMoney(value: Double, fractionDigits: Int): Double {
     if (!value.isFinite()) return 0.0
     val digits = fractionDigits.coerceIn(0, 4)
-    val factor = 10.0.pow(digits)
-    return round(value * factor) / factor
+    return java.math.BigDecimal.valueOf(value).setScale(digits, RoundingMode.HALF_UP).toDouble()
 }
 
 /** Para biriminin ondalık basamak sayısına göre binlik/ondalık ayırıcıyı çözer. */
