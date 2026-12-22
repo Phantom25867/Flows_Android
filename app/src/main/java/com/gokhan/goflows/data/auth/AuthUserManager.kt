@@ -202,6 +202,16 @@ class AuthUserManager(
     companion object {
         private const val TAG = "AuthUserManager"
 
+        /**
+         * Giriş hatası mesajı. Hesap yokken ve şifre yanlışken aynı mesajı verir ki ekran
+         * bir e-postanın kayıtlı olup olmadığını ele vermesin (hesap numaralandırma).
+         */
+        fun signInErrorMessage(error: Throwable): String = when (error) {
+            is FirebaseAuthInvalidUserException, is FirebaseAuthInvalidCredentialsException ->
+                txt(R.string.e_posta_veya_sifre)
+            else -> errorMessage(error)
+        }
+
         /** Firebase hatalarını kullanıcıya gösterilecek Türkçe mesaja çevirir. */
         fun errorMessage(error: Throwable): String = when (error) {
             is FirebaseAuthWeakPasswordException -> txt(R.string.sifre_cok_zayif_en)

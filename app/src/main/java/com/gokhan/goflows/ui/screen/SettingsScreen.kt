@@ -479,7 +479,7 @@ fun SettingsScreen(
 
         if (uri != null) {
 
-            val savedPath = copyUriToProfileFile(context, uri)
+            val savedPath = copyUriToProfileFile(context, uri, guestMode)
 
             if (savedPath != null) {
 
@@ -511,7 +511,7 @@ fun SettingsScreen(
 
         if (success && file != null && file.exists() && file.length() > 0L) {
 
-            val targetFile = File(context.filesDir, "profile_avatar_${System.currentTimeMillis()}.jpg")
+            val targetFile = File(profileAvatarDir(context, guestMode), "profile_avatar_${System.currentTimeMillis()}.jpg")
 
             // Depolama doluysa kopyalama hata verir; uygulama çökmek yerine kullanıcıya söyler.
             val copied = runCatching { file.copyTo(targetFile, overwrite = true) }.isSuccess
@@ -519,7 +519,7 @@ fun SettingsScreen(
             file.delete()
 
             if (copied) {
-                cleanupOldProfileAvatars(context, targetFile.name)
+                cleanupOldProfileAvatars(context, targetFile)
 
                 onUpdateProfilePhoto(targetFile.absolutePath)
 
@@ -588,10 +588,11 @@ fun SettingsScreen(
 
 
 
-    val backupTimeText = if (state.lastBackupAtMillis > 0L) {
+    val lastVerifiedBackupMillis = userPrefs?.let { DriveBackup.lastBackupAt(it) } ?: 0L
+    val backupTimeText = if (lastVerifiedBackupMillis > 0L) {
 
         // Arayüz dilinin tarih/saat biçimi (en-US: "Dec 16, 2026, 2:30 PM"; pt-BR: "16 de dez. de 2026 14:30").
-        txt(R.string.son) + formatLocalized("yMMMdjmm", state.lastBackupAtMillis)
+        txt(R.string.son) + formatLocalized("yMMMdjmm", lastVerifiedBackupMillis)
 
     } else {
 
@@ -1382,11 +1383,8 @@ fun SettingsScreen(
                                         mime = "application/json",
                                         content = json
                                     )
-                                    if (ok) {
-                                        scope.launch {
-                                            settingsPrefs.setLastBackupAt(System.currentTimeMillis())
-                                        }
-                                    } else {
+                                    // Paylaşım penceresi iptal edilebilir; "son yedek" yalnızca doğrulanan Drive yedeğinde yazılır.
+                                    if (!ok) {
                                         Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
                                     }
                                 }
@@ -1406,9 +1404,7 @@ fun SettingsScreen(
                                         content = onCreateBackup()
                                     )
                                     when (result) {
-                                        EmailResult.SENT -> scope.launch {
-                                            settingsPrefs.setLastBackupAt(System.currentTimeMillis())
-                                        }
+                                        EmailResult.SENT -> Unit
                                         EmailResult.NO_APP -> Toast.makeText(context, txt(R.string.eposta_uygulamasi_yok), Toast.LENGTH_LONG).show()
                                         EmailResult.FAILED -> Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
                                     }
@@ -1526,6 +1522,8 @@ fun SettingsScreen(
                                 title = txt(R.string.tum_verileri_sifirla),
                                 subtitle = txt(R.string.tum_islemleri_limitleri_ve),
                                 titleColor = GoFlowsColors.red,
+                                // Misafirin verisi yalnızca bu cihazdadır; silebilmesi gerekir.
+                                guestAllowed = true,
                                 onClick = { resetStep = 1 }
                             )
                             SettingsSubDivider()
@@ -2520,9 +2518,9 @@ internal fun ProfileAvatarImage(
 
 
 
-private fun copyUriToProfileFile(context: Context, uri: Uri): String? = runCatching {
+private fun copyUriToProfileFile(context: Context, uri: Uri, guest: Boolean): String? = runCatching {
 
-    val targetFile = File(context.filesDir, "profile_avatar_${System.currentTimeMillis()}.jpg")
+    val targetFile = File(profileAvatarDir(context, guest), "profile_avatar_${System.currentTimeMillis()}.jpg")
 
     context.contentResolver.openInputStream(uri)?.use { input ->
 
@@ -2536,7 +2534,7 @@ private fun copyUriToProfileFile(context: Context, uri: Uri): String? = runCatch
 
     if (targetFile.exists() && targetFile.length() > 0L) {
 
-        cleanupOldProfileAvatars(context, targetFile.name)
+        cleanupOldProfileAvatars(context, targetFile)
 
         targetFile.absolutePath
 
@@ -2550,14 +2548,23 @@ private fun copyUriToProfileFile(context: Context, uri: Uri): String? = runCatch
 
 
 
-private fun cleanupOldProfileAvatars(context: Context, keepFileName: String) {
+/**
+ * Profil fotoğrafı klasörü. Misafirin fotoğrafı `avatars/guest` altında tutulur ki Android yedeğinden
+ * dışlanabilsin ("yalnızca bu cihazda" sözü); diğer hesapların fotoğrafları `avatars` altındadır.
+ */
+internal fun profileAvatarDir(context: Context, guest: Boolean): File =
+    File(context.filesDir, if (guest) PROFILE_AVATAR_GUEST_DIR else PROFILE_AVATAR_DIR).apply { mkdirs() }
 
-    context.filesDir.listFiles()
+internal const val PROFILE_AVATAR_DIR = "avatars"
+internal const val PROFILE_AVATAR_GUEST_DIR = "avatars/guest"
 
-        ?.filter { it.name.startsWith("profile_avatar_") && it.name != keepFileName }
-
-        ?.forEach { it.delete() }
-
+private fun cleanupOldProfileAvatars(context: Context, keep: File) {
+    // Eski sürümün kök klasördeki fotoğrafları ile yeni klasördeki eski fotoğraflar temizlenir.
+    listOf(context.filesDir, keep.parentFile).filterNotNull().distinct().forEach { dir ->
+        dir.listFiles()
+            ?.filter { it.isFile && it.name.startsWith("profile_avatar_") && it.absolutePath != keep.absolutePath }
+            ?.forEach { it.delete() }
+    }
 }
 
 

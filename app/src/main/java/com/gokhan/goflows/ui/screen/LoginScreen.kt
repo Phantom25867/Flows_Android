@@ -301,7 +301,8 @@ fun LoginScreen(
                                         onLoginSuccess(profile.email, name)
                                     }
                                     .onFailure {
-                                        Toast.makeText(context, AuthUserManager.errorMessage(it), Toast.LENGTH_LONG).show()
+                                        val message = if (isSignUpMode) AuthUserManager.errorMessage(it) else AuthUserManager.signInErrorMessage(it)
+                                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
                                     }
                             }
                         }
