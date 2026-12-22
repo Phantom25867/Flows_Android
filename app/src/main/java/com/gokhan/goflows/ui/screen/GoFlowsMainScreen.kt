@@ -1598,19 +1598,33 @@ fun GoFlowsMainScreen(
                 onRefreshRates = { coroutineScope.launch { ExchangeRateRepository.refresh(context, force = true) } },
                 transactions = transactions,
                 onCreateBackup = {
-                    buildBackupJson(
-                        transactions = transactions,
-                        categoryLimits = categoryLimits,
-                        savingsContributions = savingsContributions,
-                        savingsTarget = savingsTarget,
-                        savingsCurrent = savingsCurrent,
-                        mainCurrencyCode = mainCurrency.code,
-                        accounts = accountEntities,
-                        assets = assetEntities,
-                        trades = tradeEntities,
-                        categoryGroups = expenseCategoryGroups + incomeCategoryGroups,
-                        monthlyLimit = monthlyLimit
-                    )
+                    // Durum ana iş parçacığında kopyalanır; JSON'un büyük kısmı arka planda üretilir.
+                    val txSnapshot = transactions.toList()
+                    val limitsSnapshot = categoryLimits.toMap()
+                    val contribSnapshot = savingsContributions.toList()
+                    val accountSnapshot = accountEntities.toList()
+                    val assetSnapshot = assetEntities.toList()
+                    val tradeSnapshot = tradeEntities.toList()
+                    val groups = expenseCategoryGroups + incomeCategoryGroups
+                    val target = savingsTarget
+                    val current = savingsCurrent
+                    val monthly = monthlyLimit
+                    val currencyCode = mainCurrency.code
+                    kotlinx.coroutines.withContext(Dispatchers.Default) {
+                        buildBackupJson(
+                            transactions = txSnapshot,
+                            categoryLimits = limitsSnapshot,
+                            savingsContributions = contribSnapshot,
+                            savingsTarget = target,
+                            savingsCurrent = current,
+                            mainCurrencyCode = currencyCode,
+                            accounts = accountSnapshot,
+                            assets = assetSnapshot,
+                            trades = tradeSnapshot,
+                            categoryGroups = groups,
+                            monthlyLimit = monthly
+                        )
+                    }
                 },
                 onRestoreBackup = restore@{ json ->
                     try {

@@ -1050,7 +1050,7 @@ internal fun TransactionEditorSheet(
                                             Spacer(Modifier.width(5.dp))
                                         }
                                         Text(
-                                            text = if (subCategory.nameKey == "Diğer") txt(R.string.diger) else CategoryNameResolver.resolve(LocalContext.current, subCategory.nameKey),
+                                            text = if (!subCategory.isCustom && subCategory.nameKey == "Diğer") txt(R.string.diger) else CategoryNameResolver.resolve(LocalContext.current, subCategory.nameKey),
                                             color = GoFlowsColors.textPrimary,
                                             fontSize = 11.sp,
                                             lineHeight = 14.sp,

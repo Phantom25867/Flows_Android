@@ -341,7 +341,7 @@ fun SettingsScreen(
     ratesStatus: String = "",
     onRefreshRates: () -> Unit = {},
     transactions: List<TransactionItem>,
-    onCreateBackup: () -> String,
+    onCreateBackup: suspend () -> String,
     onRestoreBackup: (String) -> Boolean,
     onClearAllData: () -> Unit,
     onNavigateToTab: (Int) -> Unit,
@@ -1345,16 +1345,18 @@ fun SettingsScreen(
                                 title = txt(R.string.yedek_olustur),
                                 subtitle = txt(R.string.tum_verilerini_json_dosyasi),
                                 onClick = {
-                                    val json = onCreateBackup()
-                                    val ok = shareTextFile(
-                                        context = context,
-                                        fileName = "flows_yedek.json",
-                                        mime = "application/json",
-                                        content = json
-                                    )
-                                    // Paylaşım penceresi iptal edilebilir; "son yedek" yalnızca doğrulanan Drive yedeğinde yazılır.
-                                    if (!ok) {
-                                        Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                    scope.launch {
+                                        val json = onCreateBackup()
+                                        val ok = shareTextFile(
+                                            context = context,
+                                            fileName = "flows_yedek.json",
+                                            mime = "application/json",
+                                            content = json
+                                        )
+                                        // Paylaşım penceresi iptal edilebilir; "son yedek" yalnızca doğrulanan Drive yedeğinde yazılır.
+                                        if (!ok) {
+                                            Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                 }
                             )
@@ -1364,18 +1366,21 @@ fun SettingsScreen(
                                 title = txt(R.string.yedegi_eposta_ile_gonder),
                                 subtitle = profileEmail.ifBlank { txt(R.string.yedek_eposta_aciklama) },
                                 onClick = {
-                                    val result = emailTextFile(
-                                        context = context,
-                                        to = profileEmail,
-                                        subject = txt(R.string.yedek_eposta_konu),
-                                        body = txt(R.string.yedek_eposta_metin),
-                                        fileName = DriveBackup.backupFileName(),
-                                        content = onCreateBackup()
-                                    )
-                                    when (result) {
-                                        EmailResult.SENT -> Unit
-                                        EmailResult.NO_APP -> Toast.makeText(context, txt(R.string.eposta_uygulamasi_yok), Toast.LENGTH_LONG).show()
-                                        EmailResult.FAILED -> Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                    scope.launch {
+                                        val json = onCreateBackup()
+                                        val result = emailTextFile(
+                                            context = context,
+                                            to = profileEmail,
+                                            subject = txt(R.string.yedek_eposta_konu),
+                                            body = txt(R.string.yedek_eposta_metin),
+                                            fileName = DriveBackup.backupFileName(),
+                                            content = json
+                                        )
+                                        when (result) {
+                                            EmailResult.SENT -> Unit
+                                            EmailResult.NO_APP -> Toast.makeText(context, txt(R.string.eposta_uygulamasi_yok), Toast.LENGTH_LONG).show()
+                                            EmailResult.FAILED -> Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                        }
                                     }
                                 }
                             )
