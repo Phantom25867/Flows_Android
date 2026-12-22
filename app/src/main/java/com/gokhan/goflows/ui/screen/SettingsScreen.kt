@@ -339,8 +339,6 @@ fun SettingsScreen(
     onUpdateCurrency: (String) -> Unit,
     country: String,
     onUpdateCountry: (String) -> Unit,
-    ratesStatus: String = "",
-    onRefreshRates: () -> Unit = {},
     transactions: List<TransactionItem>,
     onCreateBackup: suspend () -> String,
     onRestoreBackup: (String) -> Boolean,
@@ -1076,17 +1074,6 @@ fun SettingsScreen(
                         title = txt(R.string.ana_para_birimi),
                         subtitle = "${currentCurrency.symbol}  ${currentCurrency.displayName(uiLocale)} (${currentCurrency.code})",
                         onClick = { showCurrencyDialog = true }
-                    )
-                }
-            }
-            item {
-                SettingsCard {
-                    SettingsNavRow(
-                        icon = Icons.Default.CurrencyExchange,
-                        title = txt(R.string.doviz_kurlari),
-                        subtitle = ratesStatus.ifBlank { txt(R.string.farkli_para_birimindeki_islemler) },
-                        value = txt(R.string.yenile),
-                        onClick = onRefreshRates
                     )
                 }
             }

@@ -25,6 +25,9 @@ object ExchangeRateRepository {
     private const val KEY_JSON = "rates_json"
     private const val MAX_AGE_MILLIS = 12L * 60 * 60 * 1000
 
+    /** Uygulama açıkken kurların yenilenme aralığı. */
+    const val AUTO_REFRESH_MILLIS = 60_000L
+
     /** Son bilinen kurlar; hiç indirilemediyse null. */
     var rates by mutableStateOf<ExchangeRates?>(null)
         private set

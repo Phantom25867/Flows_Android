@@ -61,6 +61,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.gokhan.goflows.data.viewmodel.TransactionViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import org.json.JSONObject
 import java.math.BigDecimal
@@ -224,10 +227,17 @@ fun GoFlowsMainScreen(
         settingsPrefs.setCurrencySymbol(mainCurrency.symbol)
     }
 
-    // Günlük döviz kurları: önce cihazdaki son kurlar, ardından (eskiyse) internetten güncellenir.
-    LaunchedEffect(Unit) {
-        ExchangeRateRepository.loadCached(context)
-        ExchangeRateRepository.refresh(context)
+    // Döviz kurları: önce cihazdaki son kurlar gösterilir; uygulama açıkken her dakika yenilenir
+    // (ekran arka plana geçince döngü durur). Kaynak günde bir güncellenir.
+    LaunchedEffect(Unit) { ExchangeRateRepository.loadCached(context) }
+    val ratesLifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(ratesLifecycleOwner) {
+        ratesLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                ExchangeRateRepository.refresh(context, force = true)
+                delay(ExchangeRateRepository.AUTO_REFRESH_MILLIS)
+            }
+        }
     }
     val exchangeRates = ExchangeRateRepository.rates
     // "Bakiyeleri gizle" tüm ekranda formatCurrency üzerinden uygulanır.
@@ -1611,8 +1621,6 @@ fun GoFlowsMainScreen(
                     // Ülke değişince o ülkenin para birimine geçmeyi öner (zorunlu değil).
                     if (newCountry.defaultCurrency != mainCurrency) pendingCountrySuggestion = newCountry
                 },
-                ratesStatus = exchangeRatesStatusText(exchangeRates, ExchangeRateRepository.isRefreshing, ExchangeRateRepository.lastRefreshFailed),
-                onRefreshRates = { coroutineScope.launch { ExchangeRateRepository.refresh(context, force = true) } },
                 transactions = transactions,
                 onCreateBackup = {
                     // Durum ana iş parçacığında kopyalanır; JSON'un büyük kısmı arka planda üretilir.
@@ -1931,17 +1939,6 @@ internal fun formatRate(value: Double): String =
         maximumFractionDigits = 4
         roundingMode = RoundingMode.HALF_UP
     }.format(value)
-
-/** Ayarlarda gösterilen kur durumu: "13 Ara 18:40" gibi. */
-internal fun exchangeRatesStatusText(rates: ExchangeRates?, isRefreshing: Boolean, failed: Boolean): String {
-    if (isRefreshing) return txt(R.string.kurlar_guncelleniyor)
-    if (rates == null) {
-        return if (failed) txt(R.string.kurlar_alinamadi_internet_baglan) else txt(R.string.kurlar_henuz_alinmadi)
-    }
-    val time = formatLocalized("dMMMjjmm", rates.updatedAtMillis)
-    val suffix = if (failed) txt(R.string.son_guncelleme_basarisiz) else ""
-    return txt(R.string.guncellendi_kaynak, time, suffix)
-}
 
 @Composable
 internal fun CountryCurrencySuggestionDialog(
