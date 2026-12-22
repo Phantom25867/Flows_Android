@@ -23,10 +23,10 @@ object ExchangeRateRepository {
     private const val ENDPOINT = "https://open.er-api.com/v6/latest/USD"
     private const val PREFS = "goflows_rates"
     private const val KEY_JSON = "rates_json"
-    private const val MAX_AGE_MILLIS = 12L * 60 * 60 * 1000
+    private const val MAX_AGE_MILLIS = 24L * 60 * 60 * 1000
 
-    /** Uygulama açıkken kurların yenilenme aralığı. */
-    const val AUTO_REFRESH_MILLIS = 60_000L
+    /** Uygulama açıkken kurların kontrol aralığı: kaynak günde bir güncellendiği için günlük. */
+    const val AUTO_REFRESH_MILLIS = 24L * 60 * 60 * 1000
 
     /** Son bilinen kurlar; hiç indirilemediyse null. */
     var rates by mutableStateOf<ExchangeRates?>(null)

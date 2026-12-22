@@ -227,14 +227,14 @@ fun GoFlowsMainScreen(
         settingsPrefs.setCurrencySymbol(mainCurrency.symbol)
     }
 
-    // Döviz kurları: önce cihazdaki son kurlar gösterilir; uygulama açıkken her dakika yenilenir
-    // (ekran arka plana geçince döngü durur). Kaynak günde bir güncellenir.
+    // Döviz kurları: önce cihazdaki son kurlar gösterilir; uygulama açıkken günlük yenilenir
+    // (yalnızca kurlar bir günden eskiyse indirilir; ekran arka plana geçince döngü durur).
     LaunchedEffect(Unit) { ExchangeRateRepository.loadCached(context) }
     val ratesLifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(ratesLifecycleOwner) {
         ratesLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                ExchangeRateRepository.refresh(context, force = true)
+                ExchangeRateRepository.refresh(context)
                 delay(ExchangeRateRepository.AUTO_REFRESH_MILLIS)
             }
         }
