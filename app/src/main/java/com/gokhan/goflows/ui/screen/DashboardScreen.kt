@@ -461,7 +461,7 @@ fun InteractiveDashboardCard(
     val cardHeight by animateDpAsState(
         // Bütçe kartı net akış ve kullanılabilir tutar için daha uzundur (186 dp'de son satır kesiliyordu).
         targetValue = when {
-            card.isExpanded && card.type == DashboardCardType.BUDGET -> 216.dp
+            card.isExpanded && card.type == DashboardCardType.BUDGET -> 172.dp
             card.type == DashboardCardType.BUDGET -> 136.dp
             card.isExpanded -> 142.dp
             else -> 120.dp
@@ -749,17 +749,6 @@ internal fun BudgetCardContent(
                     Text(txt(R.string.gider), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
                     Text(formatCurrency(monthlyExpense), color = GoFlowsColors.red, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                Text(txt(R.string.kullanilabilir), color = GoFlowsColors.textSecondary, fontSize = 12.sp)
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    formatSignedBalance(availableToSpend, CurrencyPreference.main),
-                    color = availableColor,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
             }
         } else {
             TransactionMiniRow(txt(R.string.net_akis), formatSignedBalance(net, CurrencyPreference.main), netColor)
