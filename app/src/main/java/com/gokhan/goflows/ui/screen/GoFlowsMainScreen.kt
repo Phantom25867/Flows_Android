@@ -869,7 +869,12 @@ fun GoFlowsMainScreen(
         val category = TransactionCategory.fromId(parsed.categoryId)
         openNewDraft(
             if (parsed.isIncome) TransactionType.INCOME else TransactionType.EXPENSE,
-            totalText = parsed.amountText,
+            // Ayrıştırıcı noktalı sabit biçim üretir ("1.125"); düzenleyici tutarı kullanıcının diline göre
+            // okuduğu için tutar burada o dilin ondalık ayracıyla ve binlik ayraçsız yazılır.
+            totalText = parsed.amountText?.toBigDecimalOrNull()?.let { value ->
+                java.text.DecimalFormat("0.##", java.text.DecimalFormatSymbols.getInstance(CurrencyPreference.locale))
+                    .format(value)
+            },
             title = parsed.title
                 ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
                 ?: category?.label
