@@ -20,8 +20,9 @@ import java.util.TimeZone
 /**
  * Günlük hatırlatıcının cihaz tarafı.
  *
- * Gönderim zamanını sunucu (Cloudflare Worker, FCM) belirler; sunucu cihaza yalnızca
- * `type = daily_reminder` içeren bir veri mesajı yollar. Cihaz şunları kendisi kontrol eder:
+ * Gönderim zamanını cihazdaki yerel iş ([DailyReminderWorker]) belirler. Eski FCM yolu
+ * (`type = daily_reminder` veri mesajı) zararsız olduğu için duruyor; aynı gün iki kez gösterilmez.
+ * Cihaz şunları kendisi kontrol eder:
  * hatırlatıcı açık mı, bildirim izni var mı, bugün zaten gösterildi mi ve bugün kayıt var mı.
  * Metin, uygulamanın kendi çeviri kaynaklarından (10 dil) alınır.
  */

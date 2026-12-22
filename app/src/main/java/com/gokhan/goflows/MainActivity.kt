@@ -34,6 +34,11 @@ import com.gokhan.goflows.data.auth.GuestSession
 import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
+import com.gokhan.goflows.notifications.DailyReminderWorker
+import com.gokhan.goflows.settings.SettingsPreferences
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import com.gokhan.goflows.security.AppLock
 import com.gokhan.goflows.ui.screen.AppLockScreen
 import com.gokhan.goflows.ui.screen.GoFlowsMainScreen
@@ -57,6 +62,13 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         Strings.bind(this)
         com.gokhan.goflows.notifications.DailyReminder.registerDevice(this, lifecycleScope)
+        // Günlük hatırlatıcı cihazda yerel iş olarak çalışır; açılışta ve saat/açık ayarı değişince yeniden kurulur.
+        lifecycleScope.launch {
+            SettingsPreferences(applicationContext).settings
+                .map { it.dailyReminderEnabled to it.dailyReminderMinutes }
+                .distinctUntilChanged()
+                .collect { (enabled, minutes) -> DailyReminderWorker.sync(applicationContext, enabled, minutes) }
+        }
         // Tema ilk kareden önce okunur; böylece açılışta yanlış temanın renkleri görünmez.
         ThemeState.load(this)
         ThemeState.systemDark =
