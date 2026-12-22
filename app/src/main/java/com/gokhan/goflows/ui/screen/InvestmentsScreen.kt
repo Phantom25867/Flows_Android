@@ -96,7 +96,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
-import java.math.BigDecimal
 import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.UUID
@@ -329,22 +328,6 @@ private fun profitColor(value: Double?): Color = when {
     value > 0.004 -> GoFlowsColors.green
     value < -0.004 -> GoFlowsColors.red
     else -> GoFlowsColors.textSecondary
-}
-
-/** Miktar/fiyat girişi: virgül veya nokta ondalık; 8 ondalığa kadar (kripto için). */
-internal fun parseDecimalInput(raw: String): Double? {
-    val cleaned = raw.trim().replace(" ", "").replace(" ", "")
-    if (cleaned.isEmpty()) return null
-    val normalized = when {
-        cleaned.contains(',') && cleaned.contains('.') ->
-            if (cleaned.lastIndexOf(',') > cleaned.lastIndexOf('.')) cleaned.replace(".", "").replace(',', '.')
-            else cleaned.replace(",", "")
-        cleaned.contains(',') -> cleaned.replace(',', '.')
-        else -> cleaned
-    }
-    val value = normalized.toBigDecimalOrNull() ?: return null
-    if (value <= BigDecimal.ZERO) return null
-    return value.setScale(8, RoundingMode.HALF_UP).toDouble().takeIf { it.isFinite() && it > 0.0 }
 }
 
 /** Fiyatı düzenleme alanına yazar: binlik ayraçlı; 1'in altındaki fiyatlarda 8 ondalığa kadar. */
@@ -981,7 +964,7 @@ private fun TradeEditorDialog(
         if (!priceEdited && suggested != null) priceText = formatDecimalInput(suggested)
     }
 
-    val quantity = parseDecimalInput(quantityText)
+    val quantity = parseQuantityInput(quantityText)
     val price = parsePriceInput(priceText)
     val total = if (quantity != null && price != null) quantity * price else null
     val tooMuch = side == TradeSide.SELL && quantity != null && quantity > available + Position.EPSILON

@@ -185,6 +185,13 @@ internal fun parsePriceInput(raw: String, locale: Locale = CurrencyPreference.lo
     return value.setScale(8, RoundingMode.HALF_UP).toDouble().takeIf { it.isFinite() && it > 0.0 }
 }
 
+/**
+ * Yatırım miktarı girişi (adet, gram, kripto): tutar alanlarıyla aynı yerel ayar kuralı, 8 ondalığa kadar.
+ * Eskiden yalnız virgül/nokta değişimi yapılıyordu; Türkiye'de "1.000" gram 1 olarak kaydediliyordu.
+ */
+internal fun parseQuantityInput(raw: String, locale: Locale = CurrencyPreference.locale): Double? =
+    parsePriceInput(raw, locale)
+
 /** Binlik ayraçtan önceki ilk grup: 1–3 rakam, sıfırla başlamaz ("1", "12", "123"). */
 private val GROUPED_INTEGER_PART = Regex("^[1-9][0-9]{0,2}$")
 
