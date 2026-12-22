@@ -92,6 +92,14 @@ class CloudModelsTest {
     }
 
     @Test
+    fun `boş kategori kimliği buluta türünün genel kategorisi olarak gider`() {
+        val expense = CloudModels.transactionToMap(tx().copy(categoryId = ""))
+        assertEquals("exp_general", expense["categoryId"])
+        val income = CloudModels.transactionToMap(tx(type = TransactionType.INCOME).copy(categoryId = " "))
+        assertEquals("inc_other", income["categoryId"])
+    }
+
+    @Test
     fun `bozuk belge atlanır`() {
         assertNull(CloudModels.transactionFromMap("x", mapOf("type" to "GIFT", "amount" to 1, "categoryId" to "a", "timestamp" to 1)))
         assertNull(CloudModels.transactionFromMap("x", mapOf("type" to "EXPENSE", "categoryId" to "a", "timestamp" to 1)))

@@ -41,6 +41,13 @@ object CloudModels {
 
     // ---------- İşlemler ----------
 
+    /** Kategori kimliği boş kalmış kayıt için türünün genel kategorisi (bkz. ui TransactionCategory). */
+    internal fun fallbackCategoryId(type: TransactionType): String = when (type) {
+        TransactionType.EXPENSE -> "exp_general"
+        TransactionType.INCOME -> "inc_other"
+        TransactionType.TRANSFER -> "transfer"
+    }
+
     /** İşlemi Firestore alanlarına çevirir. `receiptUri` cihaza özel olduğu için yazılmaz. */
     fun transactionToMap(t: TransactionEntity): Map<String, Any?> {
         val isTransfer = t.type == TransactionType.TRANSFER
@@ -50,7 +57,9 @@ object CloudModels {
             "amount" to sanitizeMoney(t.amount),
             "currencyCode" to currencyOr(t.currencyCode, "TRY"),
             "type" to t.type.name,
-            "categoryId" to t.categoryId,
+            // Boş kimliği kurallar reddeder ve aynı paketteki diğer kayıtlar da eşitlenemez; eski
+            // sürümde boş kimlikle kaydedilmiş kayıtlar türünün genel kategorisine yazılır.
+            "categoryId" to t.categoryId.ifBlank { fallbackCategoryId(t.type) },
             "subCategoryId" to t.subCategoryId,
             "accountId" to t.accountId.ifBlank { "default" },
             "timestamp" to t.timestamp.coerceAtLeast(0L),
