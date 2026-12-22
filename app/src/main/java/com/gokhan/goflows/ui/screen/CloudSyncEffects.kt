@@ -107,7 +107,9 @@ internal fun CloudSyncEffects(
         monthlyLimit = latestMonthlyLimit
     )
 
-    fun localContributions() = savingsContributions.map { CloudModels.Contribution(it.id, it.amount, it.timestampMillis) }
+    fun localContributions() = savingsContributions.map {
+        CloudModels.Contribution(it.id, it.amount, it.timestampMillis, it.fromBudget)
+    }
 
     fun localSettings() = CloudModels.SharedSettings(
         mainCurrency = AppCurrency.fromSetting(latestCurrency).code,
@@ -163,7 +165,8 @@ internal fun CloudSyncEffects(
             readLocal = { localContributions() },
             applyLocal = { upserts, deletes ->
                 val replaced = upserts.map { it.id }.toSet() + deletes
-                // Buluttan gelen kayıt bütçe bayrağını taşımaz; aynı kimlikli yerel kaydın bayrağı korunur.
+                // Bulut kaydı bayrağı taşıyorsa o geçerlidir. Taşımıyorsa (eski veri / eski sürüm) aynı kimlikli
+                // yerel kaydın bayrağı korunur; yerel kayıt değişmiş sayılır ve bayrak sonra buluta yazılır.
                 val localFlags = savingsContributions.associate { it.id to it.fromBudget }
                 val merged = savingsContributions.filter { it.id !in replaced } +
                     upserts.map {
@@ -171,7 +174,7 @@ internal fun CloudSyncEffects(
                             id = it.id,
                             amount = it.amount,
                             timestampMillis = it.timestampMillis,
-                            fromBudget = localFlags[it.id] ?: true
+                            fromBudget = it.fromBudget ?: localFlags[it.id] ?: true
                         )
                     }
                 savingsContributions.clear()

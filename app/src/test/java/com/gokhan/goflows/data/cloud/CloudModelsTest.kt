@@ -181,4 +181,27 @@ class CloudModelsTest {
         assertNull(CloudModels.settingsFromMap(mapOf("city" to null), local).city)
         assertEquals("İzmir", CloudModels.settingsFromMap(mapOf("city" to "İzmir"), local).city)
     }
+
+    @Test
+    fun `birikim katkısı bütçe bayrağını yazar ve okur`() {
+        val outside = CloudModels.Contribution("c1", 250.0, 1_700_000_000_000L, fromBudget = false)
+        val map = CloudModels.contributionToMap(outside)
+        assertEquals(false, map["fromBudget"])
+        val back = CloudModels.contributionFromMap("c1", map)!!
+        assertEquals(false, back.fromBudget)
+        assertFalse(back.budgetFlag)
+        assertEquals(true, CloudModels.contributionToMap(outside.copy(fromBudget = true))["fromBudget"])
+    }
+
+    @Test
+    fun `bayrağı olmayan eski katkı bütçeden düşer sayılır`() {
+        val old = CloudModels.contributionFromMap("c2", mapOf("id" to "c2", "amount" to 100.0, "timestamp" to 1L))!!
+        assertNull(old.fromBudget)
+        assertTrue(old.budgetFlag)
+        // Bayraksız bulut kaydı ile bayrağı true olan yerel kayıt aynı sayılır; gereksiz yazım olmaz.
+        assertEquals(
+            CloudModels.contributionToMap(old),
+            CloudModels.contributionToMap(old.copy(fromBudget = true))
+        )
+    }
 }
