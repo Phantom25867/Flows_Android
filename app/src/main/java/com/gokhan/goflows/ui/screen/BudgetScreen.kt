@@ -63,7 +63,9 @@ fun ButceContent(
     onAddToSavings: (amount: Double, fromBudget: Boolean) -> Unit,
     onMarkRecurringPaid: (TransactionItem) -> Unit,
     focusSection: BudgetSection? = null,
-    onFocusHandled: () -> Unit = {}
+    onFocusHandled: () -> Unit = {},
+    // Dashboard'dan açılan tek bölüm ekranı (limitler / ödemeler). null ise tüm Bütçe sayfası.
+    onlySection: BudgetSection? = null
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -174,7 +176,7 @@ fun ButceContent(
                 )
             }
 
-            item(key = "budget_cockpit") {
+            if (onlySection == null) item(key = "budget_cockpit") {
                 BudgetCockpitCard(
                     income = monthIncome,
                     fixedExpense = monthFixedExpense + unpaidRecurringReserve,
@@ -189,14 +191,14 @@ fun ButceContent(
                 )
             }
 
-            item(key = "monthly_limit") {
+            if (onlySection == null) item(key = "monthly_limit") {
                 MonthlyLimitCard(
                     status = monthlyLimitStatus(monthTransactions, monthlyLimit, remainingDays, isCurrentMonth),
                     onEdit = { showMonthlyLimitDialog = true }
                 )
             }
 
-            item(key = "category_limits_header") {
+            if (onlySection == null || onlySection == BudgetSection.LIMITS) item(key = "category_limits_header") {
                 val totalPlanned = categoryLimits.values.sum()
                 val totalTrackedSpent = categoryLimits.keys.sumOf { spentByCategory[it] ?: 0.0 }
                 Row(
@@ -226,7 +228,7 @@ fun ButceContent(
                 }
             }
 
-            items(
+            if (onlySection == null || onlySection == BudgetSection.LIMITS) items(
                 items = expenseCategories,
                 key = { it.name }
             ) { category ->
@@ -255,7 +257,7 @@ fun ButceContent(
                 }
             }
 
-            item(key = "recurring_obligations") {
+            if (onlySection == null || onlySection == BudgetSection.RECURRING) item(key = "recurring_obligations") {
                 RecurringObligationsCard(
                     templates = recurringExpenseTemplates,
                     paidCounts = paidRecurringCounts,
@@ -267,7 +269,7 @@ fun ButceContent(
                 )
             }
 
-            item(key = "savings_goal_bridge") {
+            if (onlySection == null) item(key = "savings_goal_bridge") {
                 SavingsGoalBudgetCard(
                     current = savingsCurrent,
                     target = savingsTarget,

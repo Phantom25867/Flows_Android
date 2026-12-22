@@ -838,6 +838,7 @@
     <string name="birikim_etiket_disari">Poza budżetem</string>
     <string name="limit_artir">Zwiększ limit</string>
     <string name="limit_azalt">Zmniejsz limit</string>
+    <string name="kart_harcama_yok">Brak wydatków kartą kredytową w tym miesiącu.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="one">Przypomnienie o stałych płatnościach %1$s dzień przed terminem</item>
         <item quantity="few">Przypomnienie o stałych płatnościach %1$s dni przed terminem</item>

@@ -838,6 +838,7 @@
     <string name="birikim_etiket_disari">예산 밖</string>
     <string name="limit_artir">한도 늘리기</string>
     <string name="limit_azalt">한도 줄이기</string>
+    <string name="kart_harcama_yok">이번 달 신용카드 지출이 없습니다.</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">고정 결제는 만기 %1$s일 전에 알려 드립니다</item>
     </plurals>

@@ -109,6 +109,9 @@ fun GoFlowsMainScreen(
     // Aile bütçesi (ortak alan): Genel Bakış kartından ve Ayarlar'dan açılır.
     var showFamily by rememberSaveable { mutableStateOf(false) }
     var showSavings by rememberSaveable { mutableStateOf(false) }
+    var showCardSpending by rememberSaveable { mutableStateOf(false) }
+    // Dashboard'dan açılan tek bölüm ekranı (kategori limitleri veya ödemeler).
+    var detailSection by rememberSaveable { mutableStateOf<BudgetSection?>(null) }
     val familyState by transactionViewModel.family.state.collectAsState()
     // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
@@ -534,6 +537,55 @@ fun GoFlowsMainScreen(
     val savingsSafeToSpend = remember(displayTransactions.toList(), savingsContributions.toList()) {
         val period = yearMonthOf(System.currentTimeMillis())
         computeMonthBudgetSnapshot(displayTransactions, savingsContributions, period.first, period.second).safeToSpend
+    }
+
+    // Bütçe içeriği: sekmede tüm sayfa, dashboard'dan açılan ekranda yalnızca bir bölüm (onlySection).
+    val budgetContent: @Composable (BudgetSection?) -> Unit = { only ->
+        ButceContent(
+                        transactions = displayTransactions,
+                        monthlyLimit = monthlyLimit,
+                        onUpdateMonthlyLimit = { newLimit ->
+                            if (newLimit.isFinite() && newLimit >= 0.0) monthlyLimit = newLimit
+                        },
+                        categoryLimits = categoryLimits.toMap(),
+                        savingsCurrent = savingsCurrent,
+                        savingsTarget = savingsTarget,
+                        savingsContributions = savingsContributions,
+                        onUpdateSavingsTarget = { newTarget ->
+                            if (newTarget.isFinite() && newTarget >= 0.0) savingsTarget = newTarget
+                        },
+                        onUpdateSavingsCurrent = { newCurrent ->
+                            if (newCurrent.isFinite() && newCurrent >= 0.0) savingsCurrent = newCurrent
+                        },
+                        onUpdateCategoryLimit = { cat, newLimit ->
+                            if (cat.canHaveLimit) {
+                                if (newLimit <= 0.0) {
+                                    categoryLimits.remove(cat)
+                                } else {
+                                    categoryLimits[cat] = newLimit
+                                }
+                            }
+                        },
+                        onAddToSavings = { delta, fromBudget -> addToSavings(delta, fromBudget) },
+                        onMarkRecurringPaid = { template ->
+                            val paidItem = originalOf(template).copy(
+                                id = UUID.randomUUID().toString(),
+                                timestampMillis = System.currentTimeMillis(),
+                                recurringId = recurringKey(template)
+                            )
+                            transactions.add(0, paidItem)
+                            coroutineScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    message = txt(R.string.odendi_olarak_islendi, template.title),
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                        },
+                        focusSection = budgetFocus,
+                        onFocusHandled = { budgetFocus = null },
+                onlySection = only
+        )
     }
 
     // ---- Hesap silme (Ayarlar → Hesap → Hesabı sil) ----
@@ -1085,7 +1137,7 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
-    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showAiInputHub && !showAccounts && !showInvestments && !showFamily && !showMarketPrices && !showLabelFlow && !showSavings) {
+    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showAiInputHub && !showAccounts && !showInvestments && !showFamily && !showMarketPrices && !showLabelFlow && !showSavings && !showCardSpending && detailSection == null) {
         activity?.moveTaskToBack(true)
     }
 
@@ -1202,9 +1254,9 @@ fun GoFlowsMainScreen(
                         family = familyCardSummary,
                         onFamilyCardClick = { if (isGuest) showGuestLocked() else showFamily = true },
                         onSavingsCardClick = { showSavings = true },
-                        onPaymentsCardClick = { budgetFocus = BudgetSection.RECURRING; selectedTab = 2 },
-                        onLimitsCardClick = { budgetFocus = BudgetSection.LIMITS; selectedTab = 2 },
-                        onCardsCardClick = { selectedTab = 1 },
+                        onPaymentsCardClick = { detailSection = BudgetSection.RECURRING },
+                        onLimitsCardClick = { detailSection = BudgetSection.LIMITS },
+                        onCardsCardClick = { showCardSpending = true },
                         market = marketCardSummary,
                         onMarketCardClick = { if (isGuest) showGuestLocked() else showMarketPrices = true }
                     )
@@ -1223,50 +1275,7 @@ fun GoFlowsMainScreen(
                         onDeleteMultiple = { ids -> deleteMultipleWithUndo(ids) },
                         onRepeatTransaction = { item -> repeatTransactionNow(item) }
                     )
-                    2 -> ButceContent(
-                        transactions = displayTransactions,
-                        monthlyLimit = monthlyLimit,
-                        onUpdateMonthlyLimit = { newLimit ->
-                            if (newLimit.isFinite() && newLimit >= 0.0) monthlyLimit = newLimit
-                        },
-                        categoryLimits = categoryLimits.toMap(),
-                        savingsCurrent = savingsCurrent,
-                        savingsTarget = savingsTarget,
-                        savingsContributions = savingsContributions,
-                        onUpdateSavingsTarget = { newTarget ->
-                            if (newTarget.isFinite() && newTarget >= 0.0) savingsTarget = newTarget
-                        },
-                        onUpdateSavingsCurrent = { newCurrent ->
-                            if (newCurrent.isFinite() && newCurrent >= 0.0) savingsCurrent = newCurrent
-                        },
-                        onUpdateCategoryLimit = { cat, newLimit ->
-                            if (cat.canHaveLimit) {
-                                if (newLimit <= 0.0) {
-                                    categoryLimits.remove(cat)
-                                } else {
-                                    categoryLimits[cat] = newLimit
-                                }
-                            }
-                        },
-                        onAddToSavings = { delta, fromBudget -> addToSavings(delta, fromBudget) },
-                        onMarkRecurringPaid = { template ->
-                            val paidItem = originalOf(template).copy(
-                                id = UUID.randomUUID().toString(),
-                                timestampMillis = System.currentTimeMillis(),
-                                recurringId = recurringKey(template)
-                            )
-                            transactions.add(0, paidItem)
-                            coroutineScope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                snackbarHostState.showSnackbar(
-                                    message = txt(R.string.odendi_olarak_islendi, template.title),
-                                    duration = SnackbarDuration.Short
-                                )
-                            }
-                        },
-                        focusSection = budgetFocus,
-                        onFocusHandled = { budgetFocus = null }
-                    )
+                    2 -> budgetContent(null)
                     3 -> RaporlarContent(transactions = displayTransactions)
                 }
                 }
@@ -1792,6 +1801,22 @@ fun GoFlowsMainScreen(
                     if (newCurrent.isFinite() && newCurrent >= 0.0) savingsCurrent = newCurrent
                 },
                 onAddToSavings = { delta, fromBudget -> addToSavings(delta, fromBudget) }
+            )
+        }
+
+        detailSection?.let { section ->
+            DashboardDetailFrame(
+                title = if (section == BudgetSection.LIMITS) txt(R.string.kategori_limitleri) else txt(R.string.odemeler),
+                onBack = { detailSection = null }
+            ) {
+                budgetContent(section)
+            }
+        }
+
+        if (showCardSpending) {
+            CreditCardSpendingScreen(
+                transactions = displayTransactions,
+                onBack = { showCardSpending = false }
             )
         }
 
