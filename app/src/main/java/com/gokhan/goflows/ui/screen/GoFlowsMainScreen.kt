@@ -367,10 +367,8 @@ fun GoFlowsMainScreen(
         if (!roomInitialized || !settingsState.budgetAlertsEnabled || (categoryLimits.isEmpty() && monthlyLimit <= 0.0)) return@LaunchedEffect
         val period = yearMonthOf(System.currentTimeMillis())
         val periodTag = "${period.first}-${period.second}"
-        val spentByCategory = displayTransactions
-            .filter { it.type == TransactionType.EXPENSE && yearMonthOf(it.timestampMillis) == period }
-            .groupBy { it.category }
-            .mapValues { (_, items) -> items.sumOf { it.amount } }
+        val spending = periodSpending(displayTransactions, period)
+        val spentByCategory = spending.byCategory
         val notified = prefs.getStringSet(KEY_NOTIFIED_BUDGET_ALERTS, emptySet()).orEmpty()
         val marks = notified.filter { it.contains("|$periodTag|") }.toMutableSet()
         categoryLimits.toMap().forEach { (category, limit) ->
@@ -396,7 +394,7 @@ fun GoFlowsMainScreen(
         }
         // Aylık toplam bütçe: aynı %80 ve %100 eşikleri, dönem başına birer kez.
         if (monthlyLimit > 0.0) {
-            val totalSpent = spentByCategory.values.sum()
+            val totalSpent = spending.total
             val threshold = when {
                 totalSpent >= monthlyLimit -> 100
                 totalSpent >= monthlyLimit * 0.8 -> 80
