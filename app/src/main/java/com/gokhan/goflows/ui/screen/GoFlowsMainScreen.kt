@@ -73,6 +73,7 @@ import com.gokhan.goflows.voice.VoicePriceItem
 import com.gokhan.goflows.voice.parseVoicePriceItem
 import com.gokhan.goflows.i18n.txtPlural
 import com.gokhan.goflows.i18n.Strings
+import com.google.firebase.auth.FirebaseAuth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -121,6 +122,21 @@ fun GoFlowsMainScreen(
     var profileEmail by rememberSaveable { mutableStateOf(prefs.getString("profile_email", "") ?: "") }
     var profileName by rememberSaveable { mutableStateOf(prefs.getString("profile_name", null) ?: profileEmail.substringBefore('@')) }
     var profilePhotoPath by rememberSaveable { mutableStateOf(prefs.getString("profile_photo_path", null)) }
+    // Google ile açılmış hesapta Google profil fotoğrafı bir kez indirilir; kullanıcının kendi
+    // fotoğrafı varsa ona dokunulmaz. İndirilemezse bayrak kalkmaz ve bir sonraki açılışta denenir.
+    LaunchedEffect(userId) {
+        if (prefs.getBoolean(GoogleProfilePhoto.IMPORTED_KEY, false)) return@LaunchedEffect
+        if (profilePhotoPath != null) {
+            prefs.edit { putBoolean(GoogleProfilePhoto.IMPORTED_KEY, true) }
+            return@LaunchedEffect
+        }
+        val photoUrl = FirebaseAuth.getInstance().currentUser?.photoUrl?.toString() ?: return@LaunchedEffect
+        val saved = GoogleProfilePhoto.download(context, photoUrl)
+        if (saved != null) {
+            profilePhotoPath = saved
+            prefs.edit { putBoolean(GoogleProfilePhoto.IMPORTED_KEY, true) }
+        }
+    }
     // Yeni kullanıcıda ülke ve para birimi cihaz bölgesinden gelir (desteklenmiyorsa ABD / USD).
     // Bölge sistem yerel ayarından okunur: uygulamaya özel dil seçiliyse (Android 13+) Locale.getDefault()
     // bölgesiz "pl" / "tr" olur ve kullanıcı yanlışlıkla ABD / USD ile başlardı.
