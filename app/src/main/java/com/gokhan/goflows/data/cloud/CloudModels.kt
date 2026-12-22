@@ -22,6 +22,13 @@ object CloudModels {
     /** Uzak işlemi bekleyen ama henüz gelmemiş özel kategori için geçici ad; buluta yazılmaz. */
     const val PLACEHOLDER_NAME = "…"
 
+    /**
+     * Kullanıcının (bu cihazda, web'de ya da yedekte) koyduğu kategori adı geçici adla aynıysa
+     * (klavyeler "..." yazınca "…" yapabilir) "..." olarak tutulur. Yoksa gerçek kategori geçici
+     * sanılır: buluta hiç yazılmaz, buluttaki kopyası silinir ve kullanılmıyorsa yerelden de silinir.
+     */
+    fun safeCustomName(name: String): String = if (name.trim() == PLACEHOLDER_NAME) "..." else name
+
     private val PAYMENT_METHODS = setOf("CREDIT_CARD", "DEBIT_CARD", "CASH")
     private val RECURRING_PERIODS = setOf("DAILY", "WEEKLY", "MONTHLY")
     private val ACCOUNT_TYPES = setOf("CASH", "BANK", "CREDIT_CARD", "SAVINGS")
@@ -125,7 +132,7 @@ object CloudModels {
         return CategoryEntity(
             id = docId,
             type = type,
-            nameKey = name,
+            nameKey = safeCustomName(name),
             iconName = d["iconName"] as? String ?: "category",
             colorHex = d["colorHex"] as? String ?: "#FF10B981",
             isCustom = true,
@@ -148,7 +155,7 @@ object CloudModels {
         return SubCategoryEntity(
             id = docId,
             parentCategoryId = parent,
-            nameKey = name,
+            nameKey = safeCustomName(name),
             iconName = d["iconName"] as? String ?: "category",
             isCustom = true,
             sortOrder = (d["sortOrder"] as? Number)?.toInt() ?: 999

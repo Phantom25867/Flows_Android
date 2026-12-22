@@ -110,6 +110,15 @@ class CloudModelsTest {
     }
 
     @Test
+    fun `geçici adla aynı adlı gerçek kategori geçici sanılmaz`() {
+        val fromWeb = mapOf<String, Any?>("type" to "EXPENSE", "name" to CloudModels.PLACEHOLDER_NAME, "iconName" to "pets")
+        assertEquals("...", CloudModels.categoryFromMap("custom_x", fromWeb)!!.nameKey)
+        val sub = mapOf<String, Any?>("parentCategoryId" to "custom_x", "name" to " … ")
+        assertEquals("...", CloudModels.subCategoryFromMap("custom_sub_y", sub)!!.nameKey)
+        assertEquals("Kedi", CloudModels.safeCustomName("Kedi"))
+    }
+
+    @Test
     fun `hesap gidip gelir, eksi açılış bakiyesi korunur, varsayılan hesap arşivlenmez`() {
         val a = AccountEntity("acc1", "Kart", "CREDIT_CARD", "USD", -250.5, "#5B8DEF", 2, false, 1_765_000_000_000L)
         assertEquals(a, CloudModels.accountFromMap("acc1", CloudModels.accountToMap(a)))

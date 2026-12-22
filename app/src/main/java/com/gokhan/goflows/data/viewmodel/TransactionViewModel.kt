@@ -147,7 +147,7 @@ class TransactionViewModel(
             CategoryEntity(
                 id = id,
                 type = type,
-                nameKey = name.trim(),
+                nameKey = CloudModels.safeCustomName(name.trim()),
                 iconName = iconName,
                 // Renk verilmezse, uygulamanın yumuşak paletinden sırayla seçilir; böylece özel
                 // kategoriler birbirinden ve "Diğer"den (gri) ayırt edilir.
@@ -169,7 +169,7 @@ class TransactionViewModel(
             SubCategoryEntity(
                 id = id,
                 parentCategoryId = parentCategoryId,
-                nameKey = name.trim(),
+                nameKey = CloudModels.safeCustomName(name.trim()),
                 iconName = iconName,
                 isCustom = true,
                 sortOrder = categoryDao.nextSubCategorySortOrder(parentCategoryId)
@@ -179,10 +179,10 @@ class TransactionViewModel(
     }
 
     suspend fun updateCustomCategory(id: String, name: String, iconName: String) =
-        withContext(Dispatchers.IO) { categoryDao.updateCustomCategory(id, name.trim(), iconName) }
+        withContext(Dispatchers.IO) { categoryDao.updateCustomCategory(id, CloudModels.safeCustomName(name.trim()), iconName) }
 
     suspend fun updateCustomSubCategory(id: String, name: String, iconName: String) =
-        withContext(Dispatchers.IO) { categoryDao.updateCustomSubCategory(id, name.trim(), iconName) }
+        withContext(Dispatchers.IO) { categoryDao.updateCustomSubCategory(id, CloudModels.safeCustomName(name.trim()), iconName) }
 
     /** Özel kategoriyi siler; kayıtları türüne uygun "Diğer" kategorisine taşır. */
     suspend fun deleteCustomCategory(id: String, type: TransactionType) = withContext(Dispatchers.IO) {
@@ -201,7 +201,13 @@ class TransactionViewModel(
 
     suspend fun restoreCustomCategories(categories: List<CategoryEntity>, subCategories: List<SubCategoryEntity>) =
         withContext(Dispatchers.IO) {
-            syncMutex.withLock { categoryDao.restoreCustomCategories(categories, subCategories) }
+            syncMutex.withLock {
+                // Yedekteki "…" adlı kategori geçici sanılıp silinmesin (bkz. CloudModels.safeCustomName).
+                categoryDao.restoreCustomCategories(
+                    categories.map { it.copy(nameKey = CloudModels.safeCustomName(it.nameKey)) },
+                    subCategories.map { it.copy(nameKey = CloudModels.safeCustomName(it.nameKey)) }
+                )
+            }
         }
 
     suspend fun replaceTransactions(transactions: List<TransactionEntity>) =
