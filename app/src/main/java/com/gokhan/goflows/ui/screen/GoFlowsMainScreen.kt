@@ -999,7 +999,7 @@ fun GoFlowsMainScreen(
             amount = safeAmount,
             originalAmount = null,
             category = safeCategory,
-            categoryId = if (isTransfer) TransactionCategory.TRANSFER.id else item.categoryId,
+            categoryId = storedCategoryId(item, safeCategory),
             subCategoryId = if (isTransfer) null else item.subCategoryId,
             isRecurring = item.isRecurring && !isTransfer,
             transferToAccountId = if (isTransfer) item.transferToAccountId else null,
@@ -1423,7 +1423,10 @@ fun GoFlowsMainScreen(
                                     val safeAmount = normalizeMoney(saved.amount)
                                     if (safeAmount != null) {
                                         FamilyModels.familyCopyOf(
-                                            personal = saved.copy(amount = safeAmount).toRoomEntity(),
+                                            personal = saved.copy(
+                                                amount = safeAmount,
+                                                categoryId = storedCategoryId(saved, saved.category)
+                                            ).toRoomEntity(),
                                             newId = UUID.randomUUID().toString(),
                                             createdBy = userId
                                         )?.let { transactionViewModel.family.saveTransaction(it) }

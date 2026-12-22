@@ -623,6 +623,16 @@ internal fun fallbackCategory(type: TransactionType): TransactionCategory = when
     TransactionType.TRANSFER -> TransactionCategory.TRANSFER
 }
 
+/**
+ * Kaydedilecek kategori kimliği. Fiş taramasında kategori okunamayınca düzenleyici hiçbir kategoriyi
+ * seçili göstermez (kimlik boş kalır); kullanıcı seçmeden kaydederse boş kimlik buluta gidiyor,
+ * Firestore kuralları (categoryId boş olamaz) yazımı reddediyor ve aynı paketteki diğer kayıtlar da
+ * eşitlenemiyordu. Boş kimlikte kaydın yerleşik kategorisi kullanılır.
+ */
+internal fun storedCategoryId(item: TransactionItem, safeCategory: TransactionCategory): String =
+    if (item.type == TransactionType.TRANSFER) TransactionCategory.TRANSFER.id
+    else item.categoryId.ifBlank { safeCategory.id }
+
 /** Kaydın hesap bakiyelerine etkisi (bkz. AccountBalances). */
 internal fun TransactionItem.toMovement() = AccountMovement(
     accountId = accountId,
