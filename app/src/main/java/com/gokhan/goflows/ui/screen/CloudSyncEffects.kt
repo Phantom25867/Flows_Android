@@ -323,6 +323,6 @@ internal class AutoRecordSyncState {
 
 /** Bugünün gün damgası (yyyyMMdd), otomatik kayıt kimlikleriyle aynı biçimde. */
 private fun todayStamp(): Int {
-    val c = java.util.Calendar.getInstance()
+    val c = java.util.GregorianCalendar()
     return c.get(java.util.Calendar.YEAR) * 10000 + (c.get(java.util.Calendar.MONTH) + 1) * 100 + c.get(java.util.Calendar.DAY_OF_MONTH)
 }

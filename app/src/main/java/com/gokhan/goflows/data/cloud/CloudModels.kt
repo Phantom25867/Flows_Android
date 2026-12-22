@@ -22,6 +22,13 @@ object CloudModels {
     /** Uzak işlemi bekleyen ama henüz gelmemiş özel kategori için geçici ad; buluta yazılmaz. */
     const val PLACEHOLDER_NAME = "…"
 
+    /**
+     * Kullanıcının (bu cihazda, web'de ya da yedekte) koyduğu kategori adı geçici adla aynıysa
+     * (klavyeler "..." yazınca "…" yapabilir) "..." olarak tutulur. Yoksa gerçek kategori geçici
+     * sanılır: buluta hiç yazılmaz, buluttaki kopyası silinir ve kullanılmıyorsa yerelden de silinir.
+     */
+    fun safeCustomName(name: String): String = if (name.trim() == PLACEHOLDER_NAME) "..." else name
+
     private val PAYMENT_METHODS = setOf("CREDIT_CARD", "DEBIT_CARD", "CASH")
     private val RECURRING_PERIODS = setOf("DAILY", "WEEKLY", "MONTHLY")
     private val ACCOUNT_TYPES = setOf("CASH", "BANK", "CREDIT_CARD", "SAVINGS")
@@ -34,6 +41,13 @@ object CloudModels {
 
     // ---------- İşlemler ----------
 
+    /** Kategori kimliği boş kalmış kayıt için türünün genel kategorisi (bkz. ui TransactionCategory). */
+    internal fun fallbackCategoryId(type: TransactionType): String = when (type) {
+        TransactionType.EXPENSE -> "exp_general"
+        TransactionType.INCOME -> "inc_other"
+        TransactionType.TRANSFER -> "transfer"
+    }
+
     /** İşlemi Firestore alanlarına çevirir. `receiptUri` cihaza özel olduğu için yazılmaz. */
     fun transactionToMap(t: TransactionEntity): Map<String, Any?> {
         val isTransfer = t.type == TransactionType.TRANSFER
@@ -43,7 +57,9 @@ object CloudModels {
             "amount" to sanitizeMoney(t.amount),
             "currencyCode" to currencyOr(t.currencyCode, "TRY"),
             "type" to t.type.name,
-            "categoryId" to t.categoryId,
+            // Boş kimliği kurallar reddeder ve aynı paketteki diğer kayıtlar da eşitlenemez; eski
+            // sürümde boş kimlikle kaydedilmiş kayıtlar türünün genel kategorisine yazılır.
+            "categoryId" to t.categoryId.ifBlank { fallbackCategoryId(t.type) },
             "subCategoryId" to t.subCategoryId,
             "accountId" to t.accountId.ifBlank { "default" },
             "timestamp" to t.timestamp.coerceAtLeast(0L),
@@ -125,7 +141,7 @@ object CloudModels {
         return CategoryEntity(
             id = docId,
             type = type,
-            nameKey = name,
+            nameKey = safeCustomName(name),
             iconName = d["iconName"] as? String ?: "category",
             colorHex = d["colorHex"] as? String ?: "#FF10B981",
             isCustom = true,
@@ -148,7 +164,7 @@ object CloudModels {
         return SubCategoryEntity(
             id = docId,
             parentCategoryId = parent,
-            nameKey = name,
+            nameKey = safeCustomName(name),
             iconName = d["iconName"] as? String ?: "category",
             isCustom = true,
             sortOrder = (d["sortOrder"] as? Number)?.toInt() ?: 999

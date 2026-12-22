@@ -367,10 +367,8 @@ fun GoFlowsMainScreen(
         if (!roomInitialized || !settingsState.budgetAlertsEnabled || (categoryLimits.isEmpty() && monthlyLimit <= 0.0)) return@LaunchedEffect
         val period = yearMonthOf(System.currentTimeMillis())
         val periodTag = "${period.first}-${period.second}"
-        val spentByCategory = displayTransactions
-            .filter { it.type == TransactionType.EXPENSE && yearMonthOf(it.timestampMillis) == period }
-            .groupBy { it.category }
-            .mapValues { (_, items) -> items.sumOf { it.amount } }
+        val spending = periodSpending(displayTransactions, period)
+        val spentByCategory = spending.byCategory
         val notified = prefs.getStringSet(KEY_NOTIFIED_BUDGET_ALERTS, emptySet()).orEmpty()
         val marks = notified.filter { it.contains("|$periodTag|") }.toMutableSet()
         categoryLimits.toMap().forEach { (category, limit) ->
@@ -396,7 +394,7 @@ fun GoFlowsMainScreen(
         }
         // Aylık toplam bütçe: aynı %80 ve %100 eşikleri, dönem başına birer kez.
         if (monthlyLimit > 0.0) {
-            val totalSpent = spentByCategory.values.sum()
+            val totalSpent = spending.total
             val threshold = when {
                 totalSpent >= monthlyLimit -> 100
                 totalSpent >= monthlyLimit * 0.8 -> 80
@@ -999,7 +997,7 @@ fun GoFlowsMainScreen(
             amount = safeAmount,
             originalAmount = null,
             category = safeCategory,
-            categoryId = if (isTransfer) TransactionCategory.TRANSFER.id else item.categoryId,
+            categoryId = storedCategoryId(item, safeCategory),
             subCategoryId = if (isTransfer) null else item.subCategoryId,
             isRecurring = item.isRecurring && !isTransfer,
             transferToAccountId = if (isTransfer) item.transferToAccountId else null,
@@ -1035,7 +1033,11 @@ fun GoFlowsMainScreen(
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
-                transactions.add(index.coerceIn(0, transactions.size), removedItem)
+                // Bildirim açıkken aynı kayıt buluttan ya da otomatik tekrardan geri gelmiş olabilir;
+                // ikinci kez eklemek listede yinelenen anahtar (çökme) ve çift kayıt demektir.
+                if (transactions.none { it.id == removedItem.id }) {
+                    transactions.add(index.coerceIn(0, transactions.size), removedItem)
+                }
             } else {
                 rememberDismissedAutoRecords(listOf(removedItem))
             }
@@ -1054,7 +1056,8 @@ fun GoFlowsMainScreen(
                 duration = SnackbarDuration.Short
             )
             if (result == SnackbarResult.ActionPerformed) {
-                transactions.addAll(0, removed)
+                val present = transactions.mapTo(HashSet()) { it.id }
+                transactions.addAll(0, removed.filter { it.id !in present })
             } else {
                 rememberDismissedAutoRecords(removed)
             }
@@ -1423,7 +1426,10 @@ fun GoFlowsMainScreen(
                                     val safeAmount = normalizeMoney(saved.amount)
                                     if (safeAmount != null) {
                                         FamilyModels.familyCopyOf(
-                                            personal = saved.copy(amount = safeAmount).toRoomEntity(),
+                                            personal = saved.copy(
+                                                amount = safeAmount,
+                                                categoryId = storedCategoryId(saved, saved.category)
+                                            ).toRoomEntity(),
                                             newId = UUID.randomUUID().toString(),
                                             createdBy = userId
                                         )?.let { transactionViewModel.family.saveTransaction(it) }

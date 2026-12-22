@@ -98,8 +98,10 @@ internal fun dueDaysInPeriod(
 }
 
 private fun dayStamp(day: Long): String {
-    val c = Calendar.getInstance().apply { timeInMillis = day }
-    return "%04d%02d%02d".format(c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
+    // Kimlik iOS ve web ile aynı olmalı: cihaz takvimi (ör. Tayca'da Budist) ve rakam biçimi
+    // (ör. Arapça rakamlar) ne olursa olsun Miladi yıl ve ASCII rakam kullanılır.
+    val c = java.util.GregorianCalendar().apply { timeInMillis = day }
+    return String.format(java.util.Locale.ROOT, "%04d%02d%02d", c.get(Calendar.YEAR), c.get(Calendar.MONTH) + 1, c.get(Calendar.DAY_OF_MONTH))
 }
 
 private fun timeOfDay(millis: Long): Long = millis - startOfDayMillis(millis)

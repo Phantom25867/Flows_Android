@@ -92,6 +92,14 @@ class CloudModelsTest {
     }
 
     @Test
+    fun `boş kategori kimliği buluta türünün genel kategorisi olarak gider`() {
+        val expense = CloudModels.transactionToMap(tx().copy(categoryId = ""))
+        assertEquals("exp_general", expense["categoryId"])
+        val income = CloudModels.transactionToMap(tx(type = TransactionType.INCOME).copy(categoryId = " "))
+        assertEquals("inc_other", income["categoryId"])
+    }
+
+    @Test
     fun `bozuk belge atlanır`() {
         assertNull(CloudModels.transactionFromMap("x", mapOf("type" to "GIFT", "amount" to 1, "categoryId" to "a", "timestamp" to 1)))
         assertNull(CloudModels.transactionFromMap("x", mapOf("type" to "EXPENSE", "categoryId" to "a", "timestamp" to 1)))
@@ -107,6 +115,15 @@ class CloudModelsTest {
     fun `özel kategori gidip gelir`() {
         val c = CategoryEntity("custom_x", TransactionType.EXPENSE, "Kedi", "pets", "#5FA8A0", isCustom = true, sortOrder = 12)
         assertEquals(c, CloudModels.categoryFromMap("custom_x", CloudModels.categoryToMap(c)))
+    }
+
+    @Test
+    fun `geçici adla aynı adlı gerçek kategori geçici sanılmaz`() {
+        val fromWeb = mapOf<String, Any?>("type" to "EXPENSE", "name" to CloudModels.PLACEHOLDER_NAME, "iconName" to "pets")
+        assertEquals("...", CloudModels.categoryFromMap("custom_x", fromWeb)!!.nameKey)
+        val sub = mapOf<String, Any?>("parentCategoryId" to "custom_x", "name" to " … ")
+        assertEquals("...", CloudModels.subCategoryFromMap("custom_sub_y", sub)!!.nameKey)
+        assertEquals("Kedi", CloudModels.safeCustomName("Kedi"))
     }
 
     @Test

@@ -472,7 +472,7 @@ fun SettingsScreen(
 
         if (uri != null) {
             scope.launch {
-                val savedPath = saveOrientedAvatar(context, uri, guestMode)
+                val savedPath = saveOrientedAvatar(context, uri, guestMode, profilePhotoPath)
                 if (savedPath != null) {
                     onUpdateProfilePhoto(savedPath)
                     Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
@@ -497,7 +497,7 @@ fun SettingsScreen(
         val file = pendingCameraFile
         if (success && file != null && file.exists() && file.length() > 0L) {
             scope.launch {
-                val savedPath = saveOrientedAvatar(context, Uri.fromFile(file), guestMode)
+                val savedPath = saveOrientedAvatar(context, Uri.fromFile(file), guestMode, profilePhotoPath)
                 file.delete()
                 if (savedPath != null) {
                     onUpdateProfilePhoto(savedPath)
@@ -2420,7 +2420,7 @@ internal fun ProfileAvatarImage(
  * Profil fotoğrafını kaydeder: EXIF yönü uygulanmış, boyutu küçültülmüş JPEG olarak. Kamera ve galeri
  * fotoğrafları yan yatık görünmesin diye ham dosya kopyalanmaz. Başarıda dosya yolunu döndürür.
  */
-private suspend fun saveOrientedAvatar(context: Context, source: Uri, guest: Boolean): String? =
+private suspend fun saveOrientedAvatar(context: Context, source: Uri, guest: Boolean, previousPath: String?): String? =
     withContext(Dispatchers.IO) {
         runCatching {
             val bitmap = decodeOrientedBitmap(context, source) ?: return@runCatching null
@@ -2430,7 +2430,7 @@ private suspend fun saveOrientedAvatar(context: Context, source: Uri, guest: Boo
             }
             bitmap.recycle()
             if (target.exists() && target.length() > 0L) {
-                cleanupOldProfileAvatars(context, target)
+                deletePreviousProfileAvatar(context, previousPath, target)
                 target.absolutePath
             } else {
                 null
@@ -2448,12 +2448,16 @@ internal fun profileAvatarDir(context: Context, guest: Boolean): File =
 internal const val PROFILE_AVATAR_DIR = "avatars"
 internal const val PROFILE_AVATAR_GUEST_DIR = "avatars/guest"
 
-private fun cleanupOldProfileAvatars(context: Context, keep: File) {
-    // Eski sürümün kök klasördeki fotoğrafları ile yeni klasördeki eski fotoğraflar temizlenir.
-    listOf(context.filesDir, keep.parentFile).filterNotNull().distinct().forEach { dir ->
-        dir.listFiles()
-            ?.filter { it.isFile && it.name.startsWith("profile_avatar_") && it.absolutePath != keep.absolutePath }
-            ?.forEach { it.delete() }
+/**
+ * Yalnızca bu hesabın önceki fotoğrafını siler. `avatars` klasörünü aynı cihazdaki diğer hesaplar da
+ * kullandığı için klasördeki bütün `profile_avatar_` dosyalarını silmek başka hesabın fotoğrafını
+ * götürüyordu.
+ */
+private fun deletePreviousProfileAvatar(context: Context, previousPath: String?, keep: File) {
+    val old = previousPath?.takeIf { it.isNotBlank() }?.let { File(it) } ?: return
+    if (old.absolutePath == keep.absolutePath || !old.name.startsWith("profile_avatar_")) return
+    runCatching {
+        if (old.isFile && old.canonicalPath.startsWith(context.filesDir.canonicalPath + File.separator)) old.delete()
     }
 }
 

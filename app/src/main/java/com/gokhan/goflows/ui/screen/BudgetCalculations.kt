@@ -16,6 +16,23 @@ internal fun recurringPlanStarts(transactions: List<TransactionItem>): Map<Strin
         .groupBy { recurringKey(it) }
         .mapValues { (_, records) -> records.minOf { it.timestampMillis } }
 
+/**
+ * Bütçe uyarılarının dönem harcaması. Kategori limitleri Bütçe ekranındaki gibi yalnızca yerleşik
+ * kategorilere sayılır (kendi kategorilerin Genel limitine eklenmez); toplam ise aylık sınır kartı
+ * gibi tüm giderleri kapsar.
+ */
+internal data class PeriodSpending(val byCategory: Map<TransactionCategory, Double>, val total: Double)
+
+internal fun periodSpending(transactions: List<TransactionItem>, period: Pair<Int, Int>): PeriodSpending {
+    val expenses = transactions.filter { it.type == TransactionType.EXPENSE && yearMonthOf(it.timestampMillis) == period }
+    return PeriodSpending(
+        byCategory = expenses.filter { !it.isCustomCategory }
+            .groupBy { it.category }
+            .mapValues { (_, items) -> items.sumOf { it.amount } },
+        total = expenses.sumOf { it.amount }
+    )
+}
+
 /** Bütçe ekranı ile Genel Bakış kartlarının ortak kullandığı aylık bütçe özeti. */
 internal data class MonthBudgetSnapshot(
     val income: Double,
