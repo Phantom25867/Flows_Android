@@ -39,6 +39,8 @@ object DriveApi {
     const val FOLDER_NAME = "Flows"
     /** Uygulamanın eski adıyla açılmış klasör; bulunursa yeniden adlandırılır, içindeki yedekler korunur. */
     const val LEGACY_FOLDER_NAME = "GoFlows"
+    /** Yedek listesinde en fazla bu kadar sayfa okunur (100 × 20 = 2000 dosya). */
+    private const val MAX_LIST_PAGES = 20
     /** Otomatik yedeklerin dosya adı öneki; yalnızca bunlar budanır, elle alınan yedekler silinmez. */
     const val AUTO_PREFIX = "Flows-auto-"
     private const val LEGACY_AUTO_PREFIX = "GoFlows-auto-"
@@ -65,6 +67,10 @@ object DriveApi {
     /** "files" listesindeki ilk dosyanın kimliği; yoksa null. */
     fun parseFirstId(body: String): String? =
         filesOf(body).firstOrNull()?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull
+
+    /** Sonraki sayfanın belirteci; son sayfada ya da bozuk yanıtta null. */
+    fun parseNextPageToken(body: String): String? =
+        runCatching { json.parseToJsonElement(body).jsonObject.string("nextPageToken") }.getOrNull()
 
     fun parseBackupList(body: String): List<DriveBackupFile> =
         filesOf(body).mapNotNull { element ->
@@ -184,13 +190,27 @@ object DriveApi {
             ?: throw DriveApiException(-1, "upload response missing id")
     }
 
-    fun listBackups(token: String, folderId: String): List<DriveBackupFile> = parseBackupList(
-        request(
-            token, "GET",
-            "$API/files?spaces=drive&pageSize=50&orderBy=${enc("modifiedTime desc")}" +
-                "&fields=${enc("files(id,name,modifiedTime,size)")}&q=${enc(backupsQuery(folderId))}"
-        )
-    )
+    /**
+     * Klasördeki bütün yedekler (sayfa sayfa). Tek sayfa (50) yetmez: elle alınan yedekler hiç
+     * silinmediği için klasör büyür ve budama eski otomatik yedekleri hiç görmezdi.
+     */
+    fun listBackups(token: String, folderId: String): List<DriveBackupFile> {
+        val all = mutableListOf<DriveBackupFile>()
+        var pageToken: String? = null
+        var pages = 0
+        do {
+            val body = request(
+                token, "GET",
+                "$API/files?spaces=drive&pageSize=100&orderBy=${enc("modifiedTime desc")}" +
+                    "&fields=${enc("nextPageToken,files(id,name,modifiedTime,size)")}&q=${enc(backupsQuery(folderId))}" +
+                    (pageToken?.let { "&pageToken=${enc(it)}" } ?: "")
+            )
+            all += parseBackupList(body)
+            pageToken = parseNextPageToken(body)
+            pages++
+        } while (pageToken != null && pages < MAX_LIST_PAGES)
+        return all
+    }
 
     fun download(token: String, fileId: String): String =
         request(token, "GET", "$API/files/${enc(fileId)}?alt=media")

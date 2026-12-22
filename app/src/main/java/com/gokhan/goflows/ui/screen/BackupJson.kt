@@ -37,7 +37,8 @@ internal fun buildBackupJson(
     put("savings_contributions_json", encodeSavingsContributions(savingsContributions))
     put("savings_target", savingsTarget)
     put("savings_current", savingsCurrent)
-    if (monthlyLimit.isFinite() && monthlyLimit > 0.0) put("monthly_limit", monthlyLimit)
+    // 0 de yazılır: alan yoksa geri yüklemede mevcut limit olduğu gibi kalır ve silinmiş limit geri gelirdi.
+    put("monthly_limit", if (monthlyLimit.isFinite()) monthlyLimit.coerceAtLeast(0.0) else 0.0)
     // Limitler ve birikim ana para biriminde tutulduğu için birimi de yedeklenir.
     put("main_currency", mainCurrencyCode)
     put("accounts_json", encodeAccounts(accounts))

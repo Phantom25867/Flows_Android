@@ -23,6 +23,13 @@ class DriveApiTest {
     }
 
     @Test
+    fun `next page token is read and absent on the last page`() {
+        assertEquals("tok-2", DriveApi.parseNextPageToken("""{"nextPageToken":"tok-2","files":[]}"""))
+        assertNull(DriveApi.parseNextPageToken("""{"files":[]}"""))
+        assertNull(DriveApi.parseNextPageToken("not json"))
+    }
+
+    @Test
     fun `empty or broken responses give empty results`() {
         assertTrue(DriveApi.parseBackupList("{}").isEmpty())
         assertTrue(DriveApi.parseBackupList("not json").isEmpty())
