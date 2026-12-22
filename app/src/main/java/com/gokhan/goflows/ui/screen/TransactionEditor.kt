@@ -447,6 +447,11 @@ internal fun TransactionEditorSheet(
 
     val keyboardController = LocalSoftwareKeyboardController.current
 
+    // Başlık boşsa kategori adı kullanılır; özel kategoride bu, kullanıcının verdiği addır (yerleşik "Genel" değil).
+    val customCategoryEntities = LocalCategoryEntities.current
+    fun defaultTitle(): String =
+        customCategoryEntities[selectedCategoryId]?.takeIf { it.type == type }?.nameKey ?: category.label
+
     fun formatCurrentAmount() {
         val parsed = parseMoneyInput(amountText)
         if (parsed != null && parsed > 0.0) {
@@ -1931,7 +1936,7 @@ internal fun TransactionEditorSheet(
             Button(
                 onClick = {
                     formatCurrentAmount()
-                    val resolvedTitle = title.trim().ifEmpty { category.label }
+                    val resolvedTitle = title.trim().ifEmpty { defaultTitle() }
                     val result = TransactionItem(
                         id = existingItem?.id ?: UUID.randomUUID().toString(),
                         title = resolvedTitle,
@@ -2001,7 +2006,7 @@ internal fun TransactionEditorSheet(
                     onClick = {
                         showUnsavedDialog = false
                         formatCurrentAmount()
-                        val resolvedTitle = title.trim().ifEmpty { category.label }
+                        val resolvedTitle = title.trim().ifEmpty { defaultTitle() }
                         val result = TransactionItem(
                             id = existingItem?.id ?: UUID.randomUUID().toString(),
                             title = resolvedTitle,

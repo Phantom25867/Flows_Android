@@ -174,7 +174,7 @@ fun GenelBakisContent(
     }
     val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount, portfolio, family, market) {
         val monthExpenses = currentMonthTransactions.filter { it.type == TransactionType.EXPENSE }
-        val trackedSpent = monthExpenses.filter { it.category in categoryLimits }.sumOf { it.amount }
+        val trackedSpent = monthExpenses.filter { !it.isCustomCategory && it.category in categoryLimits }.sumOf { it.amount }
         DashboardFigures(
             monthlyIncome = snapshot.income,
             monthlyExpense = snapshot.fixedExpense + snapshot.variableExpense,

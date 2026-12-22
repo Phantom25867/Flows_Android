@@ -373,6 +373,14 @@ internal val categoryIconOptions = listOf(
 ).distinctBy { it.name }
 
 /** Özel kategori kimliği → kategori kaydı; işlem satırlarında ad/simge/renk için. */
+/**
+ * Özel (kullanıcının kendi adıyla eklediği) kategoriye ait kayıt. Yerleşik kategori kimlikleri
+ * enum'un id'sidir; özel kategorilerin kimliği "custom_" ile başlar. Özel kategori harcaması, enum
+ * tarafındaki "Genel" kategorisi olarak saklansa da o kategorinin limitine sayılmaz.
+ */
+internal val TransactionItem.isCustomCategory: Boolean
+    get() = categoryId.startsWith("custom_")
+
 internal val LocalCategoryEntities = compositionLocalOf<Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity>> { emptyMap() }
 
 /** Bütün alt kategoriler (kimlik → kayıt): CSV gibi yerler alt kategori adını buradan okur. */

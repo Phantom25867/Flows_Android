@@ -127,7 +127,7 @@ fun ButceContent(
 
     val spentByCategory = remember(monthTransactions) {
         monthTransactions
-            .filter { it.type == TransactionType.EXPENSE }
+            .filter { it.type == TransactionType.EXPENSE && !it.isCustomCategory }
             .groupBy { it.category }
             .mapValues { (_, list) -> list.sumOf { it.amount } }
     }
