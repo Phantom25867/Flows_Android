@@ -478,21 +478,15 @@ fun SettingsScreen(
     ) { uri: Uri? ->
 
         if (uri != null) {
-
-            val savedPath = copyUriToProfileFile(context, uri, guestMode)
-
-            if (savedPath != null) {
-
-                onUpdateProfilePhoto(savedPath)
-
-                Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
-
-            } else {
-
-                Toast.makeText(context, txt(R.string.gorsel_kaydedilemedi), Toast.LENGTH_SHORT).show()
-
+            scope.launch {
+                val savedPath = saveOrientedAvatar(context, uri, guestMode)
+                if (savedPath != null) {
+                    onUpdateProfilePhoto(savedPath)
+                    Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, txt(R.string.gorsel_kaydedilemedi), Toast.LENGTH_SHORT).show()
+                }
             }
-
         }
 
     }
@@ -508,26 +502,19 @@ fun SettingsScreen(
     ) { success: Boolean ->
 
         val file = pendingCameraFile
-
         if (success && file != null && file.exists() && file.length() > 0L) {
-
-            val targetFile = File(profileAvatarDir(context, guestMode), "profile_avatar_${System.currentTimeMillis()}.jpg")
-
-            // Depolama doluysa kopyalama hata verir; uygulama çökmek yerine kullanıcıya söyler.
-            val copied = runCatching { file.copyTo(targetFile, overwrite = true) }.isSuccess
-
-            file.delete()
-
-            if (copied) {
-                cleanupOldProfileAvatars(context, targetFile)
-
-                onUpdateProfilePhoto(targetFile.absolutePath)
-
-                Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
-            } else {
-                Toast.makeText(context, txt(R.string.gorsel_kaydedilemedi), Toast.LENGTH_SHORT).show()
+            scope.launch {
+                val savedPath = saveOrientedAvatar(context, Uri.fromFile(file), guestMode)
+                file.delete()
+                if (savedPath != null) {
+                    onUpdateProfilePhoto(savedPath)
+                    Toast.makeText(context, txt(R.string.profil_resmi_guncellendi), Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, txt(R.string.gorsel_kaydedilemedi), Toast.LENGTH_SHORT).show()
+                }
             }
-
+        } else {
+            file?.delete()
         }
 
         pendingCameraFile = null
@@ -698,45 +685,27 @@ fun SettingsScreen(
     }
 
     val restoreLauncher = rememberLauncherForActivityResult(
-
         ActivityResultContracts.OpenDocument()
-
     ) { uri ->
-
         if (uri != null) {
-
-            val json = try {
-
-                context.contentResolver.openInputStream(uri)
-
-                    ?.use { it.readBytes().decodeToString() }
-
-                    .orEmpty()
-
-            } catch (e: Exception) {
-
-                e.printStackTrace()
-
-                ""
-
+            // Büyük dosyalar ana iş parçacığında okunmasın, doğrulama da arka planda yapılsın.
+            scope.launch {
+                val json = withContext(Dispatchers.IO) {
+                    try {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }.orEmpty()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        ""
+                    }
+                }
+                val problem = if (json.isBlank()) null else withContext(Dispatchers.IO) { BackupValidation.problemOf(json) }
+                when {
+                    json.isBlank() -> Toast.makeText(context, txt(R.string.dosya_okunamadi), Toast.LENGTH_SHORT).show()
+                    problem != null -> Toast.makeText(context, txt(R.string.gecersiz_yedek_dosyasi), Toast.LENGTH_LONG).show()
+                    else -> pendingFileRestoreJson = json
+                }
             }
-
-            if (json.isBlank()) {
-
-                Toast.makeText(context, txt(R.string.dosya_okunamadi), Toast.LENGTH_SHORT).show()
-
-            } else if (BackupValidation.problemOf(json) != null) {
-
-                Toast.makeText(context, txt(R.string.gecersiz_yedek_dosyasi), Toast.LENGTH_LONG).show()
-
-            } else {
-
-                pendingFileRestoreJson = json
-
-            }
-
         }
-
     }
 
 
@@ -2518,35 +2487,27 @@ internal fun ProfileAvatarImage(
 
 
 
-private fun copyUriToProfileFile(context: Context, uri: Uri, guest: Boolean): String? = runCatching {
-
-    val targetFile = File(profileAvatarDir(context, guest), "profile_avatar_${System.currentTimeMillis()}.jpg")
-
-    context.contentResolver.openInputStream(uri)?.use { input ->
-
-        targetFile.outputStream().use { output ->
-
-            input.copyTo(output)
-
-        }
-
+/**
+ * Profil fotoğrafını kaydeder: EXIF yönü uygulanmış, boyutu küçültülmüş JPEG olarak. Kamera ve galeri
+ * fotoğrafları yan yatık görünmesin diye ham dosya kopyalanmaz. Başarıda dosya yolunu döndürür.
+ */
+private suspend fun saveOrientedAvatar(context: Context, source: Uri, guest: Boolean): String? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val bitmap = decodeOrientedBitmap(context, source) ?: return@runCatching null
+            val target = File(profileAvatarDir(context, guest), "profile_avatar_${System.currentTimeMillis()}.jpg")
+            target.outputStream().use { output ->
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 90, output)
+            }
+            bitmap.recycle()
+            if (target.exists() && target.length() > 0L) {
+                cleanupOldProfileAvatars(context, target)
+                target.absolutePath
+            } else {
+                null
+            }
+        }.getOrNull()
     }
-
-    if (targetFile.exists() && targetFile.length() > 0L) {
-
-        cleanupOldProfileAvatars(context, targetFile)
-
-        targetFile.absolutePath
-
-    } else {
-
-        null
-
-    }
-
-}.getOrNull()
-
-
 
 /**
  * Profil fotoğrafı klasörü. Misafirin fotoğrafı `avatars/guest` altında tutulur ki Android yedeğinden
@@ -3245,13 +3206,11 @@ private fun BudgetCategoryDialog(
 
                     onValueChange = {
 
-                        val next = it.toInt().coerceIn(1, 28)
-
-                        dayDraft = next
-
-                        onStartDayChange(next)
+                        // Sürüklerken yalnızca gösterilir; kayıt bırakılınca bir kez yazılır (her adımda yeniden çizim olmasın).
+                        dayDraft = it.toInt().coerceIn(1, 28)
 
                     },
+                    onValueChangeFinished = { onStartDayChange(dayDraft) },
 
                     valueRange = 1f..28f,
 

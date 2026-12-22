@@ -1635,7 +1635,8 @@ fun GoFlowsMainScreen(
                         prefs.edit {
                             if (txRaw.isNotBlank()) putString("transactions_json", txRaw)
                             if (limitsRaw.isNotBlank()) putString("category_limits_json", limitsRaw)
-                            if (contribRaw.isNotBlank()) putString("savings_contributions_json", contribRaw)
+                            // Katkı alanı olmayan eski yedekte mevcut katkılar kalmaz; yedeğin durumu geri yüklenir.
+                            putString("savings_contributions_json", contribRaw.ifBlank { "[]" })
                             if (obj.has("savings_target")) putString("savings_target", obj.getDouble("savings_target").toString())
                             if (obj.has("savings_current")) putString("savings_current", obj.getDouble("savings_current").toString())
                             if (obj.has("monthly_limit")) putString("monthly_limit", obj.getDouble("monthly_limit").toString())

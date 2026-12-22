@@ -1840,7 +1840,7 @@ private val warmedScripts: MutableSet<ReceiptScript> = ConcurrentHashMap.newKeyS
 
 // minSdk 26'dır; platform ExifInterface InputStream yapıcısını API 24'ten beri destekler.
 @SuppressLint("ExifInterface")
-private suspend fun decodeOrientedBitmap(context: Context, uri: Uri): Bitmap? =
+internal suspend fun decodeOrientedBitmap(context: Context, uri: Uri): Bitmap? =
     withContext(Dispatchers.IO) {
         try {
             val resolver = context.contentResolver
