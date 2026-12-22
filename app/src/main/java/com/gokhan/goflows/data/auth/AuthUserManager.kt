@@ -178,9 +178,16 @@ class AuthUserManager(
     /**
      * Parola sıfırlama e-postası gönderir.
      */
-    suspend fun sendPasswordReset(email: String): Result<Unit> = runAuthCatching {
+    suspend fun sendPasswordReset(email: String): Result<Unit> = try {
         auth.sendPasswordResetEmail(email.trim()).await()
-        Unit
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: FirebaseAuthInvalidUserException) {
+        // Kayıtlı olmayan adrese de aynı "bağlantı gönderildi" yanıtı verilir: ekran hesap varlığını ele vermesin.
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     /**
