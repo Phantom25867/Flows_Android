@@ -3,6 +3,7 @@ package com.gokhan.goflows.data.family
 import android.content.SharedPreferences
 import android.util.Log
 import androidx.core.content.edit
+import com.gokhan.goflows.data.auth.GuestSession
 import com.gokhan.goflows.data.cloud.CloudModels
 import com.gokhan.goflows.data.family.FamilyModels.FamilyTransaction
 import com.gokhan.goflows.data.family.FamilyModels.Household
@@ -61,6 +62,9 @@ class FamilyRepository(
     /** Kullanıcı zaten bir aileye üye (bir kullanıcı en çok bir aileye üye olur). */
     class AlreadyInFamilyException : Exception()
 
+    /** Misafirde (uid = misafir kimliği) aile ile ilgili hiçbir uzak çağrı yapılmaz. */
+    private val remote: Boolean = !GuestSession.isGuestUser(uid)
+
     private val _state = MutableStateFlow(State())
     val state: StateFlow<State> = _state.asStateFlow()
 
@@ -80,6 +84,8 @@ class FamilyRepository(
 
     fun start() {
         if (householdListener != null) return
+        // Misafir hesapsızdır; aile (ortak bütçe) bulut özelliğidir, dinleyici açılmaz.
+        if (!remote) return
         householdListener = households.whereArrayContains("memberUids", uid)
             .addSnapshotListener(MetadataChanges.INCLUDE) { snap, error ->
                 if (error != null) {
@@ -156,6 +162,7 @@ class FamilyRepository(
      * [periodStartDay]: kurucunun kişisel bütçe başlangıç günü; ailenin ortak dönem başlangıcı olur.
      */
     suspend fun createHousehold(name: String, myName: String, mainCurrency: String, periodStartDay: Int): Household {
+        if (!remote) throw OfflineException()
         if (current != null || findMyHouseholdsOnServer().isNotEmpty()) throw AlreadyInFamilyException()
         val id = UUID.randomUUID().toString()
         val data = FamilyModels.newHouseholdMap(id, name, uid, myName, mainCurrency, System.currentTimeMillis(), periodStartDay)
@@ -181,6 +188,7 @@ class FamilyRepository(
 
     /** Davet koduyla aileye katılır. Ağ hatasında [OfflineException] fırlatır. */
     suspend fun join(rawCode: String, myName: String): JoinResult {
+        if (!remote) throw OfflineException()
         val code = FamilyModels.normalizeInviteCode(rawCode)
         if (!FamilyModels.isValidInviteCode(code)) return JoinResult.INVALID_CODE
         if (current != null || findMyHouseholdsOnServer().isNotEmpty()) return JoinResult.ALREADY_IN_FAMILY

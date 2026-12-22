@@ -12,6 +12,11 @@
     <include domain="sharedpref" path="." requireFlags="clientSideEncryption" />
     <include domain="file" path="." requireFlags="clientSideEncryption" />
     <!-- Ağdan yeniden indirilebilen önbellekler. -->
+    <!-- Misafir verisi hesapsızdır ve "yalnızca bu cihazda" sözü verilir: hiçbir yedeğe (bulut ya da cihaz aktarımı) girmez. -->
+    <exclude domain="sharedpref" path="goflows_prefs_guest.xml" />
+    <exclude domain="database" path="goflows_guest.db" />
+    <exclude domain="database" path="goflows_guest.db-wal" />
+    <exclude domain="database" path="goflows_guest.db-shm" />
     <exclude domain="sharedpref" path="goflows_rates.xml" />
     <exclude domain="sharedpref" path="goflows_prices.xml" />
     <!-- Firebase oturumu başka cihaza taşınmaz; kullanıcı yeniden giriş yapar ve verisi uid ile eşleşir. -->

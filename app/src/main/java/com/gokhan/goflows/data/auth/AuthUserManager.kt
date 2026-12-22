@@ -70,6 +70,9 @@ class AuthUserManager(
     ): Result<UserProfile> = runAuthCatching {
         val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
         val user = result.user ?: throw IllegalStateException(txt(R.string.kayit_tamamlanamadi))
+        // Doğrulama e-postası: adresin gerçekten kullanıcıya ait olduğunu gösterir. Gönderilemezse kayıt bozulmaz.
+        runCatching { user.sendEmailVerification().await() }
+            .onFailure { if (it is CancellationException) throw it; Log.w(TAG, "Doğrulama e-postası gönderilemedi", it) }
         val name = displayName.trim()
         if (name.isNotEmpty()) {
             // Ad, sonraki girişlerde de okunabilsin diye Firebase Auth profiline de yazılır.
@@ -116,8 +119,9 @@ class AuthUserManager(
     }
 
     /**
-     * Sunucudan token'ı zorla yenileyerek kullanıcının silinip silinmediğini veya
-     * oturumunun iptal edilip edilmediğini kontrol eder.
+     * Sunucudan token'ı zorla yenileyerek kullanıcının hâlâ var olup olmadığını denetler.
+     * Yalnızca hesap silinmiş ya da oturum geçersizse çıkış yapılır; internet yokken (ağ hatası)
+     * kullanıcı oturumdan atılmaz, oturum yerelde açık kalır.
      */
     suspend fun verifyUserSessionOnServer(): Boolean {
         val user = auth.currentUser ?: return false
@@ -126,10 +130,11 @@ class AuthUserManager(
             true
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            // Kullanıcı Firebase Auth'tan silinmiş veya oturumu geçersiz kılınmış olabilir
+        } catch (e: FirebaseAuthInvalidUserException) {
             signOut()
             false
+        } catch (_: Exception) {
+            true
         }
     }
 

@@ -1,6 +1,7 @@
 package com.gokhan.goflows.data.prices
 
 import android.util.Log
+import com.gokhan.goflows.data.auth.GuestSession
 import com.gokhan.goflows.data.cloud.CloudModels
 import com.gokhan.goflows.data.prices.MarketPrices.CreditState
 import com.gokhan.goflows.data.prices.MarketPrices.IndexEntry
@@ -47,6 +48,9 @@ class MarketPriceRepository(
     private val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 ) {
 
+    /** Misafirde (uid = misafir kimliği) hiçbir uzak çağrı yapılmaz. */
+    private val remote: Boolean = !GuestSession.isGuestUser(uid)
+
     data class State(
         /** `scanCredits/state` en az bir kez okundu mu (önbellekten de olabilir). */
         val creditsLoaded: Boolean = false,
@@ -77,6 +81,11 @@ class MarketPriceRepository(
 
     fun start() {
         if (listeners.isNotEmpty()) return
+        // Misafir hesapsızdır ve verisi bulutla paylaşılmaz: ortak fiyatlara uzak erişim açılmaz.
+        if (!remote) {
+            _state.update { it.copy(creditsLoaded = true) }
+            return
+        }
         listeners = listOf(
             creditsDoc.addSnapshotListener { snap, error ->
                 if (error != null) {
@@ -136,6 +145,7 @@ class MarketPriceRepository(
         storeName: String?,
         city: String? = null
     ): LabelOutcome {
+        if (!remote) return LabelOutcome.FAILED
         val now = System.currentTimeMillis()
         val report = MarketPrices.buildReport(
             MarketPrices.newReportId(), productName, price, currency, chain, storeName, MarketPrices.SOURCE_LABEL, now, city
@@ -202,7 +212,7 @@ class MarketPriceRepository(
      * aralıktaysa priceIndex). Hak kaydı yazılmaz. Hatalar yutulur; kullanıcı akışı etkilenmez.
      */
     fun shareReceipt(reports: List<PriceReport>) {
-        if (reports.isEmpty()) return
+        if (!remote || reports.isEmpty()) return
         scope.launch {
             for (report in reports) {
                 try {
@@ -226,7 +236,7 @@ class MarketPriceRepository(
      * indeksi ve hak kayıtlarını değiştirmez. Hatalar yutulur.
      */
     fun shareVoice(report: PriceReport) {
-        if (report.source != MarketPrices.SOURCE_VOICE) return
+        if (!remote || report.source != MarketPrices.SOURCE_VOICE) return
         scope.launch {
             try {
                 commitReport(report, existing = null, inBand = false, earnedState = null)

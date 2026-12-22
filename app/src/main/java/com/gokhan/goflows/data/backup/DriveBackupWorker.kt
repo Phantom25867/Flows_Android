@@ -14,7 +14,7 @@ import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.ui.screen.buildBackupJsonFromStorage
 import com.gokhan.goflows.ui.screen.decodeTransactions
-import com.google.firebase.auth.FirebaseAuth
+import com.gokhan.goflows.data.auth.GuestSession
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -32,7 +32,7 @@ class DriveBackupWorker(context: Context, params: WorkerParameters) : CoroutineW
         // Soğuk süreçte metin kaynakları bağlı değildir; çözümleme hatası işlemleri boş okutur
         // ve sağlam yedeklerin yerine boş yedek yüklenirdi.
         Strings.ensure(context)
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return Result.success()
+        val uid = GuestSession.activeUserId(context) ?: return Result.success()
         val prefs = UserDataStore.userPrefs(context, uid)
         val email = DriveBackup.connectedEmail(prefs)
         if (!DriveBackup.isAutoEnabled(prefs) || email == null) return Result.success()

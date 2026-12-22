@@ -3,6 +3,7 @@ package com.gokhan.goflows.data.auth
 import android.content.Context
 import androidx.core.content.edit
 import com.gokhan.goflows.data.local.UserDataStore
+import com.google.firebase.auth.FirebaseAuth
 
 /**
  * Misafir (hesapsız, çevrimdışı) oturum. Cihaz başına tek bir misafir vardır; verileri
@@ -16,6 +17,14 @@ object GuestSession {
     private const val KEY_ACTIVE = "guest_session_active"
 
     fun isGuestUser(userId: String?): Boolean = userId == USER_ID
+
+    /**
+     * Arka plan işlerinin (hatırlatıcılar, yedek) kullandığı etkin kullanıcı kimliği: Firebase
+     * oturumu varsa onun uid'i, yoksa açık bir misafir oturumunun kimliği, o da yoksa null.
+     * Misafirde Firebase kullanıcısı olmadığı için bu olmadan misafir hiç hatırlatıcı almazdı.
+     */
+    fun activeUserId(context: Context): String? =
+        FirebaseAuth.getInstance().currentUser?.uid ?: USER_ID.takeIf { isActive(context) }
 
     /** Misafir oturumu açık mı (uygulama yeniden açıldığında girişi atlamak için). */
     fun isActive(context: Context): Boolean =

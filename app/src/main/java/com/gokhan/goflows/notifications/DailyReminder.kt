@@ -2,7 +2,7 @@ package com.gokhan.goflows.notifications
 
 import android.content.Context
 import androidx.core.content.edit
-import com.google.firebase.auth.FirebaseAuth
+import com.gokhan.goflows.data.auth.GuestSession
 import com.google.firebase.messaging.FirebaseMessaging
 import com.gokhan.goflows.R
 import com.gokhan.goflows.data.local.GoFlowsDatabase
@@ -53,7 +53,7 @@ object DailyReminder {
     suspend fun handle(context: Context, force: Boolean = false) {
         Strings.ensure(context)
         if (!GoFlowsNotifications.canPost(context)) return
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val uid = GuestSession.activeUserId(context) ?: return
         val zone = ZoneId.systemDefault()
         val today = DailyReminderSchedule.localDay(System.currentTimeMillis(), zone)
         val prefs = UserDataStore.userPrefs(context, uid)

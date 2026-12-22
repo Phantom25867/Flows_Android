@@ -15,7 +15,7 @@ import com.gokhan.goflows.data.model.TransactionType
 import com.gokhan.goflows.data.reminders.RecurringRecord
 import com.gokhan.goflows.data.reminders.UpcomingPayments
 import com.gokhan.goflows.settings.SettingsPreferences
-import com.google.firebase.auth.FirebaseAuth
+import com.gokhan.goflows.data.auth.GuestSession
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 import com.gokhan.goflows.R
@@ -33,7 +33,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result {
         val context = applicationContext
         Strings.ensure(context)
-        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return Result.success()
+        val uid = GuestSession.activeUserId(context) ?: return Result.success()
         val settings = SettingsPreferences(context).settings.first()
         if (!settings.paymentRemindersEnabled || !GoFlowsNotifications.canPost(context)) return Result.success()
 

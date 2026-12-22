@@ -503,6 +503,15 @@ fun GoFlowsMainScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val coroutineScope = rememberCoroutineScope()
 
+    // Misafir hesapsızdır: aile ve ortak fiyatlar bulut özellikleridir, bu yüzden kapalıdır.
+    val isGuest = GuestSession.isGuestUser(userId)
+    fun showGuestLocked() {
+        coroutineScope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            snackbarHostState.showSnackbar(txt(R.string.misafir_modunda_kapali), duration = SnackbarDuration.Short)
+        }
+    }
+
     // ---- Hesap silme (Ayarlar → Hesap → Hesabı sil) ----
     val accountAuth = remember { AuthUserManager() }
 
@@ -1167,13 +1176,13 @@ fun GoFlowsMainScreen(
                         portfolio = portfolio,
                         onInvestmentsCardClick = { showInvestments = true },
                         family = familyCardSummary,
-                        onFamilyCardClick = { showFamily = true },
+                        onFamilyCardClick = { if (isGuest) showGuestLocked() else showFamily = true },
                         onSavingsCardClick = { budgetFocus = BudgetSection.SAVINGS; selectedTab = 2 },
                         onPaymentsCardClick = { budgetFocus = BudgetSection.RECURRING; selectedTab = 2 },
                         onLimitsCardClick = { budgetFocus = BudgetSection.LIMITS; selectedTab = 2 },
                         onCardsCardClick = { selectedTab = 1 },
                         market = marketCardSummary,
-                        onMarketCardClick = { showMarketPrices = true }
+                        onMarketCardClick = { if (isGuest) showGuestLocked() else showMarketPrices = true }
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
