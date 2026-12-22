@@ -170,7 +170,7 @@ fun GenelBakisContent(
     }
     // Ayarlar → Üst Ödeme Halkaları: kaç gün içindeki ödemelerin "yaklaşan" sayılacağı.
     val upcoming = remember(transactions.toList(), upcomingHorizonDays) {
-        UpcomingPayments.compute(transactions.toRecurringRecords(), upcomingHorizonDays)
+        UpcomingPayments.compute(transactions.toRecurringRecords(), upcomingHorizonDays, budgetStartDay = BudgetPeriod.startDay)
     }
     val figures = remember(currentMonthTransactions, snapshot, upcoming, categoryLimits, savingsCurrent, savingsTarget, accountsTotal, accountsTotalApproximate, accountCount, portfolio, family, market) {
         val monthExpenses = currentMonthTransactions.filter { it.type == TransactionType.EXPENSE }

@@ -54,7 +54,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 )
             }
 
-        val upcoming = UpcomingPayments.compute(records, settings.storyHorizonDays)
+        val upcoming = UpcomingPayments.compute(records, settings.storyHorizonDays, budgetStartDay = settings.budgetStartDay)
         val alreadyNotified = prefs.getStringSet(KEY_NOTIFIED, emptySet()).orEmpty()
         val newlyNotified = mutableSetOf<String>()
 

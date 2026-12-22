@@ -28,6 +28,15 @@ class UpcomingPaymentsTest {
     }
 
     @Test
+    fun `odeme donemi bütçe baslangic gunune gore sayilir`() {
+        // Bütçe dönemi 15'inde başlıyor: 14 Şubat ödemesi Ocak dönemine ait, 20 Şubat vadesi Şubat dönemine.
+        val now = millis(2026, Calendar.FEBRUARY, 16)
+        val records = listOf(monthly("kira", 20, millis(2026, Calendar.FEBRUARY, 14)))
+        assertTrue(UpcomingPayments.compute(records, 7, now, budgetStartDay = 15).isNotEmpty())
+        assertEquals(0, UpcomingPayments.compute(records, 7, now, budgetStartDay = 1).size)
+    }
+
+    @Test
     fun `bu ay odenmis aylik odeme listelenmez`() {
         val now = millis(2026, Calendar.DECEMBER, 13)
         val records = listOf(

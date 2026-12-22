@@ -38,13 +38,15 @@ object UpcomingPayments {
      * Bugünden itibaren [horizonDays] gün içinde vadesi gelen ve henüz ödenmemiş
      * tekrarlayan giderleri döndürür (her ödeme planı için en yakın vade, tarihe göre sıralı).
      *
-     * Ödendi sayma kuralı: aylık planlarda vadenin takvim ayında, haftalıklarda vadeden
-     * önceki 7 gün içinde, günlüklerde aynı gün aynı plana ait bir kayıt varsa.
+     * Ödendi sayma kuralı: aylık planlarda vadenin bütçe döneminde (başlangıç günü [budgetStartDay]),
+     * haftalıklarda vadeden önceki 7 gün içinde, günlüklerde aynı gün aynı plana ait bir kayıt varsa.
+     * Dönem, bütçe hesabıyla aynı olmalı ki "Yaklaşan ödemeler" ile bütçe rezervi çelişmesin.
      */
     fun compute(
         records: List<RecurringRecord>,
         horizonDays: Int,
-        nowMillis: Long = System.currentTimeMillis()
+        nowMillis: Long = System.currentTimeMillis(),
+        budgetStartDay: Int = 1
     ): List<UpcomingPayment> {
         val today = startOfDay(nowMillis)
         val horizon = horizonDays.coerceIn(0, 60)
@@ -57,7 +59,7 @@ object UpcomingPayments {
             (0..horizon).asSequence()
                 .map { offset -> addDays(today, offset) to offset }
                 .filter { (day, _) -> day >= firstDay && isScheduled(template, day) }
-                .firstOrNull { (day, _) -> !isPaid(template.frequency, day, paidDays) }
+                .firstOrNull { (day, _) -> !isPaid(template.frequency, day, paidDays, budgetStartDay) }
                 ?.let { (day, offset) ->
                     UpcomingPayment(
                         key = key,
@@ -83,20 +85,23 @@ object UpcomingPayments {
         }
     }
 
-    private fun isPaid(frequency: String, due: Long, paidDays: List<Long>): Boolean = when (frequency) {
+    private fun isPaid(frequency: String, due: Long, paidDays: List<Long>, budgetStartDay: Int): Boolean = when (frequency) {
         "DAILY" -> paidDays.any { it == due }
         "WEEKLY" -> {
             val windowStart = addDays(due, -6)
             paidDays.any { it in windowStart..due }
         }
         else -> {
-            val dueCal = Calendar.getInstance().apply { timeInMillis = due }
-            paidDays.any { paid ->
-                val cal = Calendar.getInstance().apply { timeInMillis = paid }
-                cal.get(Calendar.YEAR) == dueCal.get(Calendar.YEAR) &&
-                    cal.get(Calendar.MONTH) == dueCal.get(Calendar.MONTH)
-            }
+            val duePeriod = periodKey(due, budgetStartDay)
+            paidDays.any { paid -> periodKey(paid, budgetStartDay) == duePeriod }
         }
+    }
+
+    /** Bütçe dönemi anahtarı: başlangıç gününden önceki günler bir önceki döneme aittir (bkz. periodYearMonthOf). */
+    private fun periodKey(millis: Long, budgetStartDay: Int): Int {
+        val cal = Calendar.getInstance().apply { timeInMillis = millis }
+        val monthIndex = cal.get(Calendar.YEAR) * 12 + cal.get(Calendar.MONTH)
+        return if (cal.get(Calendar.DAY_OF_MONTH) < budgetStartDay.coerceIn(1, 28)) monthIndex - 1 else monthIndex
     }
 
     fun startOfDay(millis: Long): Long = Calendar.getInstance().apply {
