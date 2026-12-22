@@ -108,6 +108,7 @@ fun GoFlowsMainScreen(
     var showInvestments by rememberSaveable { mutableStateOf(false) }
     // Aile bütçesi (ortak alan): Genel Bakış kartından ve Ayarlar'dan açılır.
     var showFamily by rememberSaveable { mutableStateOf(false) }
+    var showSavings by rememberSaveable { mutableStateOf(false) }
     val familyState by transactionViewModel.family.state.collectAsState()
     // Transfer düzenleyici: null ise kapalı; açıkken düzenlenen kaydı (yeni transferde null) taşır.
     var transferEditor by remember { mutableStateOf<TransferEditorRequest?>(null) }
@@ -510,6 +511,29 @@ fun GoFlowsMainScreen(
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(txt(R.string.misafir_modunda_kapali), duration = SnackbarDuration.Short)
         }
+    }
+
+    /** Birikime ekler; hedefin kalanını aşmaz. [fromBudget] false ise tutar harcanabilir bütçeden düşmez. */
+    fun addToSavings(delta: Double, fromBudget: Boolean) {
+        val amountToAdd = if (delta.isFinite() && delta > 0.0) {
+            minOf(delta, (savingsTarget - savingsCurrent).coerceAtLeast(0.0))
+        } else 0.0
+        if (amountToAdd > 0.0) {
+            savingsCurrent = (savingsCurrent + amountToAdd).coerceAtMost(savingsTarget)
+            savingsContributions.add(SavingsContribution(amount = amountToAdd, fromBudget = fromBudget))
+            coroutineScope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                snackbarHostState.showSnackbar(
+                    message = txt(R.string.birikim_kumbarasina_eklendi, formatCurrency(amountToAdd)),
+                    duration = SnackbarDuration.Short
+                )
+            }
+        }
+    }
+    // Birikim ekranının harcanabilir tutarı: Bütçe ekranıyla aynı hesap.
+    val savingsSafeToSpend = remember(displayTransactions.toList(), savingsContributions.toList()) {
+        val period = yearMonthOf(System.currentTimeMillis())
+        computeMonthBudgetSnapshot(displayTransactions, savingsContributions, period.first, period.second).safeToSpend
     }
 
     // ---- Hesap silme (Ayarlar → Hesap → Hesabı sil) ----
@@ -1061,7 +1085,7 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
-    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showAiInputHub && !showAccounts && !showInvestments && !showFamily && !showMarketPrices && !showLabelFlow) {
+    BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showAiInputHub && !showAccounts && !showInvestments && !showFamily && !showMarketPrices && !showLabelFlow && !showSavings) {
         activity?.moveTaskToBack(true)
     }
 
@@ -1177,7 +1201,7 @@ fun GoFlowsMainScreen(
                         onInvestmentsCardClick = { showInvestments = true },
                         family = familyCardSummary,
                         onFamilyCardClick = { if (isGuest) showGuestLocked() else showFamily = true },
-                        onSavingsCardClick = { budgetFocus = BudgetSection.SAVINGS; selectedTab = 2 },
+                        onSavingsCardClick = { showSavings = true },
                         onPaymentsCardClick = { budgetFocus = BudgetSection.RECURRING; selectedTab = 2 },
                         onLimitsCardClick = { budgetFocus = BudgetSection.LIMITS; selectedTab = 2 },
                         onCardsCardClick = { selectedTab = 1 },
@@ -1224,22 +1248,7 @@ fun GoFlowsMainScreen(
                                 }
                             }
                         },
-                        onAddToSavings = { delta ->
-                            val amountToAdd = if (delta.isFinite() && delta > 0.0) {
-                                minOf(delta, (savingsTarget - savingsCurrent).coerceAtLeast(0.0))
-                            } else 0.0
-                            if (amountToAdd > 0.0) {
-                                savingsCurrent = (savingsCurrent + amountToAdd).coerceAtMost(savingsTarget)
-                                savingsContributions.add(SavingsContribution(amount = amountToAdd))
-                                coroutineScope.launch {
-                                    snackbarHostState.currentSnackbarData?.dismiss()
-                                    snackbarHostState.showSnackbar(
-                                        message = txt(R.string.birikim_kumbarasina_eklendi, formatCurrency(amountToAdd)),
-                                        duration = SnackbarDuration.Short
-                                    )
-                                }
-                            }
-                        },
+                        onAddToSavings = { delta, fromBudget -> addToSavings(delta, fromBudget) },
                         onMarkRecurringPaid = { template ->
                             val paidItem = originalOf(template).copy(
                                 id = UUID.randomUUID().toString(),
@@ -1778,6 +1787,21 @@ fun GoFlowsMainScreen(
                         updateSharePrices(false)
                     }) { Text(txt(R.string.share_prices_ask_no), color = GoFlowsColors.textSecondary) }
                 }
+            )
+        }
+
+        if (showSavings) {
+            SavingsScreen(
+                current = savingsCurrent,
+                target = savingsTarget,
+                contributions = savingsContributions,
+                safeToSpend = savingsSafeToSpend,
+                onBack = { showSavings = false },
+                onUpdateGoal = { newTarget, newCurrent ->
+                    if (newTarget.isFinite() && newTarget >= 0.0) savingsTarget = newTarget
+                    if (newCurrent.isFinite() && newCurrent >= 0.0) savingsCurrent = newCurrent
+                },
+                onAddToSavings = { delta, fromBudget -> addToSavings(delta, fromBudget) }
             )
         }
 

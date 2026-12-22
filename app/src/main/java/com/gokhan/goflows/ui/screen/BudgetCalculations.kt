@@ -67,8 +67,9 @@ internal fun computeMonthBudgetSnapshot(
             }
     }
 
+    // Yalnızca bütçeden düşülen birikimler harcanabilir tutarı azaltır.
     val savingsAllocated = savingsContributions
-        .filter { yearMonthOf(it.timestampMillis) == (year to month) }
+        .filter { it.fromBudget && yearMonthOf(it.timestampMillis) == (year to month) }
         .sumOf { it.amount }
     val safeToSpend = income - fixedExpense - variableExpense - unpaidReserve - savingsAllocated
 

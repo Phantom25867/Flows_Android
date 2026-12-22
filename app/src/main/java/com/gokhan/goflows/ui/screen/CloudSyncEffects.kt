@@ -163,8 +163,17 @@ internal fun CloudSyncEffects(
             readLocal = { localContributions() },
             applyLocal = { upserts, deletes ->
                 val replaced = upserts.map { it.id }.toSet() + deletes
+                // Buluttan gelen kayıt bütçe bayrağını taşımaz; aynı kimlikli yerel kaydın bayrağı korunur.
+                val localFlags = savingsContributions.associate { it.id to it.fromBudget }
                 val merged = savingsContributions.filter { it.id !in replaced } +
-                    upserts.map { SavingsContribution(id = it.id, amount = it.amount, timestampMillis = it.timestampMillis) }
+                    upserts.map {
+                        SavingsContribution(
+                            id = it.id,
+                            amount = it.amount,
+                            timestampMillis = it.timestampMillis,
+                            fromBudget = localFlags[it.id] ?: true
+                        )
+                    }
                 savingsContributions.clear()
                 savingsContributions.addAll(merged.sortedBy { it.timestampMillis })
                 emptySet()

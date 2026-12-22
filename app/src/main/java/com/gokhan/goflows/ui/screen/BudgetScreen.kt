@@ -60,7 +60,7 @@ fun ButceContent(
     onUpdateSavingsTarget: (Double) -> Unit,
     onUpdateSavingsCurrent: (Double) -> Unit,
     onUpdateCategoryLimit: (TransactionCategory, Double) -> Unit,
-    onAddToSavings: (Double) -> Unit,
+    onAddToSavings: (amount: Double, fromBudget: Boolean) -> Unit,
     onMarkRecurringPaid: (TransactionItem) -> Unit,
     onQuickAddExpenseForCategory: (TransactionCategory) -> Unit,
     focusSection: BudgetSection? = null,
@@ -74,8 +74,8 @@ fun ButceContent(
     var editingCategory by remember { mutableStateOf<TransactionCategory?>(null) }
     var showSavingsTargetDialog by remember { mutableStateOf(false) }
     var showMonthlyLimitDialog by remember { mutableStateOf(false) }
-    var savingsTargetDraft by remember(savingsTarget) { mutableStateOf(formatAmountForInput(savingsTarget)) }
-    var savingsCurrentDraft by remember(savingsCurrent) { mutableStateOf(formatAmountForInput(savingsCurrent)) }
+    // Önerilen birikim tutarı; "bütçeden düşülsün mü" sorusu cevaplanana kadar bekler.
+    var pendingBoost by remember { mutableStateOf<Double?>(null) }
 
     val isCurrentMonth = selectedYear == currentPeriod.first && selectedMonth == currentPeriod.second
     val monthTransactions = remember(transactions.toList(), selectedYear, selectedMonth) {
@@ -224,60 +224,6 @@ fun ButceContent(
                             fontSize = 11.sp
                         )
                     }
-                    // "Düzenle": limiti düzenlenecek kategoriyi seçtiren menü.
-                    var showLimitCategoryMenu by remember { mutableStateOf(false) }
-                    Box {
-                        Surface(
-                            onClick = { showLimitCategoryMenu = true },
-                            shape = RoundedCornerShape(10.dp),
-                            color = GoFlowsColors.surface,
-                            border = BorderStroke(1.dp, GoFlowsColors.divider)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    Icons.Default.Tune,
-                                    contentDescription = null,
-                                    tint = GoFlowsColors.accent,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Spacer(Modifier.width(5.dp))
-                                Text(
-                                    text = txt(R.string.duzenle),
-                                    color = GoFlowsColors.textSecondary,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                        DropdownMenu(
-                            expanded = showLimitCategoryMenu,
-                            onDismissRequest = { showLimitCategoryMenu = false },
-                            containerColor = GoFlowsColors.card
-                        ) {
-                            expenseCategories.forEach { category ->
-                                val limit = categoryLimits[category]
-                                DropdownMenuItem(
-                                    leadingIcon = {
-                                        Icon(category.icon, contentDescription = null, tint = category.accentColor, modifier = Modifier.size(18.dp))
-                                    },
-                                    text = {
-                                        Text(
-                                            if (limit != null) "${category.label} · ${formatCurrency(limit, showDecimals = false)}" else txt(R.string.limit_yok, category.label),
-                                            color = GoFlowsColors.textPrimary,
-                                            fontSize = 14.sp
-                                        )
-                                    },
-                                    onClick = {
-                                        showLimitCategoryMenu = false
-                                        editingCategory = category
-                                    }
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -327,14 +273,10 @@ fun ButceContent(
                 SavingsGoalBudgetCard(
                     current = savingsCurrent,
                     target = savingsTarget,
-                    suggestedBoost = if (isCurrentMonth && safeToSpend > 0.0) {
-                        minOf(
-                            if (safeToSpend >= 1000.0) 500.0 else 250.0,
-                            safeToSpend,
-                            (savingsTarget - savingsCurrent).coerceAtLeast(0.0)
-                        )
+                    suggestedBoost = if (isCurrentMonth) {
+                        savingsSuggestedBoost(safeToSpend, savingsCurrent, savingsTarget)
                     } else 0.0,
-                    onBoostClick = { amount -> onAddToSavings(amount) },
+                    onBoostClick = { amount -> pendingBoost = amount },
                     onEditTarget = { showSavingsTargetDialog = true }
                 )
             }
@@ -372,61 +314,26 @@ fun ButceContent(
         }
 
         if (showSavingsTargetDialog) {
-            val parsedTarget = parseMoneyInput(savingsTargetDraft, allowZero = true)
-            val parsedCurrent = parseMoneyInput(savingsCurrentDraft, allowZero = true)
-            KeyboardAwareDialog(
-                onDismissRequest = { showSavingsTargetDialog = false },
-                containerColor = GoFlowsColors.card,
-                title = { Text(txt(R.string.birikim_bilgileri), color = GoFlowsColors.textPrimary, fontWeight = FontWeight.Bold) },
-                text = {
-                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedTextField(
-                            value = savingsCurrentDraft,
-                            onValueChange = { savingsCurrentDraft = it.take(16) },
-                            singleLine = true,
-                            label = { Text(txt(R.string.mevcut_birikim, CurrencyPreference.symbol)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = GoFlowsColors.textPrimary,
-                                unfocusedTextColor = GoFlowsColors.textPrimary,
-                                focusedBorderColor = GoFlowsColors.accent,
-                                unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.accent,
-                                unfocusedLabelColor = GoFlowsColors.textSecondary
-                            )
-                        )
-                        OutlinedTextField(
-                            value = savingsTargetDraft,
-                            onValueChange = { savingsTargetDraft = it.take(16) },
-                            singleLine = true,
-                            label = { Text(txt(R.string.hedef_tutar, CurrencyPreference.symbol)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = GoFlowsColors.textPrimary,
-                                unfocusedTextColor = GoFlowsColors.textPrimary,
-                                focusedBorderColor = GoFlowsColors.accent,
-                                unfocusedBorderColor = GoFlowsColors.divider,
-                                focusedLabelColor = GoFlowsColors.accent,
-                                unfocusedLabelColor = GoFlowsColors.textSecondary
-                            )
-                        )
-                    }
+            SavingsTargetDialog(
+                current = savingsCurrent,
+                target = savingsTarget,
+                onSave = { newTarget, newCurrent ->
+                    onUpdateSavingsTarget(newTarget)
+                    onUpdateSavingsCurrent(newCurrent)
+                    showSavingsTargetDialog = false
                 },
-                confirmButton = {
-                    TextButton(
-                        enabled = parsedTarget != null && parsedCurrent != null,
-                        onClick = {
-                            parsedTarget?.let(onUpdateSavingsTarget)
-                            parsedCurrent?.let(onUpdateSavingsCurrent)
-                            showSavingsTargetDialog = false
-                        }
-                    ) { Text(txt(R.string.kaydet), color = GoFlowsColors.accent, fontWeight = FontWeight.Bold) }
+                onDismiss = { showSavingsTargetDialog = false }
+            )
+        }
+
+        pendingBoost?.let { amount ->
+            SavingsSourceDialog(
+                amount = amount,
+                onChoose = { fromBudget ->
+                    pendingBoost = null
+                    onAddToSavings(amount, fromBudget)
                 },
-                dismissButton = {
-                    TextButton(onClick = { showSavingsTargetDialog = false }) {
-                        Text(txt(R.string.vazgec), color = GoFlowsColors.textSecondary)
-                    }
-                }
+                onDismiss = { pendingBoost = null }
             )
         }
     }
@@ -822,6 +729,13 @@ internal fun CategoryLimitEditorSheet(
     var sliderLimit by remember { mutableFloatStateOf(initialLimit.toFloat().coerceIn(scale.step, scale.max)) }
     var textLimit by remember { mutableStateOf(formatAmountForInput(initialLimit)) }
 
+    // Kaydırıcı, artır/azalt düğmeleri ve hazır tutarlar aynı değeri güncellesin.
+    fun setSliderLimit(value: Float) {
+        val clamped = value.coerceIn(scale.step, scale.max)
+        sliderLimit = clamped
+        textLimit = formatAmountForInput(clamped.toDouble())
+    }
+
     // Eskiden yalnızca rakam kabul ediliyordu: "60.000,50" yazınca 6000050 oluyordu ve kaydırıcının
     // üst sınırını aşan limit kaydedilemiyordu. Artık diğer tutar alanları gibi ayraçlar okunur.
     val parsed = parseMoneyInput(textLimit)?.let { roundToCurrency(it, CurrencyPreference.main) }
@@ -888,20 +802,31 @@ internal fun CategoryLimitEditorSheet(
             )
         )
 
-        Slider(
-            value = sliderLimit,
-            onValueChange = {
-                val stepped = (it / scale.step).roundToInt() * scale.step
-                sliderLimit = stepped
-                textLimit = formatAmountForInput(stepped.toDouble())
-            },
-            valueRange = scale.step..scale.max,
-            colors = SliderDefaults.colors(
-                thumbColor = category.accentColor,
-                activeTrackColor = category.accentColor,
-                inactiveTrackColor = GoFlowsColors.surface
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(
+                onClick = { setSliderLimit(sliderLimit - scale.step) },
+                enabled = sliderLimit > scale.step
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = txt(R.string.limit_azalt), tint = category.accentColor)
+            }
+            Slider(
+                value = sliderLimit,
+                onValueChange = { setSliderLimit((it / scale.step).roundToInt() * scale.step) },
+                modifier = Modifier.weight(1f),
+                valueRange = scale.step..scale.max,
+                colors = SliderDefaults.colors(
+                    thumbColor = category.accentColor,
+                    activeTrackColor = category.accentColor,
+                    inactiveTrackColor = GoFlowsColors.surface
+                )
             )
-        )
+            IconButton(
+                onClick = { setSliderLimit(sliderLimit + scale.step) },
+                enabled = sliderLimit < scale.max
+            ) {
+                Icon(Icons.Default.Add, contentDescription = txt(R.string.limit_artir), tint = category.accentColor)
+            }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -912,10 +837,7 @@ internal fun CategoryLimitEditorSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable {
-                            sliderLimit = preset.toFloat()
-                            textLimit = formatAmountForInput(preset)
-                        },
+                        .clickable { setSliderLimit(preset.toFloat()) },
                     shape = RoundedCornerShape(10.dp),
                     color = GoFlowsColors.surface,
                     border = BorderStroke(1.dp, GoFlowsColors.divider)

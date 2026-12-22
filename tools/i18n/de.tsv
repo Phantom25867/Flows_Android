@@ -857,3 +857,15 @@ misafir_aciklama	Kein Konto nötig. Deine Daten bleiben auf diesem Gerät und fu
 misafir_ad_alani	Benutzername oder Name
 misafir_devam_et	Als Gast fortfahren
 misafir_modunda_kapali	Im Gastmodus aus
+birikim_ekle_btn	Sparen hinzufügen
+birikim_once_hedef	Lege zuerst ein Sparziel fest.
+birikim_gecmisi	Sparverlauf
+birikim_gecmisi_bos	Noch keine Ersparnisse hinzugefügt.
+birikim_ekle_tutar	Betrag (%1$s)
+birikim_kaynak_sor	Soll dieser Betrag vom Hauptbudget abgezogen werden?
+birikim_kaynak_butce	Ja, vom Budget abziehen
+birikim_kaynak_disari	Nein, nicht im Budget
+birikim_etiket_butce	Aus Budget
+birikim_etiket_disari	Außerhalb des Budgets
+limit_artir	Limit erhöhen
+limit_azalt	Limit verringern

@@ -874,3 +874,15 @@ misafir_aciklama	Aucun compte requis. Vos données restent sur cet appareil et f
 misafir_ad_alani	Pseudo ou nom
 misafir_devam_et	Continuer en invité
 misafir_modunda_kapali	Désactivé en mode invité
+birikim_ekle_btn	Ajouter une épargne
+birikim_once_hedef	Définis d'abord un objectif d'épargne.
+birikim_gecmisi	Historique d'épargne
+birikim_gecmisi_bos	Aucune épargne ajoutée pour l'instant.
+birikim_ekle_tutar	Montant à ajouter (%1$s)
+birikim_kaynak_sor	Ce montant doit-il être déduit du budget principal ?
+birikim_kaynak_butce	Oui, déduire du budget
+birikim_kaynak_disari	Non, hors budget
+birikim_etiket_butce	Du budget
+birikim_etiket_disari	Hors budget
+limit_artir	Augmenter la limite
+limit_azalt	Réduire la limite

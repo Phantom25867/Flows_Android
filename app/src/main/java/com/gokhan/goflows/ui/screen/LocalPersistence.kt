@@ -195,10 +195,16 @@ internal fun decodeCategoryLimits(prefs: SharedPreferences): Map<TransactionCate
 internal fun readSavedMoney(prefs: SharedPreferences, key: String, defaultValue: Double): Double =
     prefs.getString(key, null)?.toDoubleOrNull()?.takeIf { it.isFinite() && it >= 0.0 } ?: defaultValue
 
+/**
+ * Birikim eklemesi. [fromBudget] true ise tutar ana bütçeden (harcanabilir tutardan) düşer;
+ * false ise yalnızca birikime eklenir. Eski kayıtlar bütçeden düşülmüş sayılır.
+ * Bu alan şimdilik buluta gönderilmez (Firestore kuralları yalnızca bilinen alanlara izin veriyor).
+ */
 data class SavingsContribution(
     val id: String = UUID.randomUUID().toString(),
     val amount: Double,
-    val timestampMillis: Long = System.currentTimeMillis()
+    val timestampMillis: Long = System.currentTimeMillis(),
+    val fromBudget: Boolean = true
 )
 
 internal fun encodeSavingsContributions(items: List<SavingsContribution>): String = JSONArray().apply {
@@ -207,6 +213,7 @@ internal fun encodeSavingsContributions(items: List<SavingsContribution>): Strin
             put("id", item.id)
             put("amount", item.amount)
             put("timestampMillis", item.timestampMillis)
+            put("fromBudget", item.fromBudget)
         })
     }
 }.toString()
@@ -222,7 +229,14 @@ internal fun decodeSavingsContributions(prefs: SharedPreferences): List<SavingsC
                 val amount = normalizeMoney(item.optDouble("amount", Double.NaN)) ?: continue
                 val id = item.optString("id").takeIf { it.isNotBlank() } ?: UUID.randomUUID().toString()
                 if (!seen.add(id)) continue
-                add(SavingsContribution(id, amount, item.optLong("timestampMillis", System.currentTimeMillis())))
+                add(
+                    SavingsContribution(
+                        id = id,
+                        amount = amount,
+                        timestampMillis = item.optLong("timestampMillis", System.currentTimeMillis()),
+                        fromBudget = item.optBoolean("fromBudget", true)
+                    )
+                )
             }
         }
     }.getOrDefault(emptyList())

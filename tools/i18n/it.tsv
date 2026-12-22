@@ -874,3 +874,15 @@ misafir_aciklama	Non serve un account. I tuoi dati restano su questo dispositivo
 misafir_ad_alani	Nome utente o nome
 misafir_devam_et	Continua come ospite
 misafir_modunda_kapali	Disattivato in modalità ospite
+birikim_ekle_btn	Aggiungi risparmio
+birikim_once_hedef	Imposta prima un obiettivo di risparmio.
+birikim_gecmisi	Cronologia dei risparmi
+birikim_gecmisi_bos	Nessun risparmio aggiunto.
+birikim_ekle_tutar	Importo da aggiungere (%1$s)
+birikim_kaynak_sor	Questo importo va detratto dal budget principale?
+birikim_kaynak_butce	Sì, detrai dal budget
+birikim_kaynak_disari	No, fuori dal budget
+birikim_etiket_butce	Dal budget
+birikim_etiket_disari	Fuori dal budget
+limit_artir	Aumenta limite
+limit_azalt	Riduci limite

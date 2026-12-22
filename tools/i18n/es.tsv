@@ -874,3 +874,15 @@ misafir_aciklama	No necesitas cuenta. Tus datos se guardan solo en este disposit
 misafir_ad_alani	Nombre de usuario o nombre
 misafir_devam_et	Continuar como invitado
 misafir_modunda_kapali	Desactivado en modo invitado
+birikim_ekle_btn	Añadir ahorro
+birikim_once_hedef	Define primero una meta de ahorro.
+birikim_gecmisi	Historial de ahorro
+birikim_gecmisi_bos	Aún no hay ahorros.
+birikim_ekle_tutar	Importe a añadir (%1$s)
+birikim_kaynak_sor	¿Debe descontarse este importe del presupuesto principal?
+birikim_kaynak_butce	Sí, descontar del presupuesto
+birikim_kaynak_disari	No, fuera del presupuesto
+birikim_etiket_butce	Del presupuesto
+birikim_etiket_disari	Fuera del presupuesto
+limit_artir	Aumentar límite
+limit_azalt	Reducir límite

@@ -826,6 +826,18 @@
     <string name="misafir_ad_alani">ユーザー名または名前</string>
     <string name="misafir_devam_et">ゲストとして続行</string>
     <string name="misafir_modunda_kapali">ゲストモードでは利用不可</string>
+    <string name="birikim_ekle_btn">貯金を追加</string>
+    <string name="birikim_once_hedef">まず貯金目標を設定してください。</string>
+    <string name="birikim_gecmisi">貯金の履歴</string>
+    <string name="birikim_gecmisi_bos">まだ貯金はありません。</string>
+    <string name="birikim_ekle_tutar">追加する金額（%1$s）</string>
+    <string name="birikim_kaynak_sor">この金額をメインの予算から差し引きますか？</string>
+    <string name="birikim_kaynak_butce">はい、予算から差し引く</string>
+    <string name="birikim_kaynak_disari">いいえ、予算の外</string>
+    <string name="birikim_etiket_butce">予算から</string>
+    <string name="birikim_etiket_disari">予算の外</string>
+    <string name="limit_artir">上限を増やす</string>
+    <string name="limit_azalt">上限を減らす</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定支払いは期日の%1$s日前にお知らせします</item>
     </plurals>

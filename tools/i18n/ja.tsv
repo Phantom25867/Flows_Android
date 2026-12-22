@@ -840,3 +840,15 @@ misafir_aciklama	アカウントは不要です。データはこの端末にの
 misafir_ad_alani	ユーザー名または名前
 misafir_devam_et	ゲストとして続行
 misafir_modunda_kapali	ゲストモードでは利用不可
+birikim_ekle_btn	貯金を追加
+birikim_once_hedef	まず貯金目標を設定してください。
+birikim_gecmisi	貯金の履歴
+birikim_gecmisi_bos	まだ貯金はありません。
+birikim_ekle_tutar	追加する金額（%1$s）
+birikim_kaynak_sor	この金額をメインの予算から差し引きますか？
+birikim_kaynak_butce	はい、予算から差し引く
+birikim_kaynak_disari	いいえ、予算の外
+birikim_etiket_butce	予算から
+birikim_etiket_disari	予算の外
+limit_artir	上限を増やす
+limit_azalt	上限を減らす
