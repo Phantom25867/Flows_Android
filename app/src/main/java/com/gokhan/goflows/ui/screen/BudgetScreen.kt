@@ -62,7 +62,6 @@ fun ButceContent(
     onUpdateCategoryLimit: (TransactionCategory, Double) -> Unit,
     onAddToSavings: (amount: Double, fromBudget: Boolean) -> Unit,
     onMarkRecurringPaid: (TransactionItem) -> Unit,
-    onQuickAddExpenseForCategory: (TransactionCategory) -> Unit,
     focusSection: BudgetSection? = null,
     onFocusHandled: () -> Unit = {}
 ) {
@@ -238,8 +237,7 @@ fun ButceContent(
                         category = category,
                         spent = spent,
                         limit = limit,
-                        onClick = { editingCategory = category },
-                        onQuickAddClick = { onQuickAddExpenseForCategory(category) }
+                        onClick = { editingCategory = category }
                     )
                     // Özel kategorilerin harcaması "Diğer" limitine sayılır; hangi
                     // kategoriden ne kadar geldiği burada adıyla gösterilir.
@@ -566,8 +564,7 @@ internal fun CategoryBudgetCard(
     category: TransactionCategory,
     spent: Double,
     limit: Double?,
-    onClick: () -> Unit,
-    onQuickAddClick: () -> Unit
+    onClick: () -> Unit
 ) {
     val hasLimit = limit != null && limit > 0.0
     val ratio = if (hasLimit) (spent / limit!!).toFloat() else 0f
@@ -656,20 +653,6 @@ internal fun CategoryBudgetCard(
                     )
                 }
 
-                IconButton(
-                    onClick = onQuickAddClick,
-                    modifier = Modifier
-                        .size(32.dp)
-                        .clip(CircleShape)
-                        .background(GoFlowsColors.surface)
-                ) {
-                    Icon(
-                        Icons.Default.Add,
-                        contentDescription = txt(R.string.harcamasi_ekle, category.label),
-                        tint = GoFlowsColors.textPrimary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
             }
 
             if (hasLimit) {

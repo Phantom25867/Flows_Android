@@ -1264,16 +1264,6 @@ fun GoFlowsMainScreen(
                                 )
                             }
                         },
-                        onQuickAddExpenseForCategory = { cat ->
-                            editorFromAiFlow = false
-                            editingTransaction = TransactionItem(
-                                title = "",
-                                amount = 0.0,
-                                type = TransactionType.EXPENSE,
-                                category = cat
-                            )
-                            editorInitialType = null
-                        },
                         focusSection = budgetFocus,
                         onFocusHandled = { budgetFocus = null }
                     )
