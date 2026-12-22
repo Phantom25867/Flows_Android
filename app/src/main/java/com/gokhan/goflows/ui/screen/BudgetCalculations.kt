@@ -52,9 +52,10 @@ internal fun computeMonthBudgetSnapshot(
     transactions: List<TransactionItem>,
     savingsContributions: List<SavingsContribution>,
     year: Int,
-    month: Int
+    month: Int,
+    /** Hesap anı; testlerde (ortak bütçe test verisi) sabit verilir. */
+    nowMillis: Long = System.currentTimeMillis()
 ): MonthBudgetSnapshot {
-    val nowMillis = System.currentTimeMillis()
     val isCurrentMonth = yearMonthOf(nowMillis) == (year to month)
     val monthTransactions = transactions.filter { yearMonthOf(it.timestampMillis) == (year to month) }
     val monthExpenses = monthTransactions.filter { it.type == TransactionType.EXPENSE }
