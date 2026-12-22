@@ -48,6 +48,13 @@ internal fun CloudSyncEffects(
     roomInitialized: Boolean,
     transactions: SnapshotStateList<TransactionItem>,
     categoryLimits: SnapshotStateMap<TransactionCategory, Double>,
+    /**
+     * Telefonda limit konamayan (özel ya da bilinmeyen) kategorilerin buluttaki limitleri (kimlik → tutar).
+     * Ekrana alınmazlar ama buluta yazılan bütçede korunurlar; yoksa telefon web'de konan bu limitleri
+     * silerdi. Ana ekranda tutulur, çünkü ana para birimi değişince yerleşik limitlerle birlikte çevrilir.
+     * Değişmesi bütçe yazımını tetikler. [generation] değişince yeni (boş) bir harita verilmelidir.
+     */
+    foreignLimits: SnapshotStateMap<String, Double>,
     savingsTarget: Double,
     onSavingsTargetChange: (Double) -> Unit,
     savingsCurrent: Double,
@@ -96,12 +103,8 @@ internal fun CloudSyncEffects(
     var settingsServerSeen by remember(viewModel, generation) { mutableStateOf(false) }
     var dismissalsServerSeen by remember(viewModel, generation) { mutableStateOf(false) }
 
-    // Telefonda limit konamayan (özel ya da bilinmeyen) kategorilerin buluttaki limitleri. Ekrana
-    // alınmazlar ama buluta yazılan bütçede korunurlar; yoksa telefon web'de konan bu limitleri silerdi.
-    val foreignLimits = remember(viewModel, generation) { mutableMapOf<String, Double>() }
-
     fun localBudget() = CloudModels.Budget(
-        categoryLimits = foreignLimits + categoryLimits.toMap().mapKeys { it.key.id },
+        categoryLimits = foreignLimits.toMap() + categoryLimits.toMap().mapKeys { it.key.id },
         savingsTarget = latestTarget,
         savingsCurrent = latestCurrent,
         monthlyLimit = latestMonthlyLimit
@@ -201,8 +204,11 @@ internal fun CloudSyncEffects(
                 val limits = remote.categoryLimits.mapNotNull { (id, amount) ->
                     TransactionCategory.fromId(id)?.takeIf { it.canHaveLimit }?.let { it to amount }
                 }.toMap()
-                foreignLimits.clear()
-                foreignLimits.putAll(remote.categoryLimits.filterKeys { id -> TransactionCategory.fromId(id)?.canHaveLimit != true })
+                val foreign = remote.categoryLimits.filterKeys { id -> TransactionCategory.fromId(id)?.canHaveLimit != true }
+                if (foreignLimits.toMap() != foreign) {
+                    foreignLimits.clear()
+                    foreignLimits.putAll(foreign)
+                }
                 if (categoryLimits.toMap() != limits) {
                     categoryLimits.clear()
                     categoryLimits.putAll(limits)
@@ -297,7 +303,7 @@ internal fun CloudSyncEffects(
     LaunchedEffect(active, generation, savingsContributions.toList()) {
         if (active) contributionMirror.onLocal(localContributions())
     }
-    LaunchedEffect(active, generation, categoryLimits.toMap(), savingsTarget, savingsCurrent, monthlyLimit) {
+    LaunchedEffect(active, generation, categoryLimits.toMap(), foreignLimits.toMap(), savingsTarget, savingsCurrent, monthlyLimit) {
         if (!active) return@LaunchedEffect
         delay(CLOUD_PUSH_DEBOUNCE_MS)
         budgetMirror.onLocal(localBudget())

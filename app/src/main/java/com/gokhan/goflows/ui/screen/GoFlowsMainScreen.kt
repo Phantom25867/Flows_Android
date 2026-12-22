@@ -485,6 +485,8 @@ fun GoFlowsMainScreen(
         delay(5_000)
         cloudSettingsChecked = true
     }
+    // Web'de özel kategorilere konan limitler (yalnız bulut bütçesinde tutulur; ana birim değişince çevrilir).
+    val foreignCategoryLimits = remember(cloudSyncGeneration) { mutableStateMapOf<String, Double>() }
     CloudSyncEffects(
         autoRecordSync = autoRecordSync,
         viewModel = transactionViewModel,
@@ -493,6 +495,7 @@ fun GoFlowsMainScreen(
         roomInitialized = roomInitialized,
         transactions = transactions,
         categoryLimits = categoryLimits,
+        foreignLimits = foreignCategoryLimits,
         savingsTarget = savingsTarget,
         onSavingsTargetChange = { savingsTarget = it },
         savingsCurrent = savingsCurrent,
@@ -1117,6 +1120,10 @@ fun GoFlowsMainScreen(
 
         categoryLimits.keys.toList().forEach { key ->
             categoryLimits[key]?.let { categoryLimits[key] = convertSetting(it) }
+        }
+        // Web'de özel kategorilere konan limitler de aynı kurla çevrilir (iOS ile aynı).
+        foreignCategoryLimits.keys.toList().forEach { key ->
+            foreignCategoryLimits[key]?.let { foreignCategoryLimits[key] = convertSetting(it) }
         }
         savingsTarget = convertSetting(savingsTarget)
         savingsCurrent = convertSetting(savingsCurrent)
