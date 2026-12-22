@@ -255,6 +255,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 
 import androidx.compose.ui.text.input.KeyboardType
 
@@ -440,18 +441,12 @@ fun SettingsScreen(
     var showHorizonDialog by remember { mutableStateOf(false) }
     var showBudgetDialog by remember { mutableStateOf(false) }
     var showReminderTimeDialog by remember { mutableStateOf(false) }
-    var isRegionalSettingsExpanded by remember { mutableStateOf(false) }
     var isBudgetSettingsExpanded by remember { mutableStateOf(false) }
     var isPrivacyExpanded by remember { mutableStateOf(false) }
     var isBackupExpanded by remember { mutableStateOf(false) }
     var isAccountExpanded by remember { mutableStateOf(false) }
-    var isGeneralExpanded by remember { mutableStateOf(true) }
-    var isBudgetExpanded by remember { mutableStateOf(true) }
-    var isPrivacySectionExpanded by remember { mutableStateOf(true) }
-    var isDataExpanded by remember { mutableStateOf(true) }
-    var isAppearanceExpanded by remember { mutableStateOf(true) }
     var isThemeExpanded by remember { mutableStateOf(false) }
-    var isAboutExpanded by remember { mutableStateOf(true) }
+    var isAboutExpanded by remember { mutableStateOf(false) }
     var isSourcesExpanded by remember { mutableStateOf(false) }
     var showCurrencyDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
@@ -876,12 +871,10 @@ fun SettingsScreen(
 
 
                         Column(
-
                             modifier = Modifier
-
                                 .weight(1f)
-
-                                .then(if (LocalGuestLocked.current) Modifier else Modifier.clickable { showProfileEdit = true })
+                                .then(if (LocalGuestLocked.current) Modifier else Modifier.clickable { showProfileEdit = true }),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
 
                             Text(
@@ -893,26 +886,11 @@ fun SettingsScreen(
                                 fontSize = 16.sp,
 
                                 fontWeight = FontWeight.Bold,
-
+                                textAlign = TextAlign.Center,
                                 maxLines = 1,
-
                                 overflow = TextOverflow.Ellipsis
-
                             )
-
-                            Spacer(Modifier.height(2.dp))
-
-                            if (LocalGuestLocked.current) GuestLockHint() else Text(
-                                text = profileEmail,
-                                color = GoFlowsColors.textSecondary,
-
-                                fontSize = 12.sp,
-
-                                maxLines = 1,
-
-                                overflow = TextOverflow.Ellipsis
-
-                            )
+                            if (LocalGuestLocked.current) GuestLockHint()
 
                         }
 
@@ -969,102 +947,43 @@ fun SettingsScreen(
             // GÖRÜNÜM: tema modu + renk teması
             // -----------------------------------------------------------------
             item {
-                SettingsSectionHeader(
-                    title = txt(R.string.gorunum),
-                    expanded = isAppearanceExpanded,
-                    onClick = { isAppearanceExpanded = !isAppearanceExpanded }
-                )
-            }
-            if (isAppearanceExpanded) {
-                item {
-                    SettingsCard {
-                        // Diğer kartlar gibi: kapalıyken özet, dokununca altına açılan panel.
-                        SettingsExpandableRow(
-                            icon = Icons.Default.Palette,
-                            title = txt(R.string.tema),
-                            subtitle = txt(R.string.tema_aciklama),
-                            summary = "${txt(ThemeState.mode.labelRes)} • ${txt(ThemeState.theme.labelRes)}",
-                            expanded = isThemeExpanded,
-                            onToggle = { isThemeExpanded = !isThemeExpanded }
-                        ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            SettingsFieldLabel(txt(R.string.tema_modu))
-                            ThemeModeSelector(
-                                selected = ThemeState.mode,
-                                onSelect = { ThemeState.setMode(context, it) }
-                            )
-                            if (LocalGuestLocked.current) GuestLockHint(modifier = Modifier.padding(top = 6.dp))
-                            Spacer(Modifier.height(18.dp))
-                            SettingsFieldLabel(txt(R.string.renk_temasi))
-                            ThemePickerGrid(
-                                selected = ThemeState.theme,
-                                dark = ThemeState.isDark,
-                                onSelect = {
-                                    // Zaten seçili temaya tekrar dokunmak başlığı daraltır.
-                                    if (it == ThemeState.theme) isThemeExpanded = false
-                                    else ThemeState.setTheme(context, it)
-                                }
-                            )
-                        }
-                        }
+                SettingsCard {
+                    // Diğer kartlar gibi: kapalıyken özet, dokununca altına açılan panel.
+                    SettingsExpandableRow(
+                        icon = Icons.Default.Palette,
+                        title = txt(R.string.tema),
+                        subtitle = txt(R.string.tema_aciklama),
+                        summary = "${txt(ThemeState.mode.labelRes)} • ${txt(ThemeState.theme.labelRes)}",
+                        expanded = isThemeExpanded,
+                        onToggle = { isThemeExpanded = !isThemeExpanded }
+                    ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        SettingsFieldLabel(txt(R.string.tema_modu))
+                        ThemeModeSelector(
+                            selected = ThemeState.mode,
+                            onSelect = { ThemeState.setMode(context, it) }
+                        )
+                        if (LocalGuestLocked.current) GuestLockHint(modifier = Modifier.padding(top = 6.dp))
+                        Spacer(Modifier.height(18.dp))
+                        SettingsFieldLabel(txt(R.string.renk_temasi))
+                        ThemePickerGrid(
+                            selected = ThemeState.theme,
+                            dark = ThemeState.isDark,
+                            onSelect = {
+                                // Zaten seçili temaya tekrar dokunmak başlığı daraltır.
+                                if (it == ThemeState.theme) isThemeExpanded = false
+                                else ThemeState.setTheme(context, it)
+                            }
+                        )
+                    }
                     }
                 }
+            
             }
 
             // -----------------------------------------------------------------
             // GENEL TERCİHLER
             // -----------------------------------------------------------------
-            item {
-                SettingsSectionHeader(
-                    title = txt(R.string.genel_tercihler),
-                    expanded = isGeneralExpanded,
-                    onClick = { isGeneralExpanded = !isGeneralExpanded }
-                )
-            }
-            if (isGeneralExpanded) {
-                item {
-                    SettingsCard {
-                        // Alt ayarlar girintili ayrı bir panelde gösterilir; böylece altındaki
-                        // ana satırlar alt seçenek gibi görünmez.
-                        SettingsExpandableRow(
-                            icon = Icons.Default.Language,
-                            title = txt(R.string.bolgesel_ayarlar),
-                            subtitle = txt(R.string.para_birimi_dil_ve),
-                            summary = "${currentCountry.displayName(uiLocale)} • ${currentCurrency.symbol}",
-                            expanded = isRegionalSettingsExpanded,
-                            onToggle = { isRegionalSettingsExpanded = !isRegionalSettingsExpanded }
-                        ) {
-                            SettingsSubRow(
-                                icon = Icons.Default.AccountBalanceWallet,
-                                title = txt(R.string.ana_para_birimi),
-                                subtitle = "${currentCurrency.symbol}  ${currentCurrency.displayName(uiLocale)} (${currentCurrency.code})",
-                                onClick = { showCurrencyDialog = true }
-                            )
-                            SettingsSubDivider()
-                            SettingsSubRow(
-                                icon = Icons.Default.CurrencyExchange,
-                                title = txt(R.string.doviz_kurlari),
-                                subtitle = ratesStatus.ifBlank { txt(R.string.farkli_para_birimindeki_islemler) },
-                                value = txt(R.string.yenile),
-                                onClick = onRefreshRates
-                            )
-                            SettingsSubDivider()
-                            SettingsSubRow(
-                                icon = Icons.Default.Translate,
-                                title = txt(R.string.uygulama_dili),
-                                subtitle = languageLabel(currentLanguage, context),
-                                onClick = { showLanguageDialog = true }
-                            )
-                            SettingsSubDivider()
-                            SettingsSubRow(
-                                icon = Icons.Default.Public,
-                                title = txt(R.string.ulke),
-                                subtitle = currentCountry.displayName(uiLocale),
-                                onClick = { showCountryDialog = true }
-                            )
-                        }
-                    }
-                }
                 item {
                     SettingsCard {
                         val enabledCount = listOf(
@@ -1139,54 +1058,52 @@ fun SettingsScreen(
                         }
                     }
                 }
+
+            item {
+                SettingsCard {
+                    SettingsNavRow(
+                        icon = Icons.Default.Translate,
+                        title = txt(R.string.uygulama_dili),
+                        subtitle = languageLabel(currentLanguage, context),
+                        onClick = { showLanguageDialog = true }
+                    )
+                }
+            }
+            item {
+                SettingsCard {
+                    SettingsNavRow(
+                        icon = Icons.Default.AccountBalanceWallet,
+                        title = txt(R.string.ana_para_birimi),
+                        subtitle = "${currentCurrency.symbol}  ${currentCurrency.displayName(uiLocale)} (${currentCurrency.code})",
+                        onClick = { showCurrencyDialog = true }
+                    )
+                }
+            }
+            item {
+                SettingsCard {
+                    SettingsNavRow(
+                        icon = Icons.Default.CurrencyExchange,
+                        title = txt(R.string.doviz_kurlari),
+                        subtitle = ratesStatus.ifBlank { txt(R.string.farkli_para_birimindeki_islemler) },
+                        value = txt(R.string.yenile),
+                        onClick = onRefreshRates
+                    )
+                }
+            }
+            item {
+                SettingsCard {
+                    SettingsNavRow(
+                        icon = Icons.Default.Public,
+                        title = txt(R.string.ulke),
+                        subtitle = currentCountry.displayName(uiLocale),
+                        onClick = { showCountryDialog = true }
+                    )
+                }
             }
 
             // -----------------------------------------------------------------
             // BÜTÇE
             // -----------------------------------------------------------------
-            item {
-                SettingsSectionHeader(
-                    title = txt(R.string.butce),
-                    expanded = isBudgetExpanded,
-                    onClick = { isBudgetExpanded = !isBudgetExpanded }
-                )
-            }
-            if (isBudgetExpanded) {
-                // Hesaplar ve Yatırımlar Genel Bakış kartı gizlense de buradan açılabilir.
-                if (onOpenAccounts != null || onOpenInvestments != null) {
-                    item {
-                        SettingsCard {
-                            if (onOpenAccounts != null) {
-                                SettingsNavRow(
-                                    icon = Icons.Default.AccountBalanceWallet,
-                                    title = txt(R.string.acc_title),
-                                    subtitle = txt(R.string.acc_card_desc),
-                                    onClick = onOpenAccounts
-                                )
-                            }
-                            if (onOpenInvestments != null) {
-                                SettingsNavRow(
-                                    icon = Icons.Default.Insights,
-                                    title = txt(R.string.inv_title),
-                                    subtitle = txt(R.string.inv_card_desc),
-                                    onClick = onOpenInvestments
-                                )
-                            }
-                        }
-                    }
-                }
-                if (onOpenFamily != null) {
-                    item {
-                        SettingsCard {
-                            SettingsNavRow(
-                                icon = Icons.Default.FamilyRestroom,
-                                title = txt(R.string.fam_title),
-                                subtitle = txt(R.string.fam_settings_subtitle),
-                                onClick = onOpenFamily
-                            )
-                        }
-                    }
-                }
                 item {
                     SettingsCard {
                         SettingsExpandableRow(
@@ -1225,263 +1142,284 @@ fun SettingsScreen(
                         }
                     }
                 }
+
+            // Hesaplar ve Yatırımlar Genel Bakış kartı gizlense de buradan açılabilir.
+            if (onOpenAccounts != null || onOpenInvestments != null) {
+                item {
+                    SettingsCard {
+                        if (onOpenAccounts != null) {
+                            SettingsNavRow(
+                                icon = Icons.Default.AccountBalanceWallet,
+                                title = txt(R.string.acc_title),
+                                subtitle = txt(R.string.acc_card_desc),
+                                onClick = onOpenAccounts
+                            )
+                        }
+                        if (onOpenInvestments != null) {
+                            SettingsNavRow(
+                                icon = Icons.Default.Insights,
+                                title = txt(R.string.inv_title),
+                                subtitle = txt(R.string.inv_card_desc),
+                                onClick = onOpenInvestments
+                            )
+                        }
+                    }
+                }
+            
+                if (onOpenFamily != null) {
+                    item {
+                        SettingsCard {
+                            SettingsNavRow(
+                                icon = Icons.Default.FamilyRestroom,
+                                title = txt(R.string.fam_title),
+                                subtitle = txt(R.string.fam_settings_subtitle),
+                                onClick = onOpenFamily
+                            )
+                        }
+                    }
+                }
             }
 
             // -----------------------------------------------------------------
             // GİZLİLİK
             // -----------------------------------------------------------------
             item {
-                SettingsSectionHeader(
-                    title = txt(R.string.gizlilik),
-                    expanded = isPrivacySectionExpanded,
-                    onClick = { isPrivacySectionExpanded = !isPrivacySectionExpanded }
-                )
-            }
-            if (isPrivacySectionExpanded) {
-                item {
-                    SettingsCard {
-                        SettingsExpandableRow(
+                SettingsCard {
+                    SettingsExpandableRow(
+                        icon = Icons.Default.VisibilityOff,
+                        title = txt(R.string.gizlilik),
+                        subtitle = txt(R.string.gizlilik_aciklama),
+                        summary = when {
+                            AppLock.enabled -> txt(R.string.kilit_etkin)
+                            state.hideBalances -> txt(R.string.gizli)
+                            else -> txt(R.string.gorunur)
+                        },
+                        expanded = isPrivacyExpanded,
+                        onToggle = { isPrivacyExpanded = !isPrivacyExpanded }
+                    ) {
+                        SettingsSubSwitchRow(
                             icon = Icons.Default.VisibilityOff,
-                            title = txt(R.string.gizlilik),
-                            subtitle = txt(R.string.gizlilik_aciklama),
-                            summary = when {
-                                AppLock.enabled -> txt(R.string.kilit_etkin)
-                                state.hideBalances -> txt(R.string.gizli)
-                                else -> txt(R.string.gorunur)
-                            },
-                            expanded = isPrivacyExpanded,
-                            onToggle = { isPrivacyExpanded = !isPrivacyExpanded }
-                        ) {
-                            SettingsSubSwitchRow(
-                                icon = Icons.Default.VisibilityOff,
-                                title = txt(R.string.bakiyeleri_gizle),
-                                subtitle = txt(R.string.ana_ekranda_tutarlari_olarak),
-                                checked = state.hideBalances,
-                                onCheckedChange = { checked ->
-                                    scope.launch { settingsPrefs.setHideBalances(checked) }
-                                }
-                            )
+                            title = txt(R.string.bakiyeleri_gizle),
+                            subtitle = txt(R.string.ana_ekranda_tutarlari_olarak),
+                            checked = state.hideBalances,
+                            onCheckedChange = { checked ->
+                                scope.launch { settingsPrefs.setHideBalances(checked) }
+                            }
+                        )
+                        SettingsSubDivider()
+                        SettingsSubSwitchRow(
+                            icon = Icons.Default.Warning,
+                            title = txt(R.string.cokme_raporlari),
+                            subtitle = txt(R.string.cokme_raporlari_aciklama),
+                            checked = state.crashReportsEnabled,
+                            onCheckedChange = { checked ->
+                                scope.launch { settingsPrefs.setCrashReportsEnabled(checked) }
+                            }
+                        )
+                        if (onSharePricesChange != null) {
                             SettingsSubDivider()
                             SettingsSubSwitchRow(
-                                icon = Icons.Default.Warning,
-                                title = txt(R.string.cokme_raporlari),
-                                subtitle = txt(R.string.cokme_raporlari_aciklama),
-                                checked = state.crashReportsEnabled,
-                                onCheckedChange = { checked ->
-                                    scope.launch { settingsPrefs.setCrashReportsEnabled(checked) }
-                                }
-                            )
-                            if (onSharePricesChange != null) {
-                                SettingsSubDivider()
-                                SettingsSubSwitchRow(
-                                    icon = Icons.Default.Storefront,
-                                    title = txt(R.string.share_prices_setting),
-                                    subtitle = txt(R.string.share_prices_setting_desc),
-                                    checked = sharePrices == true,
-                                    onCheckedChange = onSharePricesChange
-                                )
-                            }
-                            if (onPriceCityChange != null) {
-                                SettingsSubDivider()
-                                SettingsSubRow(
-                                    icon = Icons.Default.LocationOn,
-                                    title = txt(R.string.products_city),
-                                    subtitle = txt(R.string.products_city_hint),
-                                    value = priceCity ?: txt(R.string.products_all_cities),
-                                    onClick = { showPriceCityDialog = true }
-                                )
-                            }
-                            SettingsSubDivider()
-                            SettingsSubSwitchRow(
-                                icon = Icons.Default.Fingerprint,
-                                title = txt(R.string.uygulama_kilidi),
-                                subtitle = txt(R.string.uygulama_kilidi_aciklama),
-                                checked = AppLock.enabled,
-                                onCheckedChange = { checked ->
-                                    val activity = context as? FragmentActivity
-                                    when {
-                                        // Ekran kilidi kaldırılmışsa kilit doğrulamasız kapatılabilir.
-                                        !AppLock.isAvailable(context) -> if (checked) {
-                                            Toast.makeText(context, txt(R.string.uygulama_kilidi_kullanilamaz), Toast.LENGTH_LONG).show()
-                                        } else {
-                                            AppLock.setEnabled(context, false)
-                                        }
-                                        activity != null -> AppLock.authenticate(
-                                            activity = activity,
-                                            title = txt(R.string.kimligini_dogrula),
-                                            subtitle = txt(R.string.uygulama_kilidi)
-                                        ) { ok -> if (ok) AppLock.setEnabled(context, checked) }
-                                    }
-                                }
+                                icon = Icons.Default.Storefront,
+                                title = txt(R.string.share_prices_setting),
+                                subtitle = txt(R.string.share_prices_setting_desc),
+                                checked = sharePrices == true,
+                                onCheckedChange = onSharePricesChange
                             )
                         }
+                        if (onPriceCityChange != null) {
+                            SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = Icons.Default.LocationOn,
+                                title = txt(R.string.products_city),
+                                subtitle = txt(R.string.products_city_hint),
+                                value = priceCity ?: txt(R.string.products_all_cities),
+                                onClick = { showPriceCityDialog = true }
+                            )
+                        }
+                        SettingsSubDivider()
+                        SettingsSubSwitchRow(
+                            icon = Icons.Default.Fingerprint,
+                            title = txt(R.string.uygulama_kilidi),
+                            subtitle = txt(R.string.uygulama_kilidi_aciklama),
+                            checked = AppLock.enabled,
+                            onCheckedChange = { checked ->
+                                val activity = context as? FragmentActivity
+                                when {
+                                    // Ekran kilidi kaldırılmışsa kilit doğrulamasız kapatılabilir.
+                                    !AppLock.isAvailable(context) -> if (checked) {
+                                        Toast.makeText(context, txt(R.string.uygulama_kilidi_kullanilamaz), Toast.LENGTH_LONG).show()
+                                    } else {
+                                        AppLock.setEnabled(context, false)
+                                    }
+                                    activity != null -> AppLock.authenticate(
+                                        activity = activity,
+                                        title = txt(R.string.kimligini_dogrula),
+                                        subtitle = txt(R.string.uygulama_kilidi)
+                                    ) { ok -> if (ok) AppLock.setEnabled(context, checked) }
+                                }
+                            }
+                        )
                     }
                 }
+            
             }
 
             // -----------------------------------------------------------------
             // HESAP: yedekleme, Google Drive, oturum
             // -----------------------------------------------------------------
             item {
-                SettingsSectionHeader(
-                    title = txt(R.string.hesap),
-                    expanded = isDataExpanded,
-                    onClick = { isDataExpanded = !isDataExpanded }
-                )
-            }
-            if (isDataExpanded) {
-                item {
-                    SettingsCard(lockable = true) {
-                        SettingsExpandableRow(
-                            icon = Icons.Default.Backup,
-                            title = txt(R.string.yedekleme_ve_disa_aktarma),
-                            subtitle = backupTimeText,
-                            guestAllowed = true,
-                            expanded = isBackupExpanded,
-                            onToggle = { isBackupExpanded = !isBackupExpanded }
-                        ) {
-                            SettingsSubRow(
-                                icon = Icons.Default.Save,
-                                title = txt(R.string.yedek_olustur),
-                                subtitle = txt(R.string.tum_verilerini_json_dosyasi),
-                                onClick = {
-                                    scope.launch {
-                                        val json = onCreateBackup()
-                                        val ok = shareTextFile(
-                                            context = context,
-                                            fileName = "flows_yedek.json",
-                                            mime = "application/json",
-                                            content = json
-                                        )
-                                        // Paylaşım penceresi iptal edilebilir; "son yedek" yalnızca doğrulanan Drive yedeğinde yazılır.
-                                        if (!ok) {
-                                            Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
-                                }
-                            )
-                            SettingsSubDivider()
-                            SettingsSubRow(
-                                icon = Icons.Default.Email,
-                                title = txt(R.string.yedegi_eposta_ile_gonder),
-                                subtitle = profileEmail.ifBlank { txt(R.string.yedek_eposta_aciklama) },
-                                onClick = {
-                                    scope.launch {
-                                        val json = onCreateBackup()
-                                        val result = emailTextFile(
-                                            context = context,
-                                            to = profileEmail,
-                                            subject = txt(R.string.yedek_eposta_konu),
-                                            body = txt(R.string.yedek_eposta_metin),
-                                            fileName = DriveBackup.backupFileName(),
-                                            content = json
-                                        )
-                                        when (result) {
-                                            EmailResult.SENT -> Unit
-                                            EmailResult.NO_APP -> Toast.makeText(context, txt(R.string.eposta_uygulamasi_yok), Toast.LENGTH_LONG).show()
-                                            EmailResult.FAILED -> Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
-                                        }
-                                    }
-                                }
-                            )
-                            SettingsSubDivider()
-                            SettingsSubRow(
-                                icon = Icons.Default.CloudDownload,
-                                title = txt(R.string.yedekten_geri_yukle),
-                                subtitle = txt(R.string.daha_once_disa_aktarilan),
-                                onClick = {
-                                    restoreLauncher.launch(arrayOf("application/json", "*/*"))
-                                }
-                            )
-                            SettingsSubDivider()
-                            SettingsSubRow(
-                                icon = Icons.Default.Share,
-                                title = txt(R.string.csv_olarak_disa_aktar),
-                                    guestAllowed = true,
-                                subtitle = txtPlural(R.plurals.kayit_excel_uyumlu_csv, transactions.size),
-                                onClick = {
-                                    val csv = buildTransactionsCsv(
-                                        transactions = transactions,
-                                        customCategories = customCategories,
-                                        subCategoryName = { id ->
-                                            subCategoriesById[id]?.let { sub ->
-                                                if (sub.nameKey == "Diğer") txt(R.string.diger) else CategoryNameResolver.resolve(context, sub.nameKey)
-                                            }.orEmpty()
-                                        },
-                                        accountName = { id -> accountsById[id]?.displayName ?: id }
-                                    )
+                SettingsCard(lockable = true) {
+                    SettingsExpandableRow(
+                        icon = Icons.Default.Backup,
+                        title = txt(R.string.yedekleme_ve_disa_aktarma),
+                        subtitle = backupTimeText,
+                        guestAllowed = true,
+                        expanded = isBackupExpanded,
+                        onToggle = { isBackupExpanded = !isBackupExpanded }
+                    ) {
+                        SettingsSubRow(
+                            icon = Icons.Default.Save,
+                            title = txt(R.string.yedek_olustur),
+                            subtitle = txt(R.string.tum_verilerini_json_dosyasi),
+                            onClick = {
+                                scope.launch {
+                                    val json = onCreateBackup()
                                     val ok = shareTextFile(
                                         context = context,
-                                        fileName = "flows_transactions.csv",
-                                        mime = "text/csv",
-                                        content = csv
+                                        fileName = "flows_yedek.json",
+                                        mime = "application/json",
+                                        content = json
                                     )
+                                    // Paylaşım penceresi iptal edilebilir; "son yedek" yalnızca doğrulanan Drive yedeğinde yazılır.
                                     if (!ok) {
-                                        Toast.makeText(context, txt(R.string.csv_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
                                     }
                                 }
-                            )
-                            // Google Drive: bağlı değilse tek satır, bağlıysa yedekle / geri yükle / bağlantıyı kes.
-                            if (userPrefs != null) {
-                                val busyLabel = if (driveBusy) txt(R.string.drive_isleniyor) else null
-                                SettingsSubDivider()
-                                val email = driveEmail
-                                if (email == null) {
-                                    SettingsSubRow(
-                                        icon = Icons.Default.AddToDrive,
-                                        title = txt(R.string.drive_baglan),
-                                        subtitle = txt(R.string.drive_baglan_aciklama),
-                                        value = busyLabel,
-                                        onClick = { startDrive(DriveAction.CONNECT) }
+                            }
+                        )
+                        SettingsSubDivider()
+                        SettingsSubRow(
+                            icon = Icons.Default.Email,
+                            title = txt(R.string.yedegi_eposta_ile_gonder),
+                            subtitle = profileEmail.ifBlank { txt(R.string.yedek_eposta_aciklama) },
+                            onClick = {
+                                scope.launch {
+                                    val json = onCreateBackup()
+                                    val result = emailTextFile(
+                                        context = context,
+                                        to = profileEmail,
+                                        subject = txt(R.string.yedek_eposta_konu),
+                                        body = txt(R.string.yedek_eposta_metin),
+                                        fileName = DriveBackup.backupFileName(),
+                                        content = json
                                     )
-                                } else {
-                                    SettingsSubRow(
-                                        icon = Icons.Default.CloudUpload,
-                                        title = txt(R.string.drive_yedekle),
-                                        subtitle = if (driveLastBackup > 0L) {
-                                            txt(R.string.drive_son_yedek, email, formatLocalized("yMMMdjmm", driveLastBackup))
-                                        } else {
-                                            txt(R.string.drive_yedek_yok, email)
-                                        },
-                                        value = busyLabel,
-                                        onClick = { startDrive(DriveAction.BACKUP) }
-                                    )
-                                    SettingsSubDivider()
-                                    SettingsSubSwitchRow(
-                                        icon = Icons.Default.CloudSync,
-                                        title = txt(R.string.drive_otomatik_yedek),
-                                        subtitle = if (driveAuto && driveAutoNeedsConsent) {
-                                            txt(R.string.drive_otomatik_izin_gerekli)
-                                        } else {
-                                            txtPlural(R.plurals.drive_otomatik_aciklama, DriveBackup.AUTO_KEEP)
-                                        },
-                                        checked = driveAuto,
-                                        onCheckedChange = { enabled ->
-                                            DriveBackup.setAutoEnabled(userPrefs, enabled)
-                                            DriveBackupWorker.sync(context, enabled)
-                                            driveAuto = enabled
-                                            driveAutoNeedsConsent = false
-                                        }
-                                    )
-                                    SettingsSubDivider()
-                                    SettingsSubRow(
-                                        icon = Icons.Default.CloudDownload,
-                                        title = txt(R.string.drive_geri_yukle),
-                                        subtitle = txt(R.string.drive_geri_yukle_aciklama),
-                                        onClick = { startDrive(DriveAction.LIST) }
-                                    )
-                                    SettingsSubDivider()
-                                    SettingsSubRow(
-                                        icon = Icons.Default.LinkOff,
-                                        title = txt(R.string.drive_baglantiyi_kes),
-                                        subtitle = email,
-                                        onClick = { if (!driveBusy) showDriveDisconnect = true }
-                                    )
+                                    when (result) {
+                                        EmailResult.SENT -> Unit
+                                        EmailResult.NO_APP -> Toast.makeText(context, txt(R.string.eposta_uygulamasi_yok), Toast.LENGTH_LONG).show()
+                                        EmailResult.FAILED -> Toast.makeText(context, txt(R.string.yedek_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                    }
                                 }
+                            }
+                        )
+                        SettingsSubDivider()
+                        SettingsSubRow(
+                            icon = Icons.Default.CloudDownload,
+                            title = txt(R.string.yedekten_geri_yukle),
+                            subtitle = txt(R.string.daha_once_disa_aktarilan),
+                            onClick = {
+                                restoreLauncher.launch(arrayOf("application/json", "*/*"))
+                            }
+                        )
+                        SettingsSubDivider()
+                        SettingsSubRow(
+                            icon = Icons.Default.Share,
+                            title = txt(R.string.csv_olarak_disa_aktar),
+                                guestAllowed = true,
+                            subtitle = txtPlural(R.plurals.kayit_excel_uyumlu_csv, transactions.size),
+                            onClick = {
+                                val csv = buildTransactionsCsv(
+                                    transactions = transactions,
+                                    customCategories = customCategories,
+                                    subCategoryName = { id ->
+                                        subCategoriesById[id]?.let { sub ->
+                                            if (sub.nameKey == "Diğer") txt(R.string.diger) else CategoryNameResolver.resolve(context, sub.nameKey)
+                                        }.orEmpty()
+                                    },
+                                    accountName = { id -> accountsById[id]?.displayName ?: id }
+                                )
+                                val ok = shareTextFile(
+                                    context = context,
+                                    fileName = "flows_transactions.csv",
+                                    mime = "text/csv",
+                                    content = csv
+                                )
+                                if (!ok) {
+                                    Toast.makeText(context, txt(R.string.csv_olusturulamadi), Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
+                        // Google Drive: bağlı değilse tek satır, bağlıysa yedekle / geri yükle / bağlantıyı kes.
+                        if (userPrefs != null) {
+                            val busyLabel = if (driveBusy) txt(R.string.drive_isleniyor) else null
+                            SettingsSubDivider()
+                            val email = driveEmail
+                            if (email == null) {
+                                SettingsSubRow(
+                                    icon = Icons.Default.AddToDrive,
+                                    title = txt(R.string.drive_baglan),
+                                    subtitle = txt(R.string.drive_baglan_aciklama),
+                                    value = busyLabel,
+                                    onClick = { startDrive(DriveAction.CONNECT) }
+                                )
+                            } else {
+                                SettingsSubRow(
+                                    icon = Icons.Default.CloudUpload,
+                                    title = txt(R.string.drive_yedekle),
+                                    subtitle = if (driveLastBackup > 0L) {
+                                        txt(R.string.drive_son_yedek, email, formatLocalized("yMMMdjmm", driveLastBackup))
+                                    } else {
+                                        txt(R.string.drive_yedek_yok, email)
+                                    },
+                                    value = busyLabel,
+                                    onClick = { startDrive(DriveAction.BACKUP) }
+                                )
+                                SettingsSubDivider()
+                                SettingsSubSwitchRow(
+                                    icon = Icons.Default.CloudSync,
+                                    title = txt(R.string.drive_otomatik_yedek),
+                                    subtitle = if (driveAuto && driveAutoNeedsConsent) {
+                                        txt(R.string.drive_otomatik_izin_gerekli)
+                                    } else {
+                                        txtPlural(R.plurals.drive_otomatik_aciklama, DriveBackup.AUTO_KEEP)
+                                    },
+                                    checked = driveAuto,
+                                    onCheckedChange = { enabled ->
+                                        DriveBackup.setAutoEnabled(userPrefs, enabled)
+                                        DriveBackupWorker.sync(context, enabled)
+                                        driveAuto = enabled
+                                        driveAutoNeedsConsent = false
+                                    }
+                                )
+                                SettingsSubDivider()
+                                SettingsSubRow(
+                                    icon = Icons.Default.CloudDownload,
+                                    title = txt(R.string.drive_geri_yukle),
+                                    subtitle = txt(R.string.drive_geri_yukle_aciklama),
+                                    onClick = { startDrive(DriveAction.LIST) }
+                                )
+                                SettingsSubDivider()
+                                SettingsSubRow(
+                                    icon = Icons.Default.LinkOff,
+                                    title = txt(R.string.drive_baglantiyi_kes),
+                                    subtitle = email,
+                                    onClick = { if (!driveBusy) showDriveDisconnect = true }
+                                )
                             }
                         }
                     }
                 }
+            }
+            
                 item {
                     SettingsCard(lockable = true) {
                         SettingsExpandableRow(
@@ -1522,67 +1460,66 @@ fun SettingsScreen(
                         }
                     }
                 }
-            }
 
             // -----------------------------------------------------------------
             // HAKKINDA
             // -----------------------------------------------------------------
             item {
-                SettingsSectionHeader(
-                    title = txt(R.string.hakkinda),
-                    expanded = isAboutExpanded,
-                    onClick = { isAboutExpanded = !isAboutExpanded }
-                )
-            }
-            if (isAboutExpanded) {
-                item {
-                    SettingsCard {
-                        SettingsInfoRow(
-                            icon = Icons.Default.Info,
-                            title = txt(R.string.surum),
-                            value = remember { appVersionName(context) }
-                        )
-                        SettingsDivider()
-                        SettingsExpandableRow(
-                            icon = Icons.Default.Source,
-                            title = txt(R.string.veri_kaynaklari),
-                            subtitle = txt(R.string.veri_kaynaklari_aciklama),
-                            expanded = isSourcesExpanded,
-                            onToggle = { isSourcesExpanded = !isSourcesExpanded }
-                        ) {
-                            DataSources.forEachIndexed { index, source ->
-                                if (index > 0) SettingsSubDivider()
-                                SettingsSubRow(
-                                    icon = source.icon,
-                                    title = source.name,
-                                    subtitle = txt(source.descriptionRes),
-                                    onClick = { openUrl(context, source.url) }
-                                )
-                            }
+                SettingsCard {
+                    SettingsExpandableRow(
+                        icon = Icons.Default.Info,
+                        title = txt(R.string.hakkinda),
+                        subtitle = remember { appVersionName(context) },
+                        expanded = isAboutExpanded,
+                        onToggle = { isAboutExpanded = !isAboutExpanded }
+                    ) {
+                    SettingsInfoRow(
+                        icon = Icons.Default.Info,
+                        title = txt(R.string.surum),
+                        value = remember { appVersionName(context) }
+                    )
+                    SettingsDivider()
+                    SettingsExpandableRow(
+                        icon = Icons.Default.Source,
+                        title = txt(R.string.veri_kaynaklari),
+                        subtitle = txt(R.string.veri_kaynaklari_aciklama),
+                        expanded = isSourcesExpanded,
+                        onToggle = { isSourcesExpanded = !isSourcesExpanded }
+                    ) {
+                        DataSources.forEachIndexed { index, source ->
+                            if (index > 0) SettingsSubDivider()
+                            SettingsSubRow(
+                                icon = source.icon,
+                                title = source.name,
+                                subtitle = txt(source.descriptionRes),
+                                onClick = { openUrl(context, source.url) }
+                            )
                         }
-                        SettingsDivider()
-                        SettingsNavRow(
-                            icon = Icons.Default.StarRate,
-                            title = txt(R.string.uygulamayi_degerlendir),
-                            subtitle = txt(R.string.uygulamayi_degerlendir_aciklama),
-                            onClick = { openPlayStore(context) }
-                        )
-                        SettingsDivider()
-                        SettingsNavRow(
-                            icon = Icons.Default.Email,
-                            title = txt(R.string.geri_bildirim_gonder),
-                            subtitle = txt(R.string.geri_bildirim_aciklama),
-                            onClick = { sendFeedbackEmail(context) }
-                        )
-                        SettingsDivider()
-                        SettingsNavRow(
-                            icon = Icons.Default.Lock,
-                            title = txt(R.string.gizlilik_politikasi),
-                            subtitle = txt(R.string.gizlilik_politikasi_aciklama),
-                            onClick = { openUrl(context, privacyPolicyUrl()) }
-                        )
+                    }
+                    SettingsDivider()
+                    SettingsNavRow(
+                        icon = Icons.Default.StarRate,
+                        title = txt(R.string.uygulamayi_degerlendir),
+                        subtitle = txt(R.string.uygulamayi_degerlendir_aciklama),
+                        onClick = { openPlayStore(context) }
+                    )
+                    SettingsDivider()
+                    SettingsNavRow(
+                        icon = Icons.Default.Email,
+                        title = txt(R.string.geri_bildirim_gonder),
+                        subtitle = txt(R.string.geri_bildirim_aciklama),
+                        onClick = { sendFeedbackEmail(context) }
+                    )
+                    SettingsDivider()
+                    SettingsNavRow(
+                        icon = Icons.Default.Lock,
+                        title = txt(R.string.gizlilik_politikasi),
+                        subtitle = txt(R.string.gizlilik_politikasi_aciklama),
+                        onClick = { openUrl(context, privacyPolicyUrl()) }
+                    )
                     }
                 }
+            
             }
 
         }
@@ -3427,36 +3364,6 @@ internal fun shareTextFile(context: Context, fileName: String, mime: String, con
         false
 
     }
-
-@Composable
-private fun SettingsSectionHeader(
-    title: String,
-    expanded: Boolean,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = title,
-            color = GoFlowsColors.accent,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Icon(
-            imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = if (expanded) txt(R.string.daralt) else txt(R.string.genislet),
-            tint = GoFlowsColors.textSecondary,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
 
 // =============================================================================
 // GÖRÜNÜM SEÇİCİLERİ
