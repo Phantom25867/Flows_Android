@@ -22,7 +22,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.gokhan.goflows"
+        // Play'deki uygulama kimliği (alan adı flowsbudget.app'in tersi). Kotlin paketi ve namespace
+        // com.gokhan.goflows olarak kalır; kullanıcıya görünmez, değiştirmek gerekmez.
+        applicationId = "app.flowsbudget"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
