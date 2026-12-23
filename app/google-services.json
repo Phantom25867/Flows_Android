@@ -7,12 +7,51 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:151874442608:android:c4f3500db2a4315645abb5",
+        "android_client_info": {
+          "package_name": "app.flowsbudget"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6vw_iQ8N1vfNGi7CqrnhpP67mPtE0flE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "151874442608-uo3obtd7a3nhqluloaqivdf82c7lrmt7.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "151874442608-e2s8l8u0as479huq12e88uiin4odqeql.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.gokhan.goflows"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:151874442608:android:0542880d84fd6e0445abb5",
         "android_client_info": {
           "package_name": "com.gokhan.goflows"
         }
       },
       "oauth_client": [
+        {
+          "client_id": "151874442608-aio5c8ohlvs2e5p7pp0oghj1eqa4j54i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gokhan.goflows",
+            "certificate_hash": "a7b7e340857d8c16910d280b8d7d1b2c7e268c76"
+          }
+        },
         {
           "client_id": "151874442608-nkllt15rvkuen63v2n1fci4rb6489spq.apps.googleusercontent.com",
           "client_type": 1,
@@ -22,8 +61,12 @@
           }
         },
         {
-          "client_id": "151874442608-uo3obtd7a3nhqluloaqivdf82c7lrmt7.apps.googleusercontent.com",
-          "client_type": 3
+          "client_id": "151874442608-rrh65h0tt8ljjg7lbuvhhr2m6m8765r7.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gokhan.goflows",
+            "certificate_hash": "e52c594bae58e976e9efb3a8553ade991c5ff5d0"
+          }
         }
       ],
       "api_key": [
