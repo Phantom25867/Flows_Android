@@ -59,12 +59,13 @@ jobs:
           # yardımcıların R8'de korunması; uygulamanın geri kalanı Play paketindeki gibi küçültülür.
           cat > app/ci-test-rules.pro <<'EOF'
           -keep class androidx.tracing.** { *; }
-          # Test APK'sı Kotlin/coroutines sınıflarını uygulama APK'sından kullanır; R8 bunları kısaltınca
-          # test NoSuchMethodError ile düşüyordu (kotlin.time). Yalnızca bu iş için korunur.
+          # Test APK'sı kütüphane sınıflarını uygulama APK'sından adlarıyla çağırır; R8 onları kısaltıp
+          # yeniden adlandırınca NoSuchMethodError/ClassNotFound ile düşüyordu. Yalnızca bu iş için
+          # kütüphaneler korunur; uygulamanın kendi kodu Play paketindeki gibi küçültülür.
+          -dontobfuscate
           -keep class kotlin.** { *; }
-          -keep class kotlinx.coroutines.** { *; }
-          -keep class androidx.compose.ui.** { *; }
-          -keep class androidx.compose.runtime.** { *; }
+          -keep class kotlinx.** { *; }
+          -keep class androidx.** { *; }
           -keep class androidx.test.** { *; }
           -keep class androidx.compose.ui.test.** { *; }
           -keep class androidx.activity.ComponentActivity { *; }
