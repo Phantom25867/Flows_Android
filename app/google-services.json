@@ -12,7 +12,32 @@
           "package_name": "app.flowsbudget"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "151874442608-dt4oecnob7eig052id28ih4qqeu8bam6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.flowsbudget",
+            "certificate_hash": "a7b7e340857d8c16910d280b8d7d1b2c7e268c76"
+          }
+        },
+        {
+          "client_id": "151874442608-jfrui2jt7nfrhi60bmiltmghkgcov9sr.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.flowsbudget",
+            "certificate_hash": "faa0a5d1175ec7b9ea7961dc3c55ca22345c3f8c"
+          }
+        },
+        {
+          "client_id": "151874442608-opeqqg1sba3fb7l8mrnfjrucb72hchku.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.flowsbudget",
+            "certificate_hash": "e52c594bae58e976e9efb3a8553ade991c5ff5d0"
+          }
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyB6vw_iQ8N1vfNGi7CqrnhpP67mPtE0flE"
