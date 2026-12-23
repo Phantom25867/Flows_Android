@@ -1,8 +1,7 @@
-# Geçici: Play'e gidecek R8'li release derlemesini emülatörde dener. Birleştirilmek için değil.
-name: Release check (temporary)
+# Play'e gidecek R8'li release derlemesini emülatörde dener (soğuk açılış, rastgele dokunuş, ana ekran duman testi).
+# Elle çalıştırılır: Actions → Release check → Run workflow. Yayından önce bir kez çalıştırmak yeterli.
+name: Release check
 on:
-  push:
-    branches: ["claude/project-thread-wj9wdr"]
   workflow_dispatch:
 jobs:
   release-check:
@@ -60,6 +59,10 @@ jobs:
           # yardımcıların R8'de korunması; uygulamanın geri kalanı Play paketindeki gibi küçültülür.
           cat > app/ci-test-rules.pro <<'EOF'
           -keep class androidx.tracing.** { *; }
+          # Test APK'sı Kotlin/coroutines sınıflarını uygulama APK'sından kullanır; R8 bunları kısaltınca
+          # test NoSuchMethodError ile düşüyordu (kotlin.time). Yalnızca bu iş için korunur.
+          -keep class kotlin.** { *; }
+          -keep class kotlinx.coroutines.** { *; }
           -keep class androidx.test.** { *; }
           -keep class androidx.compose.ui.test.** { *; }
           -keep class androidx.activity.ComponentActivity { *; }
