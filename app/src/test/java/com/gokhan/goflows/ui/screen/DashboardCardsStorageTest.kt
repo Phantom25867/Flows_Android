@@ -30,4 +30,25 @@ class DashboardCardsStorageTest {
         assertNull(decodeDashboardCards(""))
         assertNull(decodeDashboardCards("bozuk;veri"))
     }
+
+    private fun cards(vararg visible: Boolean): List<DashboardCardItem> =
+        visible.mapIndexed { index, isVisible -> DashboardCardItem(DashboardCardType.entries[index], isVisible = isVisible) }
+
+    @Test
+    fun `card manager moves a visible card within the visible block`() {
+        val list = cards(true, true, true, false)
+        val moved = moveVisibleCardAt(list, 0, 2)
+        assertEquals(listOf(list[1], list[2], list[0], list[3]), moved)
+        assertEquals(listOf(list[1], list[0], list[2], list[3]), moveVisibleCardAt(list, 1, 0))
+    }
+
+    @Test
+    fun `card manager never moves into or out of the hidden block`() {
+        val list = cards(true, true, false, false)
+        assertEquals(list, moveVisibleCardAt(list, 1, 2))
+        assertEquals(list, moveVisibleCardAt(list, 2, 0))
+        assertEquals(list, moveVisibleCardAt(list, 0, 0))
+        assertEquals(list, moveVisibleCardAt(list, -1, 1))
+        assertEquals(list, moveVisibleCardAt(list, 0, 9))
+    }
 }

@@ -1343,7 +1343,8 @@ fun GoFlowsMainScreen(
                         cards = dashboardCards,
                         onToggleVisibility = { id ->
                             updateCard(id) { it.copy(isVisible = !it.isVisible) }
-                        }
+                        },
+                        onReorder = { reordered -> commitCards(reordered) }
                     )
                 }
             }
