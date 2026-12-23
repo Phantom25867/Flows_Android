@@ -63,6 +63,8 @@ jobs:
           # test NoSuchMethodError ile düşüyordu (kotlin.time). Yalnızca bu iş için korunur.
           -keep class kotlin.** { *; }
           -keep class kotlinx.coroutines.** { *; }
+          -keep class androidx.compose.ui.** { *; }
+          -keep class androidx.compose.runtime.** { *; }
           -keep class androidx.test.** { *; }
           -keep class androidx.compose.ui.test.** { *; }
           -keep class androidx.activity.ComponentActivity { *; }
