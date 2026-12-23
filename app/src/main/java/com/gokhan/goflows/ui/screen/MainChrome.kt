@@ -199,6 +199,9 @@ fun GoFlowsBottomBar(
     }
 }
 
+/** Yapay zeka düğmesinde basılı tutma halkasının dolmaya başlamadan önce beklediği süre (iOS ile aynı). */
+internal const val AI_HOLD_FILL_DELAY_MS = 300
+
 /** Uzun basma süresini iki katına çıkaran ViewConfiguration sarmalayıcısı. */
 internal class SlowLongPressViewConfiguration(
     private val base: ViewConfiguration
@@ -269,11 +272,18 @@ internal fun CenterAiWavePlusButton(
     )
     val ringSpin = if (reducedMotion) 0f else ringSpinAnim
 
-    // Basılı tutma halkası: uzun basma süresince dolar, dolunca gelir kısayolu tetiklenir.
+    // Basılı tutma halkası: kısa dokunuşta görünmesin diye 0,3 sn bekler, sonra uzun basma süresinin
+    // kalanında dolar; dolduğu an gelir kısayolu tetiklenir (bitiş anı değişmez).
     val longPressMs = LocalViewConfiguration.current.longPressTimeoutMillis.toInt()
+    val holdDelayMs = AI_HOLD_FILL_DELAY_MS.coerceAtMost(longPressMs / 2)
+    val holdFillMs = (longPressMs - holdDelayMs).coerceAtLeast(1)
     val holdProgress by animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
-        animationSpec = if (isPressed) tween(durationMillis = longPressMs, easing = LinearEasing) else snap(),
+        animationSpec = if (isPressed) {
+            tween(durationMillis = holdFillMs, delayMillis = holdDelayMs, easing = LinearEasing)
+        } else {
+            snap()
+        },
         label = "ai_hold_progress"
     )
     val holdDone = isPressed && holdProgress >= 0.999f
@@ -282,7 +292,7 @@ internal fun CenterAiWavePlusButton(
     val incomeGrow by animateFloatAsState(
         targetValue = if (isPressed) 1f else 0f,
         animationSpec = if (isPressed) {
-            tween(durationMillis = longPressMs, easing = LinearEasing)
+            tween(durationMillis = holdFillMs, delayMillis = holdDelayMs, easing = LinearEasing)
         } else {
             tween(durationMillis = 320, easing = FastOutSlowInEasing)
         },
