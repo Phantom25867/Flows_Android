@@ -138,6 +138,8 @@ fun GenelBakisContent(
     onReorderVisibleCards: (List<DashboardCardItem>) -> Unit,
     onSeeAllTransactionsClick: () -> Unit,
     onBudgetCardClick: () -> Unit,
+    // Son işlemler kartında bir satıra dokununca o işlemin düzenleyicisi açılır (transferse transfer düzenleyici).
+    onTransactionClick: (TransactionItem) -> Unit = {},
     accountsTotal: Double = 0.0,
     accountsTotalApproximate: Boolean = false,
     accountCount: Int = 0,
@@ -398,7 +400,16 @@ fun GenelBakisContent(
             item(key = "bottom_transactions", span = { GridItemSpan(maxLineSpan) }) {
                 RecentTransactionsCard(
                     recentItems = transactions.sortedByDescending { it.timestampMillis }.take(3),
-                    onSeeAllClick = onSeeAllTransactionsClick
+                    onSeeAllClick = onSeeAllTransactionsClick,
+                    onItemClick = { item ->
+                        // Kart düzenleme modundayken dokunmak yalnızca modu kapatır (kartlardaki gibi).
+                        if (selectedId != null) {
+                            selectedId = null
+                            resetDrag()
+                        } else {
+                            onTransactionClick(item)
+                        }
+                    }
                 )
             }
         }
@@ -779,7 +790,8 @@ internal fun CompactCardContent(title: String, value: String, subtitle: String, 
 @Composable
 fun RecentTransactionsCard(
     recentItems: List<TransactionItem>,
-    onSeeAllClick: () -> Unit
+    onSeeAllClick: () -> Unit,
+    onItemClick: (TransactionItem) -> Unit = {}
 ) {
     // Kart tam genişlikte ve içeriği kadar yüksektir; işlemler başlığın hemen altında listelenir.
     Card(
@@ -814,7 +826,8 @@ fun RecentTransactionsCard(
                     TransactionMiniRow(
                         title = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
                         amount = signedAmountText(item),
-                        color = amountColorOf(item.type)
+                        color = amountColorOf(item.type),
+                        onClick = { onItemClick(item) }
                     )
                 }
             }
@@ -823,8 +836,16 @@ fun RecentTransactionsCard(
 }
 
 @Composable
-internal fun TransactionMiniRow(title: String, amount: String, color: Color) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+internal fun TransactionMiniRow(title: String, amount: String, color: Color, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            // Yalnızca dokunulabilir satırlar (Son işlemler) tıklanır; Bütçe kartı satırları aynen kalır.
+            .then(
+                if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 2.dp)
+                else Modifier
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
             color = GoFlowsColors.textPrimary.copy(alpha = 0.82f),

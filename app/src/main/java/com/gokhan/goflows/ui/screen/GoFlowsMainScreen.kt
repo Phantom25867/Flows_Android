@@ -964,6 +964,18 @@ fun GoFlowsMainScreen(
         updateCard(id) { it.copy(isVisible = false) }
     }
 
+    // İşlemler listesi ve Genel Bakış "Son işlemler" satırı aynı düzenleyiciyi açar;
+    // ekrandaki dönüştürülmüş kopya değil, kaydın özgün hâli düzenlenir.
+    fun openTransactionEditor(item: TransactionItem) {
+        if (item.type == TransactionType.TRANSFER) {
+            transferEditor = TransferEditorRequest(originalOf(item))
+        } else {
+            editorFromAiFlow = false
+            editorInitialType = null
+            editingTransaction = originalOf(item)
+        }
+    }
+
     val setVisibleCardsOrder: (List<DashboardCardItem>) -> Unit = { reorderedVisible ->
         val hidden = dashboardCards.filterNot { it.isVisible }
         commitCards(reorderedVisible + hidden)
@@ -1286,6 +1298,7 @@ fun GoFlowsMainScreen(
                         onHideCard = hideCard,
                         onReorderVisibleCards = setVisibleCardsOrder,
                         onSeeAllTransactionsClick = { selectedTab = 1 },
+                        onTransactionClick = { item -> openTransactionEditor(item) },
                         onBudgetCardClick = { budgetFocus = BudgetSection.TOP; selectedTab = 2 },
                         accountsTotal = accountsTotal,
                         accountsTotalApproximate = accountsTotalApproximate,
@@ -1304,15 +1317,7 @@ fun GoFlowsMainScreen(
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
-                        onEditTransaction = { item ->
-                            if (item.type == TransactionType.TRANSFER) {
-                                transferEditor = TransferEditorRequest(originalOf(item))
-                            } else {
-                                editorFromAiFlow = false
-                                editorInitialType = null
-                                editingTransaction = originalOf(item)
-                            }
-                        },
+                        onEditTransaction = { item -> openTransactionEditor(item) },
                         onDeleteTransaction = { item -> deleteTransactionWithUndo(item) },
                         onDeleteMultiple = { ids -> deleteMultipleWithUndo(ids) },
                         onRepeatTransaction = { item -> repeatTransactionNow(item) }
