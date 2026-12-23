@@ -278,4 +278,55 @@ class VoiceExpenseParserTest {
         assertEquals("inc_other", VoiceExpenseParser.parse("freelance income 500 euros", "en-GB").categoryId)
         assertEquals("inc_salary", VoiceExpenseParser.parse("給料 250000円", "ja-JP").categoryId)
     }
+
+    @Test
+    fun `cince kahve ve yuan`() {
+        val r = VoiceExpenseParser.parse("咖啡35块", "zh-Hans")
+        assertEquals("35", r.amountText)
+        assertEquals("exp_dining_cafes", r.subCategoryId)
+        assertEquals("CNY", r.currencyCode)
+        assertEquals("咖啡", r.title)
+    }
+
+    @Test
+    fun `geleneksel cince taksi ana para birimi tayvan dolari`() {
+        val r = VoiceExpenseParser.parse("計程車 250 元", "zh-Hant", "TWD")
+        assertEquals("250", r.amountText)
+        assertEquals("exp_transport_taxi_rideshare", r.subCategoryId)
+        assertEquals("TWD", r.currencyCode)
+    }
+
+    @Test
+    fun `cince dolar yuan sayilmaz`() {
+        assertEquals("USD", VoiceExpenseParser.parse("酒店 120 美元", "zh-Hans").currencyCode)
+        assertEquals("JPY", VoiceExpenseParser.parse("电影 1800 日元", "zh-Hans").currencyCode)
+    }
+
+    @Test
+    fun `cince maas gelirdir`() {
+        val r = VoiceExpenseParser.parse("发工资 8000", "zh-Hans")
+        assertEquals(true, r.isIncome)
+        assertEquals("inc_salary", r.categoryId)
+    }
+
+    @Test
+    fun `felemenkce boodschappen ve kurus`() {
+        val r = VoiceExpenseParser.parse("boodschappen 42 euro en 50 cent", "nl-NL")
+        assertEquals("42.50", r.amountText)
+        assertEquals("exp_dining_groceries", r.subCategoryId)
+        assertEquals("EUR", r.currencyCode)
+    }
+
+    @Test
+    fun `felemenkce virgul ondaliktir`() {
+        assertEquals("3.75", VoiceExpenseParser.parse("koffie 3,75", "nl-NL").amountText)
+        assertEquals("exp_dining_cafes", VoiceExpenseParser.parse("koffie 3,75", "nl-NL").subCategoryId)
+    }
+
+    @Test
+    fun `rupiah hindistan rupisi sanilmaz ve peso ana para birimine gore`() {
+        assertEquals("IDR", VoiceExpenseParser.parse("makan 50000 rupiah", "en-US").currencyCode)
+        assertEquals("CLP", VoiceExpenseParser.parse("taxi 8000 pesos", "es-CL", "CLP").currencyCode)
+        assertEquals("MXN", VoiceExpenseParser.parse("taxi 80 pesos", "es-MX").currencyCode)
+    }
 }

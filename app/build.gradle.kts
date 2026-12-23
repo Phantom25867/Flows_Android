@@ -65,7 +65,7 @@ android {
     }
     androidResources {
         // Yalnızca uygulamanın desteklediği dillerin kütüphane çevirileri pakete girer (AppLanguage ile aynı).
-        localeFilters += listOf("en", "tr", "de", "fr", "es", "pt", "it", "pl", "ja", "ko")
+        localeFilters += listOf("en", "tr", "de", "fr", "es", "pt", "it", "pl", "ja", "ko", "zh", "nl")
     }
     bundle {
         // Dil uygulama içinden seçilebildiği için tüm diller her cihaza iner; aksi halde Play yalnızca

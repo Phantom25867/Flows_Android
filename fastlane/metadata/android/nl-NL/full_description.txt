@@ -1,0 +1,40 @@
+Met Flows zie je eenvoudig waar je geld naartoe gaat en wat je veilig kunt uitgeven.
+
+★ UITGAVEN IN EEN PAAR SECONDEN
+• Scan een bon: totaal, btw en winkelnaam worden automatisch gelezen
+• Zeg het: "12 koffie" wordt een uitgave in de juiste categorie
+• Of voer het handmatig in met slimme categorieën en subcategorieën
+
+★ BUDGETTEN DIE VOOR JE WERKEN
+• Maandlimieten per categorie met meldingen bij 80% en 100%
+• Een gids voor veilig uitgeven per dag, week en maand
+• Kies de dag waarop je budgetperiode begint (bijv. betaaldag)
+
+★ MIS NOOIT MEER EEN BETALING
+• Terugkerende inkomsten en rekeningen
+• Kaart met komende betalingen en herinneringen voor de vervaldatum
+
+★ SPAREN EN RAPPORTEN
+• Spaardoel en spaarpot
+• Verdeling per categorie, betaalmethoden en een trend over 6 maanden
+
+★ MEERDERE VALUTA
+• Leg elke transactie vast in haar eigen valuta
+• Totalen worden tegen dagkoersen omgerekend naar je hoofdvaluta
+
+★ REKENINGEN EN BELEGGINGEN
+• Bankrekeningen, contant geld en kaarten op één plek, met overboekingen ertussen
+• Volg goud, aandelen, fondsen en crypto met actuele koersen
+
+★ GEZINSBUDGET
+• Maak een gezin aan en nodig leden uit met een code
+• Deel uitgaven en limieten met de mensen met wie je samenwoont
+
+★ JOUW GEGEVENS, JOUW CONTROLE
+• Verberg saldi met één tik
+• Exporteer naar CSV (Excel) en maak back-ups / zet terug als JSON
+• Log in om te synchroniseren tussen je apparaten en de webapp op flowsbudget.app
+• Vergrendel de app met je vingerafdruk of de pincode van je apparaat
+• Maak automatisch back-ups in je eigen Google Drive
+
+Beschikbaar in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文 en Nederlands.

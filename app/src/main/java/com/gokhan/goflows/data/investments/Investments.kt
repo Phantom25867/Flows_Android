@@ -194,6 +194,16 @@ object StockMarkets {
         AppCountry.SINGAPORE -> listOf(".SI")
         AppCountry.INDIA -> listOf(".NS", ".BO")
         AppCountry.SOUTH_AFRICA -> listOf(".JO")
+        AppCountry.ARGENTINA -> listOf(".BA")
+        AppCountry.CHILE -> listOf(".SN")
+        AppCountry.SAUDI_ARABIA -> listOf(".SR")
+        AppCountry.ISRAEL -> listOf(".TA")
+        AppCountry.THAILAND -> listOf(".BK")
+        AppCountry.MALAYSIA -> listOf(".KL")
+        AppCountry.INDONESIA -> listOf(".JK")
+        AppCountry.ESTONIA -> listOf(".TL")
+        AppCountry.LATVIA -> listOf(".RG")
+        AppCountry.LITHUANIA -> listOf(".VS")
         else -> emptyList()
     }
 

@@ -7,6 +7,7 @@ $res = Join-Path $dir '..\..\app\src\main\res'
 $folders = [ordered]@{
     en = 'values'; tr = 'values-tr'; de = 'values-de'; fr = 'values-fr'; es = 'values-es'
     pt = 'values-pt'; it = 'values-it'; pl = 'values-pl'; ja = 'values-ja'; ko = 'values-ko'
+    'zh-Hans' = 'values-b+zh+Hans'; 'zh-Hant' = 'values-b+zh+Hant'; nl = 'values-nl'
 }
 $failed = $false
 foreach ($lang in $folders.Keys) {

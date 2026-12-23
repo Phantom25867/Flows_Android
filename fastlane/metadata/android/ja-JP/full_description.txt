@@ -26,4 +26,4 @@ Flows なら、お金の流れと「あといくら使えるか」がひと目�
 • ワンタップで残高を非表示
 • CSV（Excel）でエクスポート、JSON でバックアップと復元
 
-対応言語：English、Türkçe、Deutsch、Français、Español、Português、Italiano、Polski、日本語、한국어
+対応言語：English、Türkçe、Deutsch、Français、Español、Português、Italiano、Polski、日本語、한국어、简体中文、繁體中文、Nederlands

@@ -773,11 +773,20 @@ internal fun limitScaleFor(currency: AppCurrency): LimitScale = when (currency) 
     AppCurrency.KRW -> LimitScale(10_000f, 30_000_000f, listOf(200_000.0, 500_000.0, 1_000_000.0, 2_000_000.0))
     AppCurrency.HUF -> LimitScale(5_000f, 10_000_000f, listOf(50_000.0, 100_000.0, 200_000.0, 500_000.0))
     AppCurrency.INR -> LimitScale(500f, 2_000_000f, listOf(5_000.0, 10_000.0, 20_000.0, 50_000.0))
+    // 1 ABD doları ≈ 16.000 rupiah, ≈ 4.000 Kolombiya pesosu, ≈ 900-1.000 Şili / Arjantin pesosu.
+    AppCurrency.IDR -> LimitScale(50_000f, 100_000_000f, listOf(500_000.0, 1_000_000.0, 2_500_000.0, 5_000_000.0))
+    AppCurrency.COP -> LimitScale(10_000f, 50_000_000f, listOf(200_000.0, 500_000.0, 1_000_000.0, 2_000_000.0))
+    AppCurrency.CLP, AppCurrency.ARS ->
+        LimitScale(5_000f, 20_000_000f, listOf(50_000.0, 100_000.0, 250_000.0, 500_000.0))
+    AppCurrency.KZT -> LimitScale(5_000f, 10_000_000f, listOf(50_000.0, 100_000.0, 200_000.0, 500_000.0))
+    AppCurrency.PHP, AppCurrency.THB, AppCurrency.UAH ->
+        LimitScale(100f, 500_000f, listOf(2_000.0, 5_000.0, 10_000.0, 20_000.0))
     AppCurrency.CZK, AppCurrency.TWD, AppCurrency.MXN, AppCurrency.ZAR ->
         LimitScale(100f, 500_000f, listOf(2_000.0, 5_000.0, 10_000.0, 20_000.0))
     AppCurrency.SEK, AppCurrency.NOK, AppCurrency.DKK, AppCurrency.CNY, AppCurrency.HKD ->
         LimitScale(50f, 200_000f, listOf(1_000.0, 2_500.0, 5_000.0, 10_000.0))
-    AppCurrency.BRL, AppCurrency.PLN, AppCurrency.RON ->
+    AppCurrency.BRL, AppCurrency.PLN, AppCurrency.RON, AppCurrency.AED, AppCurrency.SAR, AppCurrency.ILS,
+    AppCurrency.MYR, AppCurrency.PEN, AppCurrency.MOP, AppCurrency.GEL ->
         LimitScale(25f, 100_000f, listOf(500.0, 1_000.0, 2_500.0, 5_000.0))
     else -> LimitScale(10f, 20_000f, listOf(100.0, 250.0, 500.0, 1_000.0))
 }

@@ -26,4 +26,4 @@ Flows ti mostra in modo semplice dove vanno i tuoi soldi e quanto puoi spendere 
 • Nascondi i saldi con un tocco
 • Esporta in CSV (Excel), backup e ripristino in JSON
 
-Disponibile in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 e 한국어.
+Disponibile in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文 e Nederlands.
