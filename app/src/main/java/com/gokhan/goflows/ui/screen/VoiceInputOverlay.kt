@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
 import com.gokhan.goflows.R
+import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.voice.VoiceLevel
@@ -222,7 +223,7 @@ internal fun VoiceInputOverlay(
         })
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Strings.locale.toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, AppLanguage.speechTag(Strings.locale))
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)

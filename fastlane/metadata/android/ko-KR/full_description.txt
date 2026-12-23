@@ -26,4 +26,4 @@ Flows로 돈이 어디로 가는지, 얼마나 더 써도 되는지 한눈에 �
 • 탭 한 번으로 잔액 숨기기
 • CSV(Excel) 내보내기, JSON 백업 및 복원
 
-지원 언어: English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어
+지원 언어: English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文, Nederlands

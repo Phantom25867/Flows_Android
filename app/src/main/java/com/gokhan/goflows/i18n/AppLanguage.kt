@@ -29,7 +29,10 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
     ITALIAN("it", "Italiano"),
     POLISH("pl", "Polski"),
     JAPANESE("ja", "日本語"),
-    KOREAN("ko", "한국어");
+    KOREAN("ko", "한국어"),
+    CHINESE_SIMPLIFIED("zh-Hans", "简体中文"),
+    CHINESE_TRADITIONAL("zh-Hant", "繁體中文"),
+    DUTCH("nl", "Nederlands");
 
     companion object {
         private const val PREFS = "goflows_device"
@@ -38,8 +41,35 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
         fun fromTag(tag: String?): AppLanguage {
             if (tag.isNullOrBlank()) return SYSTEM
             entries.firstOrNull { it.tag.equals(tag, ignoreCase = true) }?.let { return it }
-            val language = Locale.forLanguageTag(tag).language
+            val locale = Locale.forLanguageTag(tag)
+            // Çince yazı sistemine göre ayrılır: zh-TW/zh-HK/zh-MO ve zh-Hant geleneksel, diğerleri basitleştirilmiş.
+            if (locale.language == "zh") return if (isTraditionalChinese(locale)) CHINESE_TRADITIONAL else CHINESE_SIMPLIFIED
+            val language = locale.language
             return entries.firstOrNull { it != SYSTEM && Locale.forLanguageTag(it.tag).language == language } ?: SYSTEM
+        }
+
+        private val TRADITIONAL_CHINESE_REGIONS = setOf("TW", "HK", "MO")
+
+        /** Çince yerel ayar geleneksel karakterli mi (açık yazı sistemi, yoksa bölge)? */
+        fun isTraditionalChinese(locale: Locale): Boolean = when (locale.script) {
+            "Hant" -> true
+            "Hans" -> false
+            else -> locale.country.uppercase(Locale.ROOT) in TRADITIONAL_CHINESE_REGIONS
+        }
+
+        /**
+         * Ses tanıma için dil etiketi. Tanıyıcılar "zh-Hans" gibi yalnızca yazı sistemli etiketleri
+         * çoğu zaman tanımaz; Çince için bölgeli etiket verilir (zh-CN, zh-TW, Hong Kong'da zh-HK).
+         */
+        fun speechTag(locale: Locale): String {
+            if (locale.language != "zh") return locale.toLanguageTag()
+            val region = locale.country.uppercase(Locale.ROOT)
+            return when {
+                region in setOf("CN", "TW", "HK", "SG") -> "zh-$region"
+                region == "MO" -> "zh-HK"
+                isTraditionalChinese(locale) -> "zh-TW"
+                else -> "zh-CN"
+            }
         }
 
         /** Kullanıcının seçtiği dil (Android 13+ sistem ayarlarından yapılan seçim dahil). */

@@ -26,4 +26,4 @@ O Flows mostra de forma simples para onde vai o seu dinheiro e quanto você pode
 • Oculte os saldos com um toque
 • Exporte em CSV (Excel) e faça backup e restauração em JSON
 
-Disponível em English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 e 한국어.
+Disponível em English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文 e Nederlands.

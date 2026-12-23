@@ -60,7 +60,12 @@ class CurrencyModelsTest {
             "PL" to Triple(AppCountry.POLAND, AppCurrency.PLN, "pl-PL"),
             "GB" to Triple(AppCountry.UK, AppCurrency.GBP, "en-GB"),
             "US" to Triple(AppCountry.USA, AppCurrency.USD, "en-US"),
-            "TR" to Triple(AppCountry.TURKEY, AppCurrency.TRY, "tr-TR")
+            "TR" to Triple(AppCountry.TURKEY, AppCurrency.TRY, "tr-TR"),
+            "AR" to Triple(AppCountry.ARGENTINA, AppCurrency.ARS, "es-AR"),
+            "ID" to Triple(AppCountry.INDONESIA, AppCurrency.IDR, "id-ID"),
+            "MO" to Triple(AppCountry.MACAU, AppCurrency.MOP, "zh-MO"),
+            "BG" to Triple(AppCountry.BULGARIA, AppCurrency.EUR, "bg-BG"),
+            "AE" to Triple(AppCountry.UAE, AppCurrency.AED, "en-AE")
         )
         expected.forEach { (region, value) ->
             val (country, currency, tag) = value
@@ -81,7 +86,9 @@ class CurrencyModelsTest {
             listOf(
                 "USD", "EUR", "JPY", "GBP", "CNY", "CHF", "AUD", "CAD", "HKD", "SGD",
                 "INR", "KRW", "SEK", "MXN", "NZD", "NOK", "TWD", "BRL", "ZAR", "PLN",
-                "DKK", "TRY", "HUF", "CZK", "RON", "AZN"
+                "DKK", "THB", "ILS", "IDR", "AED", "TRY", "HUF", "CLP", "SAR", "PHP",
+                "MYR", "COP", "PEN", "ARS", "CZK", "RON", "KZT", "UAH", "MOP", "GEL",
+                "AZN"
             ),
             AppCurrency.byUsage.map { it.code }
         )
@@ -110,5 +117,25 @@ class CurrencyModelsTest {
         assertEquals(listOf(1, 2, 3), listOf(1, 2, 3).pinnedFirst(9))
         assertEquals(AppCountry.TURKEY, AppCountry.fromStorageOrNull(AppCountry.TURKEY.storageName))
         assertEquals(null, AppCountry.fromStorageOrNull("Narnia"))
+    }
+
+    @Test
+    fun `her ulkenin bolge kodu tektir ve para birimi listededir`() {
+        val regions = AppCountry.entries.map { it.locale.country }
+        assertEquals(regions.size, regions.toSet().size)
+        AppCountry.entries.forEach { country ->
+            assertTrue(country.name, country.locale.country.length == 2)
+            assertTrue(country.name, country.defaultCurrency in AppCurrency.byUsage)
+            // Firestore kuralı ülke etiketini en çok 8 karakterle sınırlar.
+            assertTrue(country.name, country.localeTag.length <= 8)
+        }
+    }
+
+    @Test
+    fun `yeni para birimlerinin ondalik basamagi`() {
+        assertEquals(0, AppCurrency.IDR.fractionDigits)
+        assertEquals(0, AppCurrency.CLP.fractionDigits)
+        assertEquals(0, AppCurrency.COP.fractionDigits)
+        assertEquals(2, AppCurrency.THB.fractionDigits)
     }
 }

@@ -46,7 +46,23 @@ enum class AppCurrency(
     TWD("TWD", "NT$", "Yeni Tayvan Doları"),
     SGD("SGD", "S$", "Singapur Doları"),
     ZAR("ZAR", "R", "Güney Afrika Randı"),
-    AZN("AZN", "₼", "Azerbaycan Manatı");
+    AZN("AZN", "₼", "Azerbaycan Manatı"),
+    // Aralık 2026'da eklenenler. Enum sonuna eklenir; sıra kayıtlarla uyum için değişmez.
+    AED("AED", "AED", "BAE Dirhemi"),
+    SAR("SAR", "SAR", "Suudi Riyali"),
+    ILS("ILS", "₪", "İsrail Şekeli"),
+    THB("THB", "฿", "Tayland Bahtı"),
+    MYR("MYR", "RM", "Malezya Ringgiti"),
+    IDR("IDR", "Rp", "Endonezya Rupiahı", fractionDigits = 0),
+    PHP("PHP", "₱", "Filipin Pesosu"),
+    ARS("ARS", "ARS", "Arjantin Pesosu"),
+    CLP("CLP", "CLP", "Şili Pesosu", fractionDigits = 0),
+    COP("COP", "COP", "Kolombiya Pesosu", fractionDigits = 0),
+    PEN("PEN", "S/", "Peru Solü"),
+    MOP("MOP", "MOP$", "Makao Patakası"),
+    KZT("KZT", "₸", "Kazakistan Tengesi"),
+    UAH("UAH", "₴", "Ukrayna Grivnası"),
+    GEL("GEL", "₾", "Gürcistan Larisi");
 
     /** Ayarlarda ve eski kayıtlarda kullanılan biçim: "₺ Türk Lirası (TRY)". Çevrilmez. */
     val displayLabel: String get() = "$symbol $storageName ($code)"
@@ -75,7 +91,8 @@ enum class AppCurrency(
 
         /**
          * Seçim listelerindeki sıra: dünyada en çok kullanılandan en aza (BIS Üç Yıllık Anketi,
-         * Nisan 2025, döviz işlem hacmi payı). CZK, RON ve AZN ankette ayrı yer almadığı için sondadır.
+         * Nisan 2025, döviz işlem hacmi payı). Ankette ayrı yer almayan ya da payı çok küçük olanlar
+         * (CZK, RON, KZT, UAH, MOP, GEL, AZN) sondadır.
          * Enum sırası kayıtlarla uyum için değişmez; listeler bunu kullanır.
          * Web (`src/lib/currency.ts` CURRENCIES) ve iOS (`AppCurrency.byUsage`) aynı sırayı kullanır;
          * değiştirirsen üçünü birlikte değiştir.
@@ -83,7 +100,9 @@ enum class AppCurrency(
         val byUsage: List<AppCurrency> = listOf(
             USD, EUR, JPY, GBP, CNY, CHF, AUD, CAD, HKD, SGD,
             INR, KRW, SEK, MXN, NZD, NOK, TWD, BRL, ZAR, PLN,
-            DKK, TRY, HUF, CZK, RON, AZN
+            DKK, THB, ILS, IDR, AED, TRY, HUF, CLP, SAR, PHP,
+            MYR, COP, PEN, ARS, CZK, RON, KZT, UAH, MOP, GEL,
+            AZN
         )
 
         /** [byUsage] sırası; [pinned] verilirse en başta (ör. ilk açılışta seçilen para birimi). */
@@ -135,7 +154,35 @@ enum class AppCountry(
     SINGAPORE("Singapur", "en-SG", AppCurrency.SGD),
     INDIA("Hindistan", "en-IN", AppCurrency.INR),
     SOUTH_AFRICA("Güney Afrika", "en-ZA", AppCurrency.ZAR),
-    AZERBAIJAN("Azerbaycan", "az-AZ", AppCurrency.AZN);
+    AZERBAIJAN("Azerbaycan", "az-AZ", AppCurrency.AZN),
+    // Aralık 2026'da eklenenler (storageName kayıtlı ayar değeridir, değiştirilmez).
+    LUXEMBOURG("Lüksemburg", "fr-LU", AppCurrency.EUR),
+    SLOVAKIA("Slovakya", "sk-SK", AppCurrency.EUR),
+    SLOVENIA("Slovenya", "sl-SI", AppCurrency.EUR),
+    CROATIA("Hırvatistan", "hr-HR", AppCurrency.EUR),
+    ESTONIA("Estonya", "et-EE", AppCurrency.EUR),
+    LATVIA("Letonya", "lv-LV", AppCurrency.EUR),
+    LITHUANIA("Litvanya", "lt-LT", AppCurrency.EUR),
+    CYPRUS("Kıbrıs", "el-CY", AppCurrency.EUR),
+    MALTA("Malta", "en-MT", AppCurrency.EUR),
+    // Bulgaristan 1 Ocak 2026'da avroya geçti.
+    BULGARIA("Bulgaristan", "bg-BG", AppCurrency.EUR),
+    ARGENTINA("Arjantin", "es-AR", AppCurrency.ARS),
+    CHILE("Şili", "es-CL", AppCurrency.CLP),
+    COLOMBIA("Kolombiya", "es-CO", AppCurrency.COP),
+    PERU("Peru", "es-PE", AppCurrency.PEN),
+    // Arapça/İbranice yerel ayarlar rakamları farklı yazabildiği için sayı biçimi İngilizce yerel ayardan gelir.
+    UAE("Birleşik Arap Emirlikleri", "en-AE", AppCurrency.AED),
+    SAUDI_ARABIA("Suudi Arabistan", "en-SA", AppCurrency.SAR),
+    ISRAEL("İsrail", "en-IL", AppCurrency.ILS),
+    THAILAND("Tayland", "th-TH", AppCurrency.THB),
+    MALAYSIA("Malezya", "ms-MY", AppCurrency.MYR),
+    INDONESIA("Endonezya", "id-ID", AppCurrency.IDR),
+    PHILIPPINES("Filipinler", "en-PH", AppCurrency.PHP),
+    MACAU("Makao", "zh-MO", AppCurrency.MOP),
+    KAZAKHSTAN("Kazakistan", "kk-KZ", AppCurrency.KZT),
+    UKRAINE("Ukrayna", "uk-UA", AppCurrency.UAH),
+    GEORGIA("Gürcistan", "ka-GE", AppCurrency.GEL);
 
     val locale: Locale get() = Locale.forLanguageTag(localeTag)
 

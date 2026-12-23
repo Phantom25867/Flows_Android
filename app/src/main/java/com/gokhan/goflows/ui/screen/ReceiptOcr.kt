@@ -385,7 +385,8 @@ object CurrencyDetector {
         "XPT", "XSU", "XTS", "XUA", "XXX", "YUM", "ZMK", "ZWD", "ZWL", "ZWN", "ZWR"
     )
 
-    private val DOLLAR_CODES = setOf("USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN", "TWD")
+    // Arjantin, Şili ve Kolombiya fişlerinde "$" yerel pesonun işaretidir.
+    private val DOLLAR_CODES = setOf("USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN", "TWD", "ARS", "CLP", "COP")
     private val KRONE_CODES = setOf("SEK", "NOK", "DKK", "ISK")
 
     fun detect(text: String, locale: Locale = Locale.getDefault()): CurrencyInfo {

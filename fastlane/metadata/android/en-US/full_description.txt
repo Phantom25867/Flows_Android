@@ -26,4 +26,4 @@ Flows makes it easy to see where your money goes and what you can safely spend.
 • Hide balances with one tap
 • Export to CSV (Excel) and back up / restore as JSON
 
-Available in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 and 한국어.
+Available in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文 and Nederlands.

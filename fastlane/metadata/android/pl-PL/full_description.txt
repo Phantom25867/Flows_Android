@@ -26,4 +26,4 @@ Flows pokazuje w prosty sposób, na co idą Twoje pieniądze i ile możesz bezpi
 • Ukryj salda jednym dotknięciem
 • Eksport do CSV (Excel), kopia zapasowa i przywracanie w JSON
 
-Dostępne w językach: English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語 i 한국어.
+Dostępne w językach: English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文 i Nederlands.
