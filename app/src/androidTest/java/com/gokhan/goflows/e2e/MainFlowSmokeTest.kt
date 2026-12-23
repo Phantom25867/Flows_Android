@@ -89,10 +89,9 @@ class MainFlowSmokeTest {
     @Test
     fun firstLaunchAsksRegionThenOpensDashboard() {
         open("e2e-region-${System.nanoTime()}")
-        assertShown(txt(R.string.ulke_secin))
+        // İlk açılış kurulumu tek ekran (ülke, dil, para birimi); bulut yanıtı yoksa 5 sn sonra açılır.
+        assertShown(txt(R.string.region_setup_title))
         clickText(txt(R.string.devam_et))
-        assertShown(txt(R.string.para_birimi_secin))
-        clickText(txt(R.string.tamam))
         assertShown(txt(R.string.genel_bakis))
     }
 
