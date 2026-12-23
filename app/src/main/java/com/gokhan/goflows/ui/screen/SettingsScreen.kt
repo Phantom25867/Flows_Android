@@ -277,6 +277,7 @@ import com.gokhan.goflows.data.model.TransactionType
 import com.gokhan.goflows.data.currency.AppCountry
 import com.gokhan.goflows.data.currency.AppCurrency
 import com.gokhan.goflows.data.currency.pinnedFirst
+import com.gokhan.goflows.data.currency.ExchangeRateRepository
 
 
 import com.gokhan.goflows.settings.SettingsPreferences
@@ -1074,6 +1075,11 @@ fun SettingsScreen(
                         title = txt(R.string.ana_para_birimi),
                         subtitle = "${currentCurrency.symbol}  ${currentCurrency.displayName(uiLocale)} (${currentCurrency.code})",
                         onClick = { showCurrencyDialog = true }
+                    )
+                    SettingsDivider()
+                    // iOS'taki gibi: döviz kurlarının son güncellenme zamanı ve elle yenileme.
+                    ExchangeRateStatusRow(
+                        onRefresh = { scope.launch { ExchangeRateRepository.refresh(context, force = true) } }
                     )
                 }
             }
@@ -2549,6 +2555,57 @@ private fun SettingsDivider() {
 }
 
 
+
+/** Ana para birimi kartındaki döviz kuru durumu: güncelleniyor / son güncelleme zamanı / alınamadı ve "Yenile". */
+@Composable
+private fun ExchangeRateStatusRow(onRefresh: () -> Unit) {
+    val rates = ExchangeRateRepository.rates
+    val isRefreshing = ExchangeRateRepository.isRefreshing
+    val failed = ExchangeRateRepository.lastRefreshFailed
+    val status = when {
+        isRefreshing -> txt(R.string.kurlar_guncelleniyor)
+        rates == null -> if (failed) txt(R.string.kurlar_alinamadi_internet_baglan) else txt(R.string.kurlar_henuz_alinmadi)
+        else -> txt(
+            R.string.guncellendi_kaynak,
+            formatLocalized("MMMdjmm", rates.updatedAtMillis),
+            if (failed) txt(R.string.son_guncelleme_basarisiz) else ""
+        )
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        SettingsRowIcon(Icons.Default.CurrencyExchange)
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                txt(R.string.doviz_kurlari),
+                color = GoFlowsColors.textPrimary,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                status,
+                color = GoFlowsColors.textSecondary,
+                fontSize = 11.5.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        TextButton(onClick = onRefresh, enabled = !isRefreshing) {
+            Text(
+                txt(R.string.yenile),
+                color = if (isRefreshing) GoFlowsColors.textSecondary else GoFlowsColors.accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
 
 @Composable
 

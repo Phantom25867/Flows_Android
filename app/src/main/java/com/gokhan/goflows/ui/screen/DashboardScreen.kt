@@ -11,6 +11,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
@@ -41,6 +42,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -138,6 +140,8 @@ fun GenelBakisContent(
     onReorderVisibleCards: (List<DashboardCardItem>) -> Unit,
     onSeeAllTransactionsClick: () -> Unit,
     onBudgetCardClick: () -> Unit,
+    // Son işlemler kartında bir satıra dokununca o işlemin düzenleyicisi açılır (transferse transfer düzenleyici).
+    onTransactionClick: (TransactionItem) -> Unit = {},
     accountsTotal: Double = 0.0,
     accountsTotalApproximate: Boolean = false,
     accountCount: Int = 0,
@@ -398,7 +402,16 @@ fun GenelBakisContent(
             item(key = "bottom_transactions", span = { GridItemSpan(maxLineSpan) }) {
                 RecentTransactionsCard(
                     recentItems = transactions.sortedByDescending { it.timestampMillis }.take(3),
-                    onSeeAllClick = onSeeAllTransactionsClick
+                    onSeeAllClick = onSeeAllTransactionsClick,
+                    onItemClick = { item ->
+                        // Kart düzenleme modundayken dokunmak yalnızca modu kapatır (kartlardaki gibi).
+                        if (selectedId != null) {
+                            selectedId = null
+                            resetDrag()
+                        } else {
+                            onTransactionClick(item)
+                        }
+                    }
                 )
             }
         }
@@ -779,7 +792,8 @@ internal fun CompactCardContent(title: String, value: String, subtitle: String, 
 @Composable
 fun RecentTransactionsCard(
     recentItems: List<TransactionItem>,
-    onSeeAllClick: () -> Unit
+    onSeeAllClick: () -> Unit,
+    onItemClick: (TransactionItem) -> Unit = {}
 ) {
     // Kart tam genişlikte ve içeriği kadar yüksektir; işlemler başlığın hemen altında listelenir.
     Card(
@@ -814,7 +828,8 @@ fun RecentTransactionsCard(
                     TransactionMiniRow(
                         title = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
                         amount = signedAmountText(item),
-                        color = amountColorOf(item.type)
+                        color = amountColorOf(item.type),
+                        onClick = { onItemClick(item) }
                     )
                 }
             }
@@ -823,8 +838,16 @@ fun RecentTransactionsCard(
 }
 
 @Composable
-internal fun TransactionMiniRow(title: String, amount: String, color: Color) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+internal fun TransactionMiniRow(title: String, amount: String, color: Color, onClick: (() -> Unit)? = null) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            // Yalnızca dokunulabilir satırlar (Son işlemler) tıklanır; Bütçe kartı satırları aynen kalır.
+            .then(
+                if (onClick != null) Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(vertical = 2.dp)
+                else Modifier
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
             color = GoFlowsColors.textPrimary.copy(alpha = 0.82f),
@@ -841,8 +864,46 @@ internal fun TransactionMiniRow(title: String, amount: String, color: Color) {
 // KART YÖNETİM PANELİ
 // -----------------------------------------------------------------------------
 
+/**
+ * Kart yönetim sayfasında sürükleyerek sıralama: [from] konumundaki kartı [to] konumuna taşır.
+ * Yalnızca görünen kartlar (listenin başındaki görünür blok) kendi aralarında yer değiştirir;
+ * gizli kartlar ve sınır dışı konumlar için liste aynen döner.
+ */
+internal fun moveVisibleCardAt(cards: List<DashboardCardItem>, from: Int, to: Int): List<DashboardCardItem> {
+    val visibleCount = cards.indexOfFirst { !it.isVisible }.let { if (it < 0) cards.size else it }
+    if (from == to || from !in 0 until visibleCount || to !in 0 until visibleCount) return cards
+    val result = cards.toMutableList()
+    result.add(to, result.removeAt(from))
+    return result
+}
+
 @Composable
-fun CardManagerSheetContent(cards: List<DashboardCardItem>, onToggleVisibility: (String) -> Unit) {
+fun CardManagerSheetContent(
+    cards: List<DashboardCardItem>,
+    onToggleVisibility: (String) -> Unit,
+    // Sürükleme bırakılınca yeni sıra (görünenler önce, gizliler sonra) bildirilir.
+    onReorder: (List<DashboardCardItem>) -> Unit = {}
+) {
+    val haptics = LocalHapticFeedback.current
+    val latestCards by rememberUpdatedState(cards)
+    val currentOnReorder by rememberUpdatedState(onReorder)
+
+    // Sürükleme sürerken yerel sıra tutulur; bırakılınca bir kez kaydedilir (kayıt fillGaps uygular).
+    var dragOrder by remember { mutableStateOf<List<DashboardCardItem>?>(null) }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val rowHeights = remember { mutableStateMapOf<String, Int>() }
+
+    fun finishDrag() {
+        dragOrder?.let { order -> if (order != latestCards) currentOnReorder(order) }
+        dragOrder = null
+        draggingId = null
+        dragOffset = 0f
+    }
+
+    // Sırayı Genel Bakış'taki sırayla göster: önce görünen kartlar (sürüklenebilir), sonra gizliler.
+    val shown = dragOrder ?: (cards.filter { it.isVisible } + cards.filterNot { it.isVisible })
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -858,29 +919,97 @@ fun CardManagerSheetContent(cards: List<DashboardCardItem>, onToggleVisibility: 
         )
         Spacer(Modifier.height(16.dp))
 
-        cards.sortedBy { it.type.ordinal }.forEach { item ->
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(item.type.title, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                    Spacer(Modifier.height(3.dp))
-                    Text(item.type.description, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+        shown.forEach { item ->
+            val id = item.type.id
+            val isDragging = draggingId == id
+            key(id) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { rowHeights[id] = it.height }
+                        .zIndex(if (isDragging) 1f else 0f)
+                        .graphicsLayer { translationY = if (isDragging) dragOffset else 0f }
+                        .background(
+                            if (isDragging) GoFlowsColors.cardActive else Color.Transparent,
+                            RoundedCornerShape(12.dp)
+                        )
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        // Sürükleme tutamacı yalnızca görünen kartlarda; gizli kartın Genel Bakış'ta yeri yoktur.
+                        Box(
+                            modifier = Modifier
+                                .size(width = 36.dp, height = 40.dp)
+                                .then(
+                                    if (item.isVisible) Modifier.pointerInput(id) {
+                                        detectDragGestures(
+                                            onDragStart = {
+                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                val current = latestCards
+                                                dragOrder = current.filter { it.isVisible } + current.filterNot { it.isVisible }
+                                                draggingId = id
+                                                dragOffset = 0f
+                                            },
+                                            onDrag = drag@{ change, amount ->
+                                                change.consume()
+                                                val order = dragOrder ?: return@drag
+                                                dragOffset += amount.y
+                                                val index = order.indexOfFirst { it.type.id == id }
+                                                if (index < 0) return@drag
+                                                if (dragOffset > 0f) {
+                                                    val next = order.getOrNull(index + 1)
+                                                    val height = next?.let { rowHeights[it.type.id] } ?: 0
+                                                    if (next != null && next.isVisible && height > 0 && dragOffset > height / 2f) {
+                                                        dragOrder = moveVisibleCardAt(order, index, index + 1)
+                                                        dragOffset -= height
+                                                    }
+                                                } else if (dragOffset < 0f) {
+                                                    val previous = order.getOrNull(index - 1)
+                                                    val height = previous?.let { rowHeights[it.type.id] } ?: 0
+                                                    if (previous != null && height > 0 && -dragOffset > height / 2f) {
+                                                        dragOrder = moveVisibleCardAt(order, index, index - 1)
+                                                        dragOffset += height
+                                                    }
+                                                }
+                                            },
+                                            onDragEnd = { finishDrag() },
+                                            onDragCancel = { finishDrag() }
+                                        )
+                                    } else Modifier
+                                ),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (item.isVisible) {
+                                Icon(
+                                    imageVector = Icons.Default.DragHandle,
+                                    contentDescription = null,
+                                    tint = GoFlowsColors.textSecondary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(item.type.title, color = GoFlowsColors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                            Spacer(Modifier.height(3.dp))
+                            Text(item.type.description, color = GoFlowsColors.textSecondary, fontSize = 12.sp)
+                        }
+                        Switch(
+                            checked = item.isVisible,
+                            onCheckedChange = { if (draggingId == null) onToggleVisibility(id) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = GoFlowsColors.onAccent,
+                                checkedTrackColor = GoFlowsColors.accent,
+                                uncheckedThumbColor = GoFlowsColors.textSecondary,
+                                uncheckedTrackColor = GoFlowsColors.cardActive
+                            )
+                        )
+                    }
+                    HorizontalDivider(color = GoFlowsColors.divider, thickness = 0.6.dp)
                 }
-                Switch(
-                    checked = item.isVisible,
-                    onCheckedChange = { onToggleVisibility(item.type.id) },
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = GoFlowsColors.onAccent,
-                        checkedTrackColor = GoFlowsColors.accent,
-                        uncheckedThumbColor = GoFlowsColors.textSecondary,
-                        uncheckedTrackColor = GoFlowsColors.cardActive
-                    )
-                )
             }
-            HorizontalDivider(color = GoFlowsColors.divider, thickness = 0.6.dp)
         }
         Spacer(Modifier.height(24.dp))
     }

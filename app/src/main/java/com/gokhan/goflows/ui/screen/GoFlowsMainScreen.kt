@@ -567,55 +567,6 @@ fun GoFlowsMainScreen(
         computeMonthBudgetSnapshot(displayTransactions, savingsContributions, period.first, period.second).safeToSpend
     }
 
-    // Bütçe içeriği: sekmede tüm sayfa, dashboard'dan açılan ekranda yalnızca bir bölüm (onlySection).
-    val budgetContent: @Composable (BudgetSection?) -> Unit = { only ->
-        ButceContent(
-                        transactions = displayTransactions,
-                        monthlyLimit = monthlyLimit,
-                        onUpdateMonthlyLimit = { newLimit ->
-                            if (newLimit.isFinite() && newLimit >= 0.0) monthlyLimit = newLimit
-                        },
-                        categoryLimits = categoryLimits.toMap(),
-                        savingsCurrent = savingsCurrent,
-                        savingsTarget = savingsTarget,
-                        savingsContributions = savingsContributions,
-                        onUpdateSavingsTarget = { newTarget ->
-                            if (newTarget.isFinite() && newTarget >= 0.0) savingsTarget = newTarget
-                        },
-                        onUpdateSavingsCurrent = { newCurrent ->
-                            if (newCurrent.isFinite() && newCurrent >= 0.0) savingsCurrent = newCurrent
-                        },
-                        onUpdateCategoryLimit = { cat, newLimit ->
-                            if (cat.canHaveLimit) {
-                                if (newLimit <= 0.0) {
-                                    categoryLimits.remove(cat)
-                                } else {
-                                    categoryLimits[cat] = newLimit
-                                }
-                            }
-                        },
-                        onAddToSavings = { delta, fromBudget -> addToSavings(delta, fromBudget) },
-                        onMarkRecurringPaid = { template ->
-                            val paidItem = originalOf(template).copy(
-                                id = UUID.randomUUID().toString(),
-                                timestampMillis = System.currentTimeMillis(),
-                                recurringId = recurringKey(template)
-                            )
-                            transactions.add(0, paidItem)
-                            coroutineScope.launch {
-                                snackbarHostState.currentSnackbarData?.dismiss()
-                                snackbarHostState.showSnackbar(
-                                    message = txt(R.string.odendi_olarak_islendi, template.title),
-                                    duration = SnackbarDuration.Short
-                                )
-                            }
-                        },
-                        focusSection = budgetFocus,
-                        onFocusHandled = { budgetFocus = null },
-                onlySection = only
-        )
-    }
-
     // ---- Hesap silme (Ayarlar → Hesap → Hesabı sil) ----
     val accountAuth = remember { AuthUserManager() }
 
@@ -773,6 +724,60 @@ fun GoFlowsMainScreen(
         editorFromAiFlow = fromAiFlow
         editorInitialType = type
         editorSession++
+    }
+
+    // Bütçe içeriği: sekmede tüm sayfa, dashboard'dan açılan ekranda yalnızca bir bölüm (onlySection).
+    val budgetContent: @Composable (BudgetSection?) -> Unit = { only ->
+        ButceContent(
+                        transactions = displayTransactions,
+                        monthlyLimit = monthlyLimit,
+                        onUpdateMonthlyLimit = { newLimit ->
+                            if (newLimit.isFinite() && newLimit >= 0.0) monthlyLimit = newLimit
+                        },
+                        categoryLimits = categoryLimits.toMap(),
+                        savingsCurrent = savingsCurrent,
+                        savingsTarget = savingsTarget,
+                        savingsContributions = savingsContributions,
+                        onUpdateSavingsTarget = { newTarget ->
+                            if (newTarget.isFinite() && newTarget >= 0.0) savingsTarget = newTarget
+                        },
+                        onUpdateSavingsCurrent = { newCurrent ->
+                            if (newCurrent.isFinite() && newCurrent >= 0.0) savingsCurrent = newCurrent
+                        },
+                        onUpdateCategoryLimit = { cat, newLimit ->
+                            if (cat.canHaveLimit) {
+                                if (newLimit <= 0.0) {
+                                    categoryLimits.remove(cat)
+                                } else {
+                                    categoryLimits[cat] = newLimit
+                                }
+                            }
+                        },
+                        onAddToSavings = { delta, fromBudget -> addToSavings(delta, fromBudget) },
+                        onMarkRecurringPaid = { template ->
+                            val paidItem = originalOf(template).copy(
+                                id = UUID.randomUUID().toString(),
+                                timestampMillis = System.currentTimeMillis(),
+                                recurringId = recurringKey(template)
+                            )
+                            transactions.add(0, paidItem)
+                            coroutineScope.launch {
+                                snackbarHostState.currentSnackbarData?.dismiss()
+                                snackbarHostState.showSnackbar(
+                                    message = txt(R.string.odendi_olarak_islendi, template.title),
+                                    duration = SnackbarDuration.Short
+                                )
+                            }
+                        },
+                        focusSection = budgetFocus,
+                        onFocusHandled = { budgetFocus = null },
+                onlySection = only,
+                onQuickAddExpense = { category ->
+                    // Tek bölümlük sayfa (Kategori Limitleri) düzenleyicinin üstünde çizilir: önce kapanır.
+                    if (only != null) detailSection = null
+                    openNewDraft(TransactionType.EXPENSE, fromAiFlow = false, category = category)
+                }
+        )
     }
 
     /** Fişten okunan tutar, mağaza, para birimi, kategori ve ödeme yöntemiyle taslak açar. */
@@ -962,6 +967,18 @@ fun GoFlowsMainScreen(
 
     val hideCard: (String) -> Unit = { id ->
         updateCard(id) { it.copy(isVisible = false) }
+    }
+
+    // İşlemler listesi ve Genel Bakış "Son işlemler" satırı aynı düzenleyiciyi açar;
+    // ekrandaki dönüştürülmüş kopya değil, kaydın özgün hâli düzenlenir.
+    fun openTransactionEditor(item: TransactionItem) {
+        if (item.type == TransactionType.TRANSFER) {
+            transferEditor = TransferEditorRequest(originalOf(item))
+        } else {
+            editorFromAiFlow = false
+            editorInitialType = null
+            editingTransaction = originalOf(item)
+        }
     }
 
     val setVisibleCardsOrder: (List<DashboardCardItem>) -> Unit = { reorderedVisible ->
@@ -1286,6 +1303,7 @@ fun GoFlowsMainScreen(
                         onHideCard = hideCard,
                         onReorderVisibleCards = setVisibleCardsOrder,
                         onSeeAllTransactionsClick = { selectedTab = 1 },
+                        onTransactionClick = { item -> openTransactionEditor(item) },
                         onBudgetCardClick = { budgetFocus = BudgetSection.TOP; selectedTab = 2 },
                         accountsTotal = accountsTotal,
                         accountsTotalApproximate = accountsTotalApproximate,
@@ -1304,15 +1322,7 @@ fun GoFlowsMainScreen(
                     )
                     1 -> IslemlerContent(
                         transactions = displayTransactions,
-                        onEditTransaction = { item ->
-                            if (item.type == TransactionType.TRANSFER) {
-                                transferEditor = TransferEditorRequest(originalOf(item))
-                            } else {
-                                editorFromAiFlow = false
-                                editorInitialType = null
-                                editingTransaction = originalOf(item)
-                            }
-                        },
+                        onEditTransaction = { item -> openTransactionEditor(item) },
                         onDeleteTransaction = { item -> deleteTransactionWithUndo(item) },
                         onDeleteMultiple = { ids -> deleteMultipleWithUndo(ids) },
                         onRepeatTransaction = { item -> repeatTransactionNow(item) }
@@ -1333,7 +1343,8 @@ fun GoFlowsMainScreen(
                         cards = dashboardCards,
                         onToggleVisibility = { id ->
                             updateCard(id) { it.copy(isVisible = !it.isVisible) }
-                        }
+                        },
+                        onReorder = { reordered -> commitCards(reordered) }
                     )
                 }
             }

@@ -65,7 +65,9 @@ fun ButceContent(
     focusSection: BudgetSection? = null,
     onFocusHandled: () -> Unit = {},
     // Dashboard'dan açılan tek bölüm ekranı (limitler / ödemeler). null ise tüm Bütçe sayfası.
-    onlySection: BudgetSection? = null
+    onlySection: BudgetSection? = null,
+    // Kategori kartındaki "+" düğmesi: o kategoride yeni gider düzenleyicisi açar. null ise düğme görünmez.
+    onQuickAddExpense: ((TransactionCategory) -> Unit)? = null
 ) {
     // Bugünün ait olduğu bütçe dönemi (başlangıç günü ayarına göre).
     val currentPeriod = remember(BudgetPeriod.startDay) { yearMonthOf(System.currentTimeMillis()) }
@@ -73,6 +75,8 @@ fun ButceContent(
     var selectedMonth by rememberSaveable { mutableIntStateOf(currentPeriod.second) }
 
     var editingCategory by remember { mutableStateOf<TransactionCategory?>(null) }
+    // Limit başlığındaki "Düzenle" menüsü (kategori seçip limit penceresini açar).
+    var showLimitMenu by remember { mutableStateOf(false) }
     var showSavingsTargetDialog by remember { mutableStateOf(false) }
     var showMonthlyLimitDialog by remember { mutableStateOf(false) }
     // Önerilen birikim tutarı; "bütçeden düşülsün mü" sorusu cevaplanana kadar bekler.
@@ -208,7 +212,7 @@ fun ButceContent(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = txt(R.string.kategori_limitleri),
                             color = GoFlowsColors.textPrimary,
@@ -225,6 +229,66 @@ fun ButceContent(
                             fontSize = 11.sp
                         )
                     }
+                    Spacer(Modifier.width(8.dp))
+                    Box {
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(GoFlowsColors.surface)
+                                .border(1.dp, GoFlowsColors.divider, RoundedCornerShape(10.dp))
+                                .clickable { showLimitMenu = true }
+                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = null,
+                                tint = GoFlowsColors.textPrimary,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = txt(R.string.duzenle),
+                                color = GoFlowsColors.textPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        DropdownMenu(
+                            expanded = showLimitMenu,
+                            onDismissRequest = { showLimitMenu = false },
+                            containerColor = GoFlowsColors.card
+                        ) {
+                            expenseCategories.forEach { category ->
+                                val limit = categoryLimits[category]
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = if (limit != null && limit > 0.0) {
+                                                "${category.label} · ${formatCurrency(limit, showDecimals = false)}"
+                                            } else {
+                                                txt(R.string.limit_yok, category.label)
+                                            },
+                                            color = GoFlowsColors.textPrimary,
+                                            fontSize = 14.sp
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = category.icon,
+                                            contentDescription = null,
+                                            tint = category.accentColor,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    },
+                                    onClick = {
+                                        showLimitMenu = false
+                                        editingCategory = category
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -239,7 +303,8 @@ fun ButceContent(
                         category = category,
                         spent = spent,
                         limit = limit,
-                        onClick = { editingCategory = category }
+                        onClick = { editingCategory = category },
+                        onQuickAdd = onQuickAddExpense?.let { add -> { add(category) } }
                     )
                     // Özel kategorilerin harcaması "Diğer" limitine sayılır; hangi
                     // kategoriden ne kadar geldiği burada adıyla gösterilir.
@@ -566,7 +631,8 @@ internal fun CategoryBudgetCard(
     category: TransactionCategory,
     spent: Double,
     limit: Double?,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onQuickAdd: (() -> Unit)? = null
 ) {
     val hasLimit = limit != null && limit > 0.0
     val ratio = if (hasLimit) (spent / limit!!).toFloat() else 0f
@@ -655,6 +721,25 @@ internal fun CategoryBudgetCard(
                     )
                 }
 
+                if (onQuickAdd != null) {
+                    Spacer(Modifier.width(8.dp))
+                    // Hızlı ekleme: kartın kendisi limit penceresini açar, "+" bu kategoride yeni gider açar.
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(CircleShape)
+                            .background(GoFlowsColors.surface)
+                            .clickable(onClick = onQuickAdd),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = txt(R.string.harcamasi_ekle, category.label),
+                            tint = GoFlowsColors.textPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
 
             if (hasLimit) {
