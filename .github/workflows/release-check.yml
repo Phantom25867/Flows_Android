@@ -89,18 +89,18 @@ jobs:
             # a) Play paketiyle aynı APK: soğuk açılış (giriş ekranı) ve çökme kontrolü
             adb install -r release-signed.apk
             adb logcat -c
-            adb shell am start -W -n com.gokhan.goflows/.MainActivity
+            adb shell am start -W -n app.flowsbudget/com.gokhan.goflows.MainActivity
             sleep 15
-            adb shell monkey -p com.gokhan.goflows --throttle 300 --pct-syskeys 0 -s 42 300 > monkey.txt 2>&1 || true
+            adb shell monkey -p app.flowsbudget --throttle 300 --pct-syskeys 0 -s 42 300 > monkey.txt 2>&1 || true
             sleep 3
             adb logcat -d > logcat-launch.txt || true
             grep -E "FATAL EXCEPTION|AndroidRuntime|ANR in" -A25 logcat-launch.txt | head -120 || true
-            adb uninstall com.gokhan.goflows || true
+            adb uninstall app.flowsbudget || true
             # b) R8'li derlemede ana ekran duman testi
             adb install -r app/build/outputs/apk/release/app-release.apk
             adb install -r app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
             adb logcat -c
-            adb shell am instrument -w -r -e class com.gokhan.goflows.e2e.MainFlowSmokeTest com.gokhan.goflows.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
+            adb shell am instrument -w -r -e class com.gokhan.goflows.e2e.MainFlowSmokeTest app.flowsbudget.test/androidx.test.runner.AndroidJUnitRunner | tee instrument.txt
             adb logcat -d > logcat-test.txt || true
             grep -E "FATAL EXCEPTION|AndroidRuntime" -A25 logcat-test.txt | head -120 || true
             ! grep -q "FATAL EXCEPTION" logcat-launch.txt
