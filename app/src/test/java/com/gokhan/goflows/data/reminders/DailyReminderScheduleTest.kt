@@ -64,4 +64,43 @@ class DailyReminderScheduleTest {
     fun `o gün kayıt varsa atlanır`() {
         assertFalse(DailyReminderSchedule.shouldSend(true, null, "2026-12-16", true))
     }
+
+    private val istanbul = ZoneId.of("Europe/Istanbul")
+    private fun at(text: String, zone: ZoneId = istanbul): Long =
+        java.time.LocalDateTime.parse(text).atZone(zone).toInstant().toEpochMilli()
+
+    @Test
+    fun `sonraki çalışma saat gelmediyse bugün geçtiyse yarındır`() {
+        val target = 21 * 60 + 30
+        assertEquals(at("2026-12-16T21:30"), DailyReminderSchedule.nextTriggerMillis(at("2026-12-16T10:00"), target, istanbul))
+        assertEquals(at("2026-12-17T21:30"), DailyReminderSchedule.nextTriggerMillis(at("2026-12-16T21:30"), target, istanbul))
+        assertEquals(at("2026-12-17T21:30"), DailyReminderSchedule.nextTriggerMillis(at("2026-12-16T22:00"), target, istanbul))
+    }
+
+    @Test
+    fun `sonraki çalışma ay ve yıl sonunu geçer`() {
+        val target = 19 * 60
+        assertEquals(at("2027-01-01T19:00"), DailyReminderSchedule.nextTriggerMillis(at("2026-12-31T20:00"), target, istanbul))
+    }
+
+    @Test
+    fun `sonraki çalışma yerel saate göre hesaplanır`() {
+        val ny = ZoneId.of("America/New_York")
+        val target = 20 * 60
+        assertEquals(at("2026-12-16T20:00", ny), DailyReminderSchedule.nextTriggerMillis(at("2026-12-16T08:00", ny), target, ny))
+    }
+
+    @Test
+    fun `vakti geldi mi küçük pay ile seçilen saatten sonra doğrudur`() {
+        val target = 21 * 60 + 30
+        assertFalse(DailyReminderSchedule.isDue(at("2026-12-16T21:00"), target, istanbul))
+        assertTrue(DailyReminderSchedule.isDue(at("2026-12-16T21:29"), target, istanbul))
+        assertTrue(DailyReminderSchedule.isDue(at("2026-12-16T21:30"), target, istanbul))
+        assertTrue(DailyReminderSchedule.isDue(at("2026-12-16T23:59"), target, istanbul))
+    }
+
+    @Test
+    fun `gece yarısından sonra gecikmeli çalışan iş göstermez`() {
+        assertFalse(DailyReminderSchedule.isDue(at("2026-12-17T00:20"), 21 * 60 + 30, istanbul))
+    }
 }

@@ -359,19 +359,31 @@ object CloudModels {
         )
     }
 
-    data class Contribution(val id: String, val amount: Double, val timestampMillis: Long)
+    /**
+     * Birikim katkısı. [fromBudget]: tutar harcanabilir bütçeden düşer mi. Bulutta isteğe bağlıdır;
+     * `null` alanın bulutta olmadığını gösterir (eski veri / eski sürüm) ve true sayılır ([budgetFlag]).
+     */
+    data class Contribution(
+        val id: String,
+        val amount: Double,
+        val timestampMillis: Long,
+        val fromBudget: Boolean? = null
+    ) {
+        val budgetFlag: Boolean get() = fromBudget ?: true
+    }
 
     fun contributionToMap(c: Contribution): Map<String, Any?> = mapOf(
         "id" to c.id,
         "amount" to sanitizeMoney(c.amount),
         "timestamp" to c.timestampMillis.coerceAtLeast(0L),
+        "fromBudget" to c.budgetFlag,
         "updatedBy" to SOURCE
     )
 
     fun contributionFromMap(docId: String, d: Map<String, Any?>): Contribution? {
         val amount = (d["amount"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it >= 0 } ?: return null
         val ts = (d["timestamp"] as? Number)?.toLong() ?: return null
-        return Contribution(docId, amount, ts)
+        return Contribution(docId, amount, ts, d["fromBudget"] as? Boolean)
     }
 
     // ---------- Ortak ayarlar ----------

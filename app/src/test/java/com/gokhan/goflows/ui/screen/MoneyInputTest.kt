@@ -190,4 +190,23 @@ class MoneyInputTest {
         assertEquals(0.00012345, parsePriceInput("0.00012345", us)!!, 0.0)
         assertEquals(1.5, parsePriceInput("1,5", tr)!!, 0.0)
     }
+
+    @Test
+    fun `yatırım miktarı yerel binlik ayracını tanır ve 8 ondalığa kadar izin verir`() {
+        // Türkiye: nokta + tam 3 rakam binliktir, virgül ondalıktır.
+        assertEquals(1000.0, parseQuantityInput("1.000", tr)!!, 0.0)
+        assertEquals(1234.5, parseQuantityInput("1.234,5", tr)!!, 0.0)
+        assertEquals(0.5, parseQuantityInput("0,5", tr)!!, 0.0)
+        assertEquals(2.5, parseQuantityInput("2.5", tr)!!, 0.0)
+        assertEquals(0.00012345, parseQuantityInput("0,00012345", tr)!!, 0.0)
+        // ABD: virgül + tam 3 rakam binliktir, nokta ondalıktır.
+        assertEquals(1000.0, parseQuantityInput("1,000", us)!!, 0.0)
+        assertEquals(1.5, parseQuantityInput("1.5", us)!!, 0.0)
+        assertEquals(0.12345679, parseQuantityInput("0.123456789", us)!!, 0.0)
+        // Sıfır, negatif ve geçersiz girişler reddedilir.
+        assertNull(parseQuantityInput("0", tr))
+        assertNull(parseQuantityInput("-1", tr))
+        assertNull(parseQuantityInput("abc", tr))
+        assertNull(parseQuantityInput("", tr))
+    }
 }

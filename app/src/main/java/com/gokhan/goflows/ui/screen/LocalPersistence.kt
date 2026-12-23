@@ -198,7 +198,7 @@ internal fun readSavedMoney(prefs: SharedPreferences, key: String, defaultValue:
 /**
  * Birikim eklemesi. [fromBudget] true ise tutar ana bütçeden (harcanabilir tutardan) düşer;
  * false ise yalnızca birikime eklenir. Eski kayıtlar bütçeden düşülmüş sayılır.
- * Bu alan şimdilik buluta gönderilmez (Firestore kuralları yalnızca bilinen alanlara izin veriyor).
+ * Bulutta `savingsContributions/{id}.fromBudget` olarak tutulur (alan yoksa true sayılır).
  */
 data class SavingsContribution(
     val id: String = UUID.randomUUID().toString(),
