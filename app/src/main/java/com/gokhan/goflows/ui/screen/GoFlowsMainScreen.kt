@@ -230,6 +230,9 @@ fun GoFlowsMainScreen(
     // Döviz kurları: önce cihazdaki son kurlar gösterilir; uygulama açıkken günlük yenilenir
     // (yalnızca kurlar bir günden eskiyse indirilir; ekran arka plana geçince döngü durur).
     LaunchedEffect(Unit) { ExchangeRateRepository.loadCached(context) }
+    // Japonca/Korece/Çince fiş modeli Play Services'ten ilk kullanımda iner; açılışta indirme başlatılır,
+    // böylece ilk fiş Latin modele düşüp Han/Kana/Hangul harfleri kaybolmaz.
+    LaunchedEffect(Unit) { prefetchReceiptOcrModel() }
     val ratesLifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(ratesLifecycleOwner) {
         ratesLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -780,14 +783,21 @@ fun GoFlowsMainScreen(
         )
     }
 
-    /** Fişten okunan tutar, mağaza, para birimi, kategori ve ödeme yöntemiyle taslak açar. */
+    /**
+     * Fişten okunan tutar, mağaza (açıklama alanına), para birimi, kategori, alt kategori ve ödeme
+     * yöntemiyle taslak açar. Alt kategori yalnızca cihazdaki kategori listesinde varsa seçilir.
+     */
     fun openReceiptDraft(capture: ReceiptCapture) {
+        val subCategoryId = capture.subCategoryId?.takeIf { id ->
+            expenseCategoryGroups.any { group -> group.category.id == capture.category?.id && group.subCategories.any { it.id == id } }
+        }
         openNewDraft(
             TransactionType.EXPENSE,
             photoPath = capture.file.absolutePath,
             totalText = capture.totalText,
             title = capture.merchant,
             category = capture.category,
+            subCategoryId = subCategoryId,
             currencyCode = capture.currencyCode,
             paymentMethod = capture.paymentMethod
         )

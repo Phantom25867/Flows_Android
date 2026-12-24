@@ -220,6 +220,8 @@ data class ReceiptScanResult(
     val discountAmount: Double,
     val validationStatus: ValidationStatus,
     val suggestedCategory: TransactionCategory,
+    /** Tahmin edilen yerleşik alt kategori ("exp_dining_groceries"); bilinmiyorsa null. */
+    val suggestedSubCategoryId: String? = null,
     val paymentMethod: PaymentMethod = PaymentMethod.CREDIT_CARD,
     val rawText: String = "",
     val currencyDetected: Boolean = true,
@@ -945,83 +947,305 @@ private val QUANTITY_VALUE_REGEX = Regex(
     """(?i)(?<![\d])(\d+(?:[.,]\d+)?)\s*(?:[x×]|ADET\b|AD\b|KG\b|GR\b|STK\b|PC\b|PCS\b|PCE\b|L\b|LT\b|ML\b|CL\b|MG\b|KGM\b)"""
 )
 
-/** Bilinen mağaza: OCR'nin karıştırdığı yazımlar, görünen ad ve (marketse) ortak fiyat listesindeki zincir kimliği. */
-private data class KnownMerchant(val tokens: List<String>, val name: String, val chainId: String? = null)
+// -----------------------------------------------------------------------------
+// KATEGORİ VE ALT KATEGORİ TAHMİNİ
+// -----------------------------------------------------------------------------
+
+/**
+ * Fişten tahmin edilen kategori ve alt kategori. [subCategoryId] yerleşik alt kategorinin kimliğidir
+ * (DefaultCategoriesSeeder: "<kategori>_<alt>"); dükkân türü belli ama alt kategori belli değilse null.
+ */
+data class ReceiptCategoryGuess(val category: TransactionCategory, val subCategoryId: String? = null)
+
+private val G_GROCERY = ReceiptCategoryGuess(TransactionCategory.DINING, "exp_dining_groceries")
+private val G_RESTAURANT = ReceiptCategoryGuess(TransactionCategory.DINING, "exp_dining_restaurants")
+private val G_CAFE = ReceiptCategoryGuess(TransactionCategory.DINING, "exp_dining_cafes")
+private val G_ONLINE_FOOD = ReceiptCategoryGuess(TransactionCategory.DINING, "exp_dining_online_food")
+private val G_NIGHTLIFE = ReceiptCategoryGuess(TransactionCategory.DINING, "exp_dining_nightlife")
+private val G_FOOD = ReceiptCategoryGuess(TransactionCategory.DINING)
+private val G_FUEL = ReceiptCategoryGuess(TransactionCategory.TRANSPORT, "exp_transport_fuel_ev_charging")
+private val G_TRANSIT = ReceiptCategoryGuess(TransactionCategory.TRANSPORT, "exp_transport_public_transit")
+private val G_TAXI = ReceiptCategoryGuess(TransactionCategory.TRANSPORT, "exp_transport_taxi_rideshare")
+private val G_PARKING = ReceiptCategoryGuess(TransactionCategory.TRANSPORT, "exp_transport_parking_tolls")
+private val G_CAR_SERVICE = ReceiptCategoryGuess(TransactionCategory.TRANSPORT, "exp_transport_maintenance_repair")
+private val G_ELECTRICITY = ReceiptCategoryGuess(TransactionCategory.HOUSING, "exp_housing_electricity")
+private val G_GAS_HEATING = ReceiptCategoryGuess(TransactionCategory.HOUSING, "exp_housing_gas_heating")
+private val G_WATER = ReceiptCategoryGuess(TransactionCategory.HOUSING, "exp_housing_water_waste")
+private val G_INTERNET = ReceiptCategoryGuess(TransactionCategory.HOUSING, "exp_housing_internet_tv")
+private val G_MOBILE = ReceiptCategoryGuess(TransactionCategory.HOUSING, "exp_housing_mobile_phone")
+private val G_FURNITURE = ReceiptCategoryGuess(TransactionCategory.HOUSING, "exp_housing_renovation_furniture")
+private val G_APPAREL = ReceiptCategoryGuess(TransactionCategory.SHOPPING, "exp_shopping_apparel_footwear")
+private val G_ELECTRONICS = ReceiptCategoryGuess(TransactionCategory.SHOPPING, "exp_shopping_electronics_software")
+private val G_COSMETICS = ReceiptCategoryGuess(TransactionCategory.SHOPPING, "exp_shopping_cosmetics_personal_care")
+private val G_HAIR = ReceiptCategoryGuess(TransactionCategory.SHOPPING, "exp_shopping_hair_salon")
+private val G_SHOPPING = ReceiptCategoryGuess(TransactionCategory.SHOPPING)
+private val G_PHARMACY = ReceiptCategoryGuess(TransactionCategory.HEALTH, "exp_health_pharmacy_medicine")
+private val G_DOCTOR = ReceiptCategoryGuess(TransactionCategory.HEALTH, "exp_health_doctor_dentist")
+private val G_FITNESS = ReceiptCategoryGuess(TransactionCategory.HEALTH, "exp_health_sports_fitness")
+private val G_EYEWEAR = ReceiptCategoryGuess(TransactionCategory.HEALTH, "exp_health_eyewear_medical_devices")
+private val G_LODGING = ReceiptCategoryGuess(TransactionCategory.LIFESTYLE, "exp_lifestyle_flights_lodging")
+private val G_EVENTS = ReceiptCategoryGuess(TransactionCategory.LIFESTYLE, "exp_lifestyle_cinema_concert_events")
+private val G_BOOKS = ReceiptCategoryGuess(TransactionCategory.LIFESTYLE, "exp_lifestyle_books_publications")
+private val G_PETS = ReceiptCategoryGuess(TransactionCategory.FAMILY, "exp_family_pets_vet")
+
+/**
+ * Bilinen mağaza: OCR'nin karıştırdığı yazımlar, görünen ad, (marketse) ortak fiyat listesindeki zincir
+ * kimliği ve dükkân türü. [rowOnlyTokens] fişte yalnızca satırın tamamıysa (logo satırı) sayılır:
+ * "SOK" Türk adreslerinde sokak kısaltmasıdır ("GÜL SOK. NO:5"), "4101" fiş/adres numarası olabilir.
+ * Sesli girişte ([detectMarketChainId]) bunlar da normal yazım olarak aranır.
+ */
+private data class KnownMerchant(
+    val tokens: List<String>,
+    val name: String,
+    val chainId: String? = null,
+    val guess: ReceiptCategoryGuess? = null,
+    val rowOnlyTokens: List<String> = emptyList()
+)
 
 private val KNOWN_MERCHANTS: List<KnownMerchant> = listOf(
-    KnownMerchant(listOf("ŞOK", "SOK", "S0K", "ŞOK MARKETLER", "SOK MARKETLER"), "Şok Market", "sok"),
-    KnownMerchant(listOf("BİM", "BIM", "B1M", "BİRLEŞİK MAĞAZALAR", "BIRLESIK MAGAZALAR"), "BİM Market", "bim"),
-    KnownMerchant(listOf("A1O1", "A101", "4101", "A 101", "YENİ MAĞAZACILIK", "YENI MAGAZACILIK"), "A101", "a101"),
+    KnownMerchant(
+        listOf("ŞOK MARKET", "SOK MARKET", "S0K MARKET", "ŞOK MARKETLER", "SOK MARKETLER", "SOKMARKET"),
+        "Şok Market", "sok", G_GROCERY, rowOnlyTokens = listOf("ŞOK", "SOK", "S0K")
+    ),
+    KnownMerchant(listOf("BİM", "BIM", "B1M", "BİRLEŞİK MAĞAZALAR", "BIRLESIK MAGAZALAR"), "BİM Market", "bim", G_GROCERY),
+    KnownMerchant(
+        listOf("A1O1", "A101", "A 101", "YENİ MAĞAZACILIK", "YENI MAGAZACILIK"), "A101", "a101", G_GROCERY,
+        rowOnlyTokens = listOf("4101")
+    ),
     // Macrocenter Migros'a ait ama fiyatları ayrıdır.
-    KnownMerchant(listOf("MACROCENTER", "MACRO CENTER"), "Macrocenter", "macrocenter"),
-    KnownMerchant(listOf("MİGROS", "MIGROS", "M1GROS", "41R0S", "MİGROS JET", "MIGROS JET"), "Migros", "migros"),
+    KnownMerchant(listOf("MACROCENTER", "MACRO CENTER"), "Macrocenter", "macrocenter", G_GROCERY),
+    KnownMerchant(listOf("MİGROS", "MIGROS", "M1GROS", "41R0S", "MİGROS JET", "MIGROS JET"), "Migros", "migros", G_GROCERY),
     // CarrefourSA yalnızca Türkiye'deki ortaklıktır; diğer ülkelerin fişlerinde "CARREFOUR" yazar.
-    KnownMerchant(listOf("CARREFOURSA", "CARREFOUR SA", "CARREFOUR SABANCI"), "CarrefourSA", "carrefoursa"),
-    KnownMerchant(listOf("CARREFOUR"), "Carrefour", "carrefour"),
-    KnownMerchant(listOf("ESSELUNGA"), "Esselunga", "esselunga"),
-    KnownMerchant(listOf("CONAD"), "Conad", "conad"),
-    KnownMerchant(listOf("EUROSPIN"), "Eurospin", "eurospin"),
-    KnownMerchant(listOf("IPERCOOP", "COOP"), "Coop", "coop"),
-    KnownMerchant(listOf("FİLE MARKET", "FILE MARKET", "FİLE", "FILE"), "File Market", "file"),
-    KnownMerchant(listOf("TARIM KREDİ", "TARIM KREDI"), "Tarım Kredi", "tarim-kredi"),
-    KnownMerchant(listOf("HAKMAR"), "Hakmar", "hakmar"),
-    KnownMerchant(listOf("BİZİM TOPTAN", "BIZIM TOPTAN"), "Bizim Toptan", "bizim-toptan"),
-    KnownMerchant(listOf("METRO GROSMARKET", "METRO GROSMARKET"), "Metro", "metro"),
-    KnownMerchant(listOf("ONUR MARKET"), "Onur Market", "onur"),
-    KnownMerchant(listOf("MOPAŞ", "MOPAS"), "Mopaş", "mopas"),
-    KnownMerchant(listOf("OPET"), "Opet"),
-    KnownMerchant(listOf("SHELL"), "Shell"),
-    KnownMerchant(listOf("PETROL OFİSİ", "PETROL OFISI"), "Petrol Ofisi"),
-    KnownMerchant(listOf("WALMART"), "Walmart", "walmart"),
-    KnownMerchant(listOf("TARGET"), "Target", "target"),
-    KnownMerchant(listOf("TESCO"), "Tesco", "tesco"),
-    KnownMerchant(listOf("ALDI"), "Aldi", "aldi"),
-    KnownMerchant(listOf("LIDL"), "Lidl", "lidl"),
-    KnownMerchant(listOf("COSTCO"), "Costco", "costco"),
-    KnownMerchant(listOf("STARBUCKS"), "Starbucks"),
-    KnownMerchant(listOf("BURGER KING"), "Burger King"),
-    KnownMerchant(listOf("MCDONALD"), "McDonald's"),
-    KnownMerchant(listOf("KFC"), "KFC"),
-    KnownMerchant(listOf("DOMINO"), "Domino's"),
-    KnownMerchant(listOf("DECATHLON"), "Decathlon"),
-    KnownMerchant(listOf("TRENDYOL"), "Trendyol"),
-    KnownMerchant(listOf("HEPSİBURADA", "HEPSIBURADA"), "Hepsiburada"),
-    KnownMerchant(listOf("GETİR", "GETIR"), "Getir"),
-    KnownMerchant(listOf("YEMEKSEPETİ", "YEMEKSEPETI"), "Yemeksepeti"),
+    KnownMerchant(listOf("CARREFOURSA", "CARREFOUR SA", "CARREFOUR SABANCI"), "CarrefourSA", "carrefoursa", G_GROCERY),
+    KnownMerchant(listOf("CARREFOUR"), "Carrefour", "carrefour", G_GROCERY),
+    KnownMerchant(listOf("ESSELUNGA"), "Esselunga", "esselunga", G_GROCERY),
+    KnownMerchant(listOf("CONAD"), "Conad", "conad", G_GROCERY),
+    KnownMerchant(listOf("EUROSPIN"), "Eurospin", "eurospin", G_GROCERY),
+    KnownMerchant(listOf("IPERCOOP", "COOP"), "Coop", "coop", G_GROCERY),
+    // "FİLE" Türkçede file torbadır (ürün adı); tek başına yalnızca logo satırıysa sayılır.
+    KnownMerchant(listOf("FİLE MARKET", "FILE MARKET"), "File Market", "file", G_GROCERY, rowOnlyTokens = listOf("FİLE", "FILE")),
+    KnownMerchant(listOf("TARIM KREDİ", "TARIM KREDI"), "Tarım Kredi", "tarim-kredi", G_GROCERY),
+    KnownMerchant(listOf("HAKMAR"), "Hakmar", "hakmar", G_GROCERY),
+    KnownMerchant(listOf("BİZİM TOPTAN", "BIZIM TOPTAN"), "Bizim Toptan", "bizim-toptan", G_GROCERY),
+    KnownMerchant(listOf("METRO GROSMARKET", "METRO GROSMARKET"), "Metro", "metro", G_GROCERY),
+    KnownMerchant(listOf("ONUR MARKET"), "Onur Market", "onur", G_GROCERY),
+    KnownMerchant(listOf("MOPAŞ", "MOPAS"), "Mopaş", "mopas", G_GROCERY),
+    KnownMerchant(listOf("OPET"), "Opet", guess = G_FUEL),
+    KnownMerchant(listOf("SHELL"), "Shell", guess = G_FUEL),
+    KnownMerchant(listOf("PETROL OFİSİ", "PETROL OFISI"), "Petrol Ofisi", guess = G_FUEL),
+    KnownMerchant(listOf("WALMART"), "Walmart", "walmart", G_GROCERY),
+    KnownMerchant(listOf("TARGET"), "Target", "target", G_GROCERY),
+    KnownMerchant(listOf("TESCO"), "Tesco", "tesco", G_GROCERY),
+    KnownMerchant(listOf("ALDI"), "Aldi", "aldi", G_GROCERY),
+    KnownMerchant(listOf("LIDL"), "Lidl", "lidl", G_GROCERY),
+    KnownMerchant(listOf("COSTCO"), "Costco", "costco", G_GROCERY),
+    KnownMerchant(listOf("STARBUCKS"), "Starbucks", guess = G_CAFE),
+    KnownMerchant(listOf("BURGER KING"), "Burger King", guess = G_RESTAURANT),
+    KnownMerchant(listOf("MCDONALD"), "McDonald's", guess = G_RESTAURANT),
+    KnownMerchant(listOf("KFC"), "KFC", guess = G_RESTAURANT),
+    KnownMerchant(listOf("DOMINO"), "Domino's", guess = G_RESTAURANT),
+    KnownMerchant(listOf("DECATHLON"), "Decathlon", guess = G_SHOPPING),
+    KnownMerchant(listOf("TRENDYOL YEMEK", "TRENDYOLYEMEK"), "Trendyol Yemek", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("TRENDYOL"), "Trendyol", guess = G_SHOPPING),
+    KnownMerchant(listOf("HEPSİBURADA", "HEPSIBURADA"), "Hepsiburada", guess = G_SHOPPING),
+    KnownMerchant(listOf("GETİR YEMEK", "GETIR YEMEK", "GETİRYEMEK", "GETIRYEMEK"), "Getir Yemek", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("GETİR", "GETIR"), "Getir", guess = G_GROCERY),
+    KnownMerchant(listOf("YEMEKSEPETİ", "YEMEKSEPETI"), "Yemeksepeti", guess = G_ONLINE_FOOD),
     // Diğer ülkelerin büyük zincirleri: ilk satır tüzel unvan, büyük harfli logo ya da şube adı
     // olduğunda ad buradan gelir. Ortak fiyat listesi yalnızca Türkiye zincirleri için kurulu
     // olduğundan bunlara zincir kimliği verilmez.
-    KnownMerchant(listOf("ALBERT HEIJN"), "Albert Heijn"),
-    KnownMerchant(listOf("ALBERT ČESKÁ REPUBLIKA", "ALBERT CESKA REPUBLIKA", "ALBERT HYPERMARKET", "ALBERT SUPERMARKET"), "Albert"),
-    KnownMerchant(listOf("REWE"), "REWE"),
-    KnownMerchant(listOf("EDEKA"), "EDEKA"),
-    KnownMerchant(listOf("KAUFLAND"), "Kaufland"),
-    KnownMerchant(listOf("BILLA"), "Billa"),
-    KnownMerchant(listOf("SPAR"), "Spar"),
-    KnownMerchant(listOf("DELHAIZE"), "Delhaize"),
-    KnownMerchant(listOf("E.LECLERC", "E LECLERC", "LECLERC"), "E.Leclerc"),
-    KnownMerchant(listOf("AUCHAN"), "Auchan"),
-    KnownMerchant(listOf("MERCADONA"), "Mercadona"),
-    KnownMerchant(listOf("PINGO DOCE"), "Pingo Doce"),
-    KnownMerchant(listOf("OXXO"), "OXXO"),
-    KnownMerchant(listOf("BIEDRONKA"), "Biedronka"),
-    KnownMerchant(listOf("ŻABKA", "ZABKA"), "Żabka"),
-    KnownMerchant(listOf("SAINSBURY'S", "SAINSBURYS"), "Sainsbury's"),
-    KnownMerchant(listOf("WOOLWORTHS"), "Woolworths"),
-    KnownMerchant(listOf("PAK'NSAVE", "PAKNSAVE", "PAK N SAVE"), "PAK'nSAVE"),
-    KnownMerchant(listOf("FAIRPRICE"), "FairPrice"),
-    KnownMerchant(listOf("DMART", "D-MART", "D MART"), "DMart"),
-    KnownMerchant(listOf("PICK N PAY", "PICKNPAY"), "Pick n Pay"),
-    KnownMerchant(listOf("SHOPRITE"), "Shoprite"),
-    KnownMerchant(listOf("ICA SUPERMARKET", "ICA KVANTUM", "ICA MAXI", "ICA NÄRA"), "ICA"),
-    KnownMerchant(listOf("REMA 1000"), "Rema 1000"),
-    KnownMerchant(listOf("PRISMA"), "Prisma"),
-    KnownMerchant(listOf("ΑΒ ΒΑΣΙΛΟΠΟΥΛΟΣ", "ΒΑΣΙΛΟΠΟΥΛΟΣ", "AB VASSILOPOULOS"), "AB Vassilopoulos"),
-    KnownMerchant(listOf("ΣΚΛΑΒΕΝΙΤΗΣ", "SKLAVENITIS"), "Sklavenitis"),
-    KnownMerchant(listOf("GS25"), "GS25"),
-    KnownMerchant(listOf("WELLCOME", "惠康"), "Wellcome"),
-    KnownMerchant(listOf("PARKNSHOP", "百佳"), "PARKnSHOP"),
-    KnownMerchant(listOf("BRAVO SUPERMARKET"), "Bravo")
+    KnownMerchant(listOf("ALBERT HEIJN"), "Albert Heijn", guess = G_GROCERY),
+    KnownMerchant(listOf("ALBERT ČESKÁ REPUBLIKA", "ALBERT CESKA REPUBLIKA", "ALBERT HYPERMARKET", "ALBERT SUPERMARKET"), "Albert", guess = G_GROCERY),
+    KnownMerchant(listOf("REWE"), "REWE", guess = G_GROCERY),
+    KnownMerchant(listOf("EDEKA"), "EDEKA", guess = G_GROCERY),
+    KnownMerchant(listOf("KAUFLAND"), "Kaufland", guess = G_GROCERY),
+    KnownMerchant(listOf("BILLA"), "Billa", guess = G_GROCERY),
+    KnownMerchant(listOf("SPAR"), "Spar", guess = G_GROCERY),
+    KnownMerchant(listOf("DELHAIZE"), "Delhaize", guess = G_GROCERY),
+    KnownMerchant(listOf("E.LECLERC", "E LECLERC", "LECLERC"), "E.Leclerc", guess = G_GROCERY),
+    KnownMerchant(listOf("AUCHAN"), "Auchan", guess = G_GROCERY),
+    KnownMerchant(listOf("MERCADONA"), "Mercadona", guess = G_GROCERY),
+    KnownMerchant(listOf("PINGO DOCE"), "Pingo Doce", guess = G_GROCERY),
+    KnownMerchant(listOf("OXXO"), "OXXO", guess = G_GROCERY),
+    KnownMerchant(listOf("BIEDRONKA"), "Biedronka", guess = G_GROCERY),
+    KnownMerchant(listOf("ŻABKA", "ZABKA"), "Żabka", guess = G_GROCERY),
+    KnownMerchant(listOf("SAINSBURY'S", "SAINSBURYS"), "Sainsbury's", guess = G_GROCERY),
+    KnownMerchant(listOf("WOOLWORTHS"), "Woolworths", guess = G_GROCERY),
+    KnownMerchant(listOf("PAK'NSAVE", "PAKNSAVE", "PAK N SAVE"), "PAK'nSAVE", guess = G_GROCERY),
+    KnownMerchant(listOf("FAIRPRICE"), "FairPrice", guess = G_GROCERY),
+    KnownMerchant(listOf("DMART", "D-MART", "D MART"), "DMart", guess = G_GROCERY),
+    KnownMerchant(listOf("PICK N PAY", "PICKNPAY"), "Pick n Pay", guess = G_GROCERY),
+    KnownMerchant(listOf("SHOPRITE"), "Shoprite", guess = G_GROCERY),
+    KnownMerchant(listOf("ICA SUPERMARKET", "ICA KVANTUM", "ICA MAXI", "ICA NÄRA"), "ICA", guess = G_GROCERY),
+    KnownMerchant(listOf("REMA 1000"), "Rema 1000", guess = G_GROCERY),
+    KnownMerchant(listOf("PRISMA"), "Prisma", guess = G_GROCERY),
+    KnownMerchant(listOf("ΑΒ ΒΑΣΙΛΟΠΟΥΛΟΣ", "ΒΑΣΙΛΟΠΟΥΛΟΣ", "AB VASSILOPOULOS"), "AB Vassilopoulos", guess = G_GROCERY),
+    KnownMerchant(listOf("ΣΚΛΑΒΕΝΙΤΗΣ", "SKLAVENITIS"), "Sklavenitis", guess = G_GROCERY),
+    KnownMerchant(listOf("GS25"), "GS25", guess = G_GROCERY),
+    KnownMerchant(listOf("WELLCOME", "惠康"), "Wellcome", guess = G_GROCERY),
+    KnownMerchant(listOf("PARKNSHOP", "百佳"), "PARKnSHOP", guess = G_GROCERY),
+    KnownMerchant(listOf("BRAVO SUPERMARKET"), "Bravo", guess = G_GROCERY),
+    // Uygulamanın dillerindeki ülkelerin diğer yaygın zincirleri (kategori ve alt kategori için).
+    KnownMerchant(listOf("JUMBO SUPERMARKTEN", "JUMBO SUPERMARKT"), "Jumbo", guess = G_GROCERY, rowOnlyTokens = listOf("JUMBO")),
+    KnownMerchant(listOf("PLUS SUPERMARKT"), "PLUS", guess = G_GROCERY),
+    KnownMerchant(listOf("NETTO MARKEN-DISCOUNT", "NETTO MARKEN DISCOUNT"), "Netto", guess = G_GROCERY),
+    KnownMerchant(listOf("PENNY"), "Penny", guess = G_GROCERY),
+    KnownMerchant(listOf("INTERMARCHÉ", "INTERMARCHE"), "Intermarché", guess = G_GROCERY),
+    KnownMerchant(listOf("MONOPRIX"), "Monoprix", guess = G_GROCERY),
+    KnownMerchant(listOf("FRANPRIX"), "Franprix", guess = G_GROCERY),
+    KnownMerchant(listOf("DIA %", "SUPERMERCADOS DIA"), "Dia", guess = G_GROCERY),
+    KnownMerchant(listOf("EROSKI"), "Eroski", guess = G_GROCERY),
+    KnownMerchant(listOf("CONTINENTE"), "Continente", guess = G_GROCERY),
+    KnownMerchant(listOf("PÃO DE AÇÚCAR", "PAO DE ACUCAR"), "Pão de Açúcar", guess = G_GROCERY),
+    KnownMerchant(listOf("ASSAÍ ATACADISTA", "ASSAI ATACADISTA"), "Assaí", guess = G_GROCERY),
+    KnownMerchant(listOf("ATACADÃO", "ATACADAO"), "Atacadão", guess = G_GROCERY),
+    KnownMerchant(listOf("PAM PANORAMA"), "Pam", guess = G_GROCERY),
+    KnownMerchant(listOf("DINO POLSKA", "MARKET DINO"), "Dino", guess = G_GROCERY),
+    KnownMerchant(listOf("KROGER"), "Kroger", guess = G_GROCERY),
+    KnownMerchant(listOf("WHOLE FOODS"), "Whole Foods Market", guess = G_GROCERY),
+    KnownMerchant(listOf("TRADER JOE"), "Trader Joe's", guess = G_GROCERY),
+    KnownMerchant(listOf("SAFEWAY"), "Safeway", guess = G_GROCERY),
+    KnownMerchant(listOf("ASDA"), "Asda", guess = G_GROCERY),
+    KnownMerchant(listOf("MORRISONS"), "Morrisons", guess = G_GROCERY),
+    KnownMerchant(listOf("7-ELEVEN", "7 ELEVEN", "7-11", "セブン-イレブン", "セブンイレブン", "세븐일레븐", "统一超商", "統一超商"), "7-Eleven", guess = G_GROCERY),
+    KnownMerchant(listOf("FAMILYMART", "FAMILY MART", "ファミリーマート", "全家便利", "全家"), "FamilyMart", guess = G_GROCERY),
+    KnownMerchant(listOf("LAWSON", "ローソン", "罗森"), "Lawson", guess = G_GROCERY),
+    KnownMerchant(listOf("イオン", "AEON"), "AEON", guess = G_GROCERY),
+    KnownMerchant(listOf("イトーヨーカドー", "ITO-YOKADO", "ITO YOKADO"), "Ito-Yokado", guess = G_GROCERY),
+    KnownMerchant(listOf("CU 편의점", "씨유"), "CU", guess = G_GROCERY),
+    KnownMerchant(listOf("이마트", "EMART", "E-MART"), "E-Mart", guess = G_GROCERY),
+    KnownMerchant(listOf("홈플러스", "HOMEPLUS"), "Homeplus", guess = G_GROCERY),
+    KnownMerchant(listOf("롯데마트", "LOTTE MART"), "Lotte Mart", guess = G_GROCERY),
+    KnownMerchant(listOf("盒马", "盒馬"), "Hema", guess = G_GROCERY),
+    KnownMerchant(listOf("永辉", "永輝"), "Yonghui", guess = G_GROCERY),
+    KnownMerchant(listOf("沃尔玛", "沃爾瑪"), "Walmart", guess = G_GROCERY),
+    KnownMerchant(listOf("家乐福", "家樂福"), "Carrefour", guess = G_GROCERY),
+    KnownMerchant(listOf("全联", "全聯"), "PX Mart", guess = G_GROCERY),
+    KnownMerchant(listOf("AYTEMİZ", "AYTEMIZ"), "Aytemiz", guess = G_FUEL),
+    KnownMerchant(listOf("TOTALENERGIES", "TOTAL ENERGIES"), "TotalEnergies", guess = G_FUEL),
+    KnownMerchant(listOf("LUKOIL"), "Lukoil", guess = G_FUEL),
+    KnownMerchant(listOf("ARAL"), "Aral", guess = G_FUEL),
+    KnownMerchant(listOf("ESSO"), "Esso", guess = G_FUEL),
+    KnownMerchant(listOf("REPSOL"), "Repsol", guess = G_FUEL),
+    KnownMerchant(listOf("CEPSA", "MOEVE"), "Cepsa", guess = G_FUEL),
+    KnownMerchant(listOf("ORLEN"), "Orlen", guess = G_FUEL),
+    KnownMerchant(listOf("CIRCLE K"), "Circle K", guess = G_FUEL),
+    KnownMerchant(listOf("IPIRANGA"), "Ipiranga", guess = G_FUEL),
+    KnownMerchant(listOf("PETROBRAS"), "Petrobras", guess = G_FUEL),
+    KnownMerchant(listOf("ENEOS"), "ENEOS", guess = G_FUEL),
+    KnownMerchant(listOf("SINOPEC", "中国石化", "中國石化"), "Sinopec", guess = G_FUEL),
+    KnownMerchant(listOf("PETROCHINA", "中国石油", "中國石油"), "PetroChina", guess = G_FUEL),
+    KnownMerchant(listOf("UBER EATS", "UBEREATS"), "Uber Eats", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("UBER"), "Uber", guess = G_TAXI),
+    KnownMerchant(listOf("BİTAKSİ", "BITAKSI"), "BiTaksi", guess = G_TAXI),
+    KnownMerchant(listOf("DELIVEROO"), "Deliveroo", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("LIEFERANDO"), "Lieferando", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("THUISBEZORGD"), "Thuisbezorgd", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("JUST EAT"), "Just Eat", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("GLOVO"), "Glovo", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("WOLT"), "Wolt", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("DOORDASH"), "DoorDash", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("IFOOD"), "iFood", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("PYSZNE.PL", "PYSZNE PL"), "Pyszne.pl", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("出前館"), "Demae-can", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("배달의민족", "요기요"), "Baemin", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("美团外卖", "饿了么", "餓了麼"), "Meituan", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("FOODPANDA"), "foodpanda", guess = G_ONLINE_FOOD),
+    KnownMerchant(listOf("SUBWAY"), "Subway", guess = G_RESTAURANT),
+    KnownMerchant(listOf("POPEYES"), "Popeyes", guess = G_RESTAURANT),
+    KnownMerchant(listOf("PIZZA HUT"), "Pizza Hut", guess = G_RESTAURANT),
+    KnownMerchant(listOf("LITTLE CAESARS"), "Little Caesars", guess = G_RESTAURANT),
+    KnownMerchant(listOf("SIMIT SARAYI", "SİMİT SARAYI"), "Simit Sarayı", guess = G_CAFE),
+    KnownMerchant(listOf("KAHVE DÜNYASI", "KAHVE DUNYASI"), "Kahve Dünyası", guess = G_CAFE),
+    KnownMerchant(listOf("CAFFÈ NERO", "CAFFE NERO"), "Caffè Nero", guess = G_CAFE),
+    KnownMerchant(listOf("COSTA COFFEE"), "Costa Coffee", guess = G_CAFE),
+    KnownMerchant(listOf("TIM HORTONS"), "Tim Hortons", guess = G_CAFE),
+    KnownMerchant(listOf("DUNKIN"), "Dunkin'", guess = G_CAFE),
+    KnownMerchant(listOf("ドトール", "DOUTOR"), "Doutor", guess = G_CAFE),
+    KnownMerchant(listOf("스타벅스", "星巴克"), "Starbucks", guess = G_CAFE),
+    KnownMerchant(listOf("이디야", "EDIYA"), "Ediya Coffee", guess = G_CAFE),
+    KnownMerchant(listOf("瑞幸", "LUCKIN"), "Luckin Coffee", guess = G_CAFE),
+    KnownMerchant(listOf("すき家", "吉野家", "松屋"), "Gyudon", guess = G_RESTAURANT),
+    KnownMerchant(listOf("麦当劳", "麥當勞", "マクドナルド", "맥도날드"), "McDonald's", guess = G_RESTAURANT),
+    KnownMerchant(listOf("肯德基"), "KFC", guess = G_RESTAURANT),
+    KnownMerchant(listOf("海底捞", "海底撈"), "Haidilao", guess = G_RESTAURANT),
+    KnownMerchant(listOf("GRATIS"), "Gratis", guess = G_COSMETICS),
+    KnownMerchant(listOf("WATSONS", "屈臣氏", "왓슨스"), "Watsons", guess = G_COSMETICS),
+    KnownMerchant(listOf("ROSSMANN"), "Rossmann", guess = G_COSMETICS),
+    KnownMerchant(listOf("DM-DROGERIE", "DM DROGERIE"), "dm", guess = G_COSMETICS),
+    KnownMerchant(listOf("SEPHORA"), "Sephora", guess = G_COSMETICS),
+    KnownMerchant(listOf("DOUGLAS"), "Douglas", guess = G_COSMETICS),
+    KnownMerchant(listOf("KRUIDVAT"), "Kruidvat", guess = G_COSMETICS),
+    KnownMerchant(listOf("HEBE"), "Hebe", guess = G_COSMETICS),
+    KnownMerchant(listOf("올리브영", "OLIVE YOUNG"), "Olive Young", guess = G_COSMETICS),
+    KnownMerchant(listOf("BOOTS UK", "BOOTS PHARMACY", "BOOTS THE CHEMIST"), "Boots", guess = G_PHARMACY, rowOnlyTokens = listOf("BOOTS")),
+    KnownMerchant(listOf("CVS PHARMACY", "CVS/PHARMACY"), "CVS Pharmacy", guess = G_PHARMACY),
+    KnownMerchant(listOf("WALGREENS"), "Walgreens", guess = G_PHARMACY),
+    KnownMerchant(listOf("DROGASIL", "DROGA RAIA"), "Drogasil", guess = G_PHARMACY),
+    KnownMerchant(listOf("マツモトキヨシ", "MATSUMOTOKIYOSHI"), "Matsumoto Kiyoshi", guess = G_PHARMACY),
+    KnownMerchant(listOf("MEDIAMARKT", "MEDIA MARKT"), "MediaMarkt", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("SATURN"), "Saturn", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("TEKNOSA"), "Teknosa", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("VATAN BİLGİSAYAR", "VATAN BILGISAYAR"), "Vatan Bilgisayar", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("BEST BUY"), "Best Buy", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("CURRYS"), "Currys", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("APPLE STORE"), "Apple Store", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("DARTY"), "Darty", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("FNAC"), "Fnac", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("EURONICS"), "Euronics", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("UNIEURO"), "Unieuro", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("WORTEN"), "Worten", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("COOLBLUE"), "Coolblue", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("ビックカメラ", "BIC CAMERA"), "Bic Camera", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("ヨドバシ", "YODOBASHI"), "Yodobashi Camera", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("하이마트"), "Himart", guess = G_ELECTRONICS),
+    KnownMerchant(listOf("IKEA", "이케아", "宜家"), "IKEA", guess = G_FURNITURE),
+    KnownMerchant(listOf("KOÇTAŞ", "KOCTAS"), "Koçtaş", guess = G_FURNITURE),
+    KnownMerchant(listOf("BAUHAUS"), "Bauhaus", guess = G_FURNITURE),
+    KnownMerchant(listOf("TEKZEN"), "Tekzen", guess = G_FURNITURE),
+    KnownMerchant(listOf("HORNBACH"), "Hornbach", guess = G_FURNITURE),
+    KnownMerchant(listOf("LEROY MERLIN"), "Leroy Merlin", guess = G_FURNITURE),
+    KnownMerchant(listOf("CASTORAMA"), "Castorama", guess = G_FURNITURE),
+    KnownMerchant(listOf("HOME DEPOT"), "The Home Depot", guess = G_FURNITURE),
+    KnownMerchant(listOf("LOWE'S", "LOWES"), "Lowe's", guess = G_FURNITURE),
+    KnownMerchant(listOf("ニトリ", "NITORI"), "Nitori", guess = G_FURNITURE),
+    KnownMerchant(listOf("ZARA"), "Zara", guess = G_APPAREL),
+    KnownMerchant(listOf("H&M"), "H&M", guess = G_APPAREL),
+    KnownMerchant(listOf("LC WAİKİKİ", "LC WAIKIKI", "LCWAIKIKI"), "LC Waikiki", guess = G_APPAREL),
+    KnownMerchant(listOf("KOTON"), "Koton", guess = G_APPAREL),
+    KnownMerchant(listOf("DEFACTO"), "DeFacto", guess = G_APPAREL),
+    KnownMerchant(listOf("MAVİ GİYİM", "MAVI GIYIM"), "Mavi", guess = G_APPAREL),
+    KnownMerchant(listOf("BERSHKA"), "Bershka", guess = G_APPAREL),
+    KnownMerchant(listOf("PULL&BEAR", "PULL & BEAR"), "Pull&Bear", guess = G_APPAREL),
+    KnownMerchant(listOf("STRADIVARIUS"), "Stradivarius", guess = G_APPAREL),
+    KnownMerchant(listOf("MANGO MODA", "MANGO FASHION"), "Mango", guess = G_APPAREL, rowOnlyTokens = listOf("MANGO")),
+    KnownMerchant(listOf("UNIQLO", "ユニクロ", "优衣库", "優衣庫", "유니클로"), "Uniqlo", guess = G_APPAREL),
+    KnownMerchant(listOf("PRIMARK"), "Primark", guess = G_APPAREL),
+    KnownMerchant(listOf("C&A"), "C&A", guess = G_APPAREL),
+    KnownMerchant(listOf("BOYNER"), "Boyner", guess = G_APPAREL),
+    KnownMerchant(listOf("FLO MAĞAZACILIK", "FLO MAGAZACILIK"), "FLO", guess = G_APPAREL),
+    KnownMerchant(listOf("D&R"), "D&R", guess = G_BOOKS),
+    KnownMerchant(listOf("THALIA"), "Thalia", guess = G_BOOKS),
+    KnownMerchant(listOf("BARNES & NOBLE"), "Barnes & Noble", guess = G_BOOKS),
+    KnownMerchant(listOf("WATERSTONES"), "Waterstones", guess = G_BOOKS),
+    KnownMerchant(listOf("紀伊國屋", "KINOKUNIYA"), "Kinokuniya", guess = G_BOOKS),
+    KnownMerchant(listOf("교보문고"), "Kyobo", guess = G_BOOKS),
+    KnownMerchant(listOf("CINEMAXIMUM", "CINEMAXX"), "Cinemaximum", guess = G_EVENTS),
+    KnownMerchant(listOf("BİLETİX", "BILETIX"), "Biletix", guess = G_EVENTS),
+    KnownMerchant(listOf("MACFIT"), "MACFit", guess = G_FITNESS),
+    KnownMerchant(listOf("BASIC-FIT", "BASIC FIT"), "Basic-Fit", guess = G_FITNESS),
+    KnownMerchant(listOf("MCFIT"), "McFit", guess = G_FITNESS),
+    KnownMerchant(listOf("FRESSNAPF", "MAXI ZOO"), "Fressnapf", guess = G_PETS),
+    KnownMerchant(listOf("PETCO"), "Petco", guess = G_PETS),
+    KnownMerchant(listOf("PETSMART"), "PetSmart", guess = G_PETS),
+    KnownMerchant(listOf("TÜRK TELEKOM", "TURK TELEKOM", "TÜRKTELEKOM", "TTNET", "SUPERONLINE"), "Türk Telekom", guess = G_INTERNET),
+    KnownMerchant(listOf("TURKCELL"), "Turkcell", guess = G_MOBILE),
+    KnownMerchant(listOf("VODAFONE"), "Vodafone", guess = G_MOBILE),
+    KnownMerchant(listOf("ENERJİSA", "ENERJISA", "CK ENERJİ", "CK ENERJI"), "Enerjisa", guess = G_ELECTRICITY),
+    KnownMerchant(listOf("İGDAŞ", "IGDAS", "BAŞKENTGAZ", "BASKENTGAZ"), "İGDAŞ", guess = G_GAS_HEATING),
+    KnownMerchant(listOf("İSKİ", "ISKI", "İZSU", "IZSU"), "İSKİ", guess = G_WATER),
+    KnownMerchant(listOf("TÜRK HAVA YOLLARI", "TURK HAVA YOLLARI", "TURKISH AIRLINES"), "Türk Hava Yolları", guess = G_LODGING),
+    KnownMerchant(listOf("PEGASUS"), "Pegasus", guess = G_LODGING)
 )
 
 /** Ortak fiyat listesindeki Türkiye zincirleri: başka para birimli fişte (İsviçre Migros'u) kimlik verilmez. */
@@ -1556,16 +1780,22 @@ private fun rawTextToLines(rawText: String): List<OcrLine> =
             )
         }
 
-private fun detectKnownMerchantEntry(text: String): KnownMerchant? {
+/**
+ * Satırda bilinen bir mağaza var mı? [receipt] = true (fiş satırı) ise [KnownMerchant.rowOnlyTokens]
+ * yalnızca satırın tamamıysa sayılır; sesli girişte ("Şok, süt, 30 lira") her yerde aranır.
+ */
+private fun detectKnownMerchantEntry(text: String, receipt: Boolean = false): KnownMerchant? {
     val normalized = normalizeForMatch(text)
     // "www.a101.com.tr" gibi adreslerde nokta/eğik çizgi kelime sınırı sayılır.
     val spaced = normalized.replace('.', ' ').replace('/', ' ')
+    val bare = normalized.filter { it.isLetterOrDigit() || it.isWhitespace() }.trim().replace(Regex("""\s+"""), " ")
     return KNOWN_MERCHANTS.firstOrNull { entry ->
-        entry.tokens.any { containsToken(normalized, it) || containsToken(spaced, it) }
+        entry.tokens.any { containsToken(normalized, it) || containsToken(spaced, it) } ||
+            entry.rowOnlyTokens.any { token ->
+                if (receipt) bare == normalizeForMatch(token) else containsToken(normalized, token) || containsToken(spaced, token)
+            }
     }
 }
-
-private fun detectKnownMerchant(text: String): String? = detectKnownMerchantEntry(text)?.name
 
 /** Fiş metninde bilinen bir market zinciri varsa kimliğini döndürür ("bim", "migros"…). */
 fun detectMarketChainId(text: String): String? =
@@ -1573,12 +1803,14 @@ fun detectMarketChainId(text: String): String? =
 
 /** Bir market zincirinin fişte ve seste tanınan yazımları ("MİGROS", "MIGROS JET"…); bilinmiyorsa boş. */
 fun marketChainTokens(chainId: String): List<String> =
-    KNOWN_MERCHANTS.filter { it.chainId == chainId }.flatMap { it.tokens }
+    KNOWN_MERCHANTS.filter { it.chainId == chainId }.flatMap { it.tokens + it.rowOnlyTokens }
 
-private val TURKISH_LETTERS = Regex("[ÇĞİÖŞÜçğıöşü]")
+// Yalnızca Türkçeye özgü harfler: Ç/Ö/Ü Fransızca, Almanca, Portekizcede de geçer ("MÜLLER BIO" → "Bıo" olmasın).
+private val TURKISH_LETTERS = Regex("[ĞİŞğış]")
 private val TURKISH_LOCALE: Locale = Locale.forLanguageTag("tr-TR")
 
-private fun cleanMerchantName(rawName: String): String {
+/** [turkishHint]: fiş Türk lirasıyla; "YILDIZ" → "Yıldız" (Türkçe harf geçmese de Türkçe büyük/küçük harf kuralı). */
+private fun cleanMerchantName(rawName: String, turkishHint: Boolean = false): String {
     val withoutSuffix = LEGAL_SUFFIX_REGEX.replace(CJK_LEGAL_SUFFIX_REGEX.replace(rawName, " "), " ")
     val cleaned = Regex("""\s+""").replace(withoutSuffix, " ")
         .split(" ")
@@ -1588,24 +1820,65 @@ private fun cleanMerchantName(rawName: String): String {
     if (cleaned.isEmpty()) return ""
 
     // Türkçe harf varsa Türkçe büyük/küçük harf kuralı: "GIDA" → "Gıda", "ŞTİ" → "Şti" (ROOT ile "i̇" bozuk çıkar).
-    val caseLocale = if (TURKISH_LETTERS.containsMatchIn(cleaned)) TURKISH_LOCALE else Locale.ROOT
+    val caseLocale = if (turkishHint || TURKISH_LETTERS.containsMatchIn(rawName)) TURKISH_LOCALE else Locale.ROOT
+    fun capitalize(part: String): String =
+        part.lowercase(caseLocale).replaceFirstChar { character ->
+            if (character.isLowerCase()) character.titlecase(caseLocale) else character.toString()
+        }
     return cleaned.split(" ")
         .joinToString(" ") { word ->
-            word.lowercase(caseLocale).replaceFirstChar { character ->
-                if (character.isLowerCase()) character.titlecase(caseLocale) else character.toString()
+            val letters = word.filter { it.isLetter() }
+            when {
+                // Ünlüsüz kısa büyük harfli kısaltmalar olduğu gibi kalır ("PKN", "BP", "KFC").
+                letters.length in 2..4 && letters.all { it.isUpperCase() } &&
+                    letters.none { it in "AEIOUYÄÖÜÉÈÊÁÀÂÍÓÚÇİIŞ" } -> word
+                // Tireyle birleşik adlarda her parça büyük harfle başlar ("Adler-Apotheke", "7-Eleven").
+                '-' in word -> word.split('-').joinToString("-") { capitalize(it) }
+                else -> capitalize(word)
             }
         }
 }
+
+/** Fişten okunan mağaza: görünen ad ve (bilinen zincirse) zincir kaydı. */
+private data class MerchantMatch(val name: String, val known: KnownMerchant?)
+
+/**
+ * Adres satırı mı? Türk fişlerinde "ATATÜRK CAD. NO:5", "KADIKÖY / İSTANBUL"; diğer ülkelerde sokak
+ * kısaltmaları ve posta kodu. Mağaza adı yerine adres yazılmasın diye atlanır.
+ */
+private val ADDRESS_MARKERS = Regex(
+    """(?iu)(?<![\p{L}])(?:CAD\.|CD\.|CADDESİ|CADDESI|SOK\.|SK\.|SOKAK|SOKAĞI|SOKAGI|MAH\.|MAHALLESİ|MAHALLESI|BULVARI|BLV\.|""" +
+        """NO\s*:|KAT\s*:|STREET|AVENUE|ROAD|BLVD|STRASSE|STRAßE|STR\.|PLATZ|RUE|AVENIDA|AV\.|CALLE|C/|""" +
+        """VIA|VIALE|PIAZZA|RUA|PRAÇA|UL\.|ULICA|AL\.|STRAAT|LAAN|PLEIN|WEG|CEP|CNPJ)(?![\p{L}])"""
+)
+private val CITY_SLASH = Regex("""^\s*[\p{L} .'-]+\s*/\s*[\p{L} .'-]+\s*$""")
+private val CJK_ADDRESS = Regex("""\d.*[都道府県区市町村路街号丁目番地]|[都道府県区市町村路街号丁目番地].*\d|〒|\d.*(?:로|길|동|구)\s|(?:시|구)\s.*\d""")
+
+private fun looksLikeAddress(text: String): Boolean =
+    ADDRESS_MARKERS.containsMatchIn(text) || CITY_SLASH.matches(text) || CJK_ADDRESS.containsMatchIn(text) ||
+        Regex("""(?<!\d)\d{5}(?!\d)\s+\p{L}{3,}""").containsMatchIn(text) && text.count { it.isDigit() } <= 6 ||
+        // ABD/İngiltere tarzı: kapı numarasıyla başlayan sokak satırı ("123 Market St").
+        Regex("""^\d{1,5}[A-Za-z]?\s+\p{L}{2,}""").containsMatchIn(text.trim())
 
 /** Fişin başındaki satırlardan mağaza adını okur; bulamazsa null döner. */
 private fun extractMerchantOrNull(
     rows: List<OcrRow>,
     currency: CurrencyInfo
-): String? {
+): MerchantMatch? {
     // Önce bilinen zincirler: başlıkta logo/karşılama satırı, adres ya da "A101" gibi rakamlı ad olabilir,
-    // alt bilgide de web adresi ("www.a101.com.tr") yazar.
-    val known = (rows.take(12) + rows.takeLast(8)).firstNotNullOfOrNull { detectKnownMerchant(it.text) }
-    if (known != null) return known
+    // alt bilgide de web adresi ("www.a101.com.tr") yazar. Tutar taşıyan satırlar (ürün, toplam) atlanır:
+    // kısa fişte "FİLE TORBA 2,50" ya da "MANGO 49,90" ürünü mağaza adı sanılmasın.
+    val knownRow = (rows.take(12) + rows.takeLast(8)).asSequence()
+        .filter { extractMoneyTokens(it, currency, allowPlainIntegers = false).isEmpty() }
+        .firstNotNullOfOrNull { row -> detectKnownMerchantEntry(row.text, receipt = true)?.let { row to it } }
+    if (knownRow != null) {
+        val (row, known) = knownRow
+        // Japonca/Korece/Çince fişte ad fişte yazdığı gibi kalır ("セブン-イレブン"); Latin adlar düzgün yazılır.
+        fun isCjk(text: String) = text.any { Character.UnicodeScript.of(it.code) in CJK_KEYWORD_SCRIPTS }
+        val latinHit = (known.tokens + known.rowOnlyTokens).any { !isCjk(it) && containsToken(row.text, it) }
+        val cjkName = row.text.takeIf { !latinHit && isCjk(it) }?.let { cleanMerchantName(it) }?.takeIf { it.isNotBlank() }
+        return MerchantMatch(cjkName ?: known.name, known)
+    }
 
     for (row in rows.take(8)) {
         val text = row.text.trim()
@@ -1614,53 +1887,215 @@ private fun extractMerchantOrNull(
         if (extractMoneyTokens(row, currency, allowPlainIntegers = false).isNotEmpty()) continue
         if (text.count { it.isDigit() } > text.length / 2) continue
         if (text.count { it.isLetter() } < 2) continue
+        if (looksLikeAddress(text)) continue
 
-        val cleaned = cleanMerchantName(text)
-        if (cleaned.isNotBlank()) return cleaned
+        val cleaned = cleanMerchantName(text, turkishHint = currency.code == "TRY")
+        if (cleaned.isNotBlank()) return MerchantMatch(cleaned, null)
     }
     return null
 }
 
-private fun detectCategory(text: String): TransactionCategory {
-    val normalized = normalizeForMatch(text)
+/** Testlerin yerleşik alt kategorilerle karşılaştırdığı, tahminde kullanılabilecek tüm alt kategori kimlikleri. */
+internal val RECEIPT_GUESS_SUBCATEGORY_IDS: Set<String> = listOf(
+    G_GROCERY, G_RESTAURANT, G_CAFE, G_ONLINE_FOOD, G_NIGHTLIFE, G_FUEL, G_TRANSIT, G_TAXI, G_PARKING,
+    G_CAR_SERVICE, G_ELECTRICITY, G_GAS_HEATING, G_WATER, G_INTERNET, G_MOBILE, G_FURNITURE, G_APPAREL,
+    G_ELECTRONICS, G_COSMETICS, G_HAIR, G_PHARMACY, G_DOCTOR, G_FITNESS, G_EYEWEAR, G_LODGING, G_EVENTS,
+    G_BOOKS, G_PETS
+).mapNotNull { it.subCategoryId }.toSet()
 
-    val grocery = listOf(
-        "GROCERY", "SUPERMARKET", "SÜPERMARKET", "MARKET", "WALMART", "TARGET",
-        "TESCO", "ALDI", "LIDL", "COSTCO", "KROGER", "CARREFOUR", "SPAR",
-        "MERCADONA", "MIGROS", "MİGROS", "BIM", "BİM", "A101", "SOK", "ŞOK",
-        "GIDA", "FOOD", "SEKER", "ŞEKER",
-        "SUPERMERCADO", "HIPERMERCADO", "ATACAD", "HORTIFRUTI", "BIEDRONKA", "ŻABKA", "ZABKA",
-        "STOKROTKA", "LEWIATAN", "SPOŻYWCZ", "SPOZYWCZ",
-        "ESSELUNGA", "CONAD", "EUROSPIN", "COOP", "SUPERMERCATO", "IPERMERCATO", "ALIMENTARI"
-    )
-    val fuel = listOf(
-        "GAS", "FUEL", "PETROL", "SHELL", "BP", "EXXON", "MOBIL", "CHEVRON",
-        "OPET", "AKARYAKIT", "BENZIN", "BENZİN", "DIESEL", "MOTORIN", "LPG",
-        "STATION", "ISTASYON", "İSTASYON",
-        "COMBUSTIVEL", "COMBUSTÍVEL", "ETANOL", "IPIRANGA", "PETROBRAS", "ORLEN", "PALIWO", "PALIWA",
-        "CARBURANT", "GASOLIO", "TAMOIL", "DISTRIBUTORE"
-    )
-    val bills = listOf(
-        "UTILITY", "ELECTRIC", "WATER", "POWER", "ENERGY", "BILL", "FATURA",
-        "TELEKOM", "INTERNET", "PHONE", "MOBILE", "ELEKTRIK", "DOGALGAZ",
-        "SU FATURASI", "BOLLETTA"
-    )
-    val dining = listOf(
-        "RESTAURANT", "DINING", "CAFE", "COFFEE", "BISTRO", "STARBUCKS",
-        "MCDONALD", "BURGER KING", "KFC", "SUBWAY", "DOMINO", "PIZZA", "PUB",
-        "BAR", "BAKERY", "RESTORAN", "LOKANTA", "KAHVE", "YEMEK",
-        "RISTORANTE", "TRATTORIA", "OSTERIA", "PASTICCERIA", "GELATERIA"
-    )
-    val rent = listOf("RENT", "DUES", "LEASE", "HOUSING", "APARTMENT", "PROPERTY", "KIRA", "AIDAT", "AFFITTO", "CONDOMINIO")
+/**
+ * Dükkân türü kuralı. [nameOnly] = true ise kelime yalnızca mağaza adında aranır: "MARKET" adres
+ * satırında ("123 Market St"), "BAR" ödeme satırında ("BAR EUR", Almanca nakit) başka anlama gelir.
+ */
+private class CategoryRule(val guess: ReceiptCategoryGuess, val keywords: List<String>, val nameOnly: Boolean = false)
 
-    return when {
-        grocery.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.DINING
-        fuel.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.TRANSPORT
-        bills.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.HOUSING
-        dining.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.DINING
-        rent.any { normalized.contains(normalizeForMatch(it)) } -> TransactionCategory.HOUSING
-        else -> TransactionCategory.GENERAL
-    }
+/**
+ * Mağaza adı ve fiş başlığı (ilk satırlar + alt bilgi) için kurallar. Sıra önemlidir: daha belirgin
+ * dükkân türleri (eczane, akaryakıt…) genel yiyecek kurallarından önce gelir. Ürün satırlarına
+ * bakılmaz; markette satılan "KAHVE" ya da "PİZZA" fişi kafe/restoran yapmasın.
+ * Diller: tr, en, de, fr, es, pt, it, pl, nl, ja, ko, zh (basit + geleneksel).
+ */
+private val CATEGORY_RULES: List<CategoryRule> = listOf(
+    CategoryRule(G_PHARMACY, listOf(
+        "ECZANE", "ECZANESİ", "ECZANESI", "PHARMACY", "CHEMIST", "APOTHEKE", "PHARMACIE", "FARMACIA", "FARMÁCIA",
+        "DROGARIA", "APTEKA", "APOTHEEK", "DRUGSTORE", "薬局", "調剤", "ドラッグ", "약국", "药房", "藥局", "藥房", "药店", "藥妝"
+    )),
+    CategoryRule(G_EYEWEAR, listOf(
+        "OPTİK", "OPTIK", "OPTICIAN", "OPTICIANS", "OPTIKER", "OPTICIEN", "ÓPTICA", "OPTICA", "OTTICA", "OPTYK", "OPTIEK",
+        "眼鏡", "メガネ", "안경", "眼镜"
+    )),
+    CategoryRule(G_PETS, listOf(
+        "VETERİNER", "VETERINER", "VETERINARY", "TIERARZT", "TIERKLINIK", "VÉTÉRINAIRE", "VETERINARIO", "VETERINÁRIO",
+        "WETERYNARZ", "WETERYNARYJNA", "DIERENARTS", "DIERENKLINIEK", "PET SHOP", "PETSHOP", "ZOOHANDLUNG", "ANIMALERIE",
+        "動物病院", "ペット", "동물병원", "애견", "宠物", "寵物"
+    )),
+    CategoryRule(G_DOCTOR, listOf(
+        "HASTANE", "HASTANESİ", "HASTANESI", "POLİKLİNİK", "POLIKLINIK", "KLİNİK", "KLINIK", "TIP MERKEZİ", "TIP MERKEZI",
+        "DİŞ HEKİMİ", "DIS HEKIMI", "AĞIZ VE DİŞ", "HOSPITAL", "CLINIC", "MEDICAL CENTER", "DENTAL", "DENTIST",
+        "ZAHNARZT", "ARZTPRAXIS", "CLINIQUE", "DENTISTE", "CLÍNICA", "DENTISTA", "OSPEDALE", "STUDIO DENTISTICO",
+        "PRZYCHODNIA", "DENTYSTA", "STOMATOLOG", "ZIEKENHUIS", "TANDARTS", "HUISARTS",
+        "病院", "クリニック", "歯科", "医院", "병원", "의원", "치과", "診所", "诊所", "醫院", "牙科"
+    )),
+    CategoryRule(G_FUEL, listOf(
+        "AKARYAKIT", "BENZİNLİK", "BENZINLIK", "PETROL ÜRÜNLERİ", "PETROL URUNLERI", "FUEL", "GAS STATION",
+        "PETROL STATION", "SERVICE STATION", "FILLING STATION", "TANKSTELLE", "TANKSTATION", "STATION-SERVICE",
+        "STATION SERVICE", "CARBURANT", "CARBURANTS", "GASOLINERA", "ESTACIÓN DE SERVICIO", "ESTACION DE SERVICIO",
+        "DISTRIBUTORE", "POSTO DE COMBUSTÍVEL", "POSTO DE COMBUSTIVEL", "AUTO POSTO", "STACJA PALIW",
+        "ガソリンスタンド", "給油所", "주유소", "加油站"
+    )),
+    CategoryRule(G_PARKING, listOf(
+        "OTOPARK", "OTOPARKI", "OTOPARKİ", "PARKING", "CAR PARK", "PARKHAUS", "PARKGARAGE", "TIEFGARAGE",
+        "ESTACIONAMIENTO", "APARCAMIENTO", "PARCHEGGIO", "ESTACIONAMENTO", "PARKEERGARAGE", "PARKEREN", "PARKING STREFOWY",
+        "OTOYOL", "PÉAGE", "PEAGE", "PEDAGGIO", "PEAJE", "MAUT", "駐車場", "주차장", "停车场", "停車場"
+    )),
+    CategoryRule(G_TAXI, listOf("TAXI", "TAKSİ", "TAKSI", "タクシー", "택시", "出租车", "計程車")),
+    CategoryRule(G_TRANSIT, listOf(
+        "TCDD", "İSTANBULKART", "ISTANBULKART", "DEUTSCHE BAHN", "FAHRKARTE", "FAHRSCHEIN", "SNCF", "RATP", "RENFE",
+        "TRENITALIA", "COMBOIOS", "BILHETE", "PKP INTERCITY", "BILET MPK", "NS REIZIGERS", "OV-CHIPKAART",
+        "乗車券", "切符", "승차권", "교통카드", "车票", "車票", "地铁", "捷運"
+    )),
+    CategoryRule(G_CAR_SERVICE, listOf(
+        "OTO SERVİS", "OTO SERVIS", "OTO YIKAMA", "LASTİK", "LASTIK", "CAR WASH", "AUTO REPAIR", "AUTOWERKSTATT",
+        "WASCHSTRASSE", "GARAGE AUTOMOBILE", "TALLER MECÁNICO", "TALLER MECANICO", "AUTOFFICINA", "OFICINA MECÂNICA",
+        "WARSZTAT SAMOCHODOWY", "MYJNIA", "AUTOGARAGE", "洗車", "카센터", "세차", "汽车维修", "洗车"
+    )),
+    CategoryRule(G_LODGING, listOf(
+        "HOTEL", "OTEL", "OTELİ", "OTELI", "HÔTEL", "HOSTEL", "PANSİYON", "PANSIYON", "POUSADA", "ALBERGO", "HOSTAL",
+        "AIRLINES", "HAVA YOLLARI", "HAVAYOLLARI", "ホテル", "旅館", "호텔", "宾馆", "賓館", "旅馆", "旅館", "飯店"
+    )),
+    CategoryRule(G_EVENTS, listOf(
+        "SİNEMA", "SINEMA", "SİNEMALARI", "CINEMA", "CINÉMA", "CINEMAS", "KINO", "BIOSCOOP", "KINOPLEX", "MULTIKINO",
+        "TİYATRO", "TIYATRO", "THEATER", "THEATRE", "THÉÂTRE", "TEATRO", "TEATR", "MÜZE", "MUZE", "MUSEUM", "MUSÉE",
+        "MUSEO", "MUZEUM", "KONSER", "CONCERT", "KONZERT", "映画", "劇場", "영화", "극장", "电影", "電影", "影城", "影院"
+    )),
+    CategoryRule(G_BOOKS, listOf(
+        "KİTAP", "KITAP", "KİTABEVİ", "KITABEVI", "KIRTASİYE", "KIRTASIYE", "BOOKSTORE", "BOOKSHOP", "BOOKS",
+        "BUCHHANDLUNG", "LIBRAIRIE", "LIBRERÍA", "LIBRERIA", "LIVRARIA", "PAPELARIA", "KSIĘGARNIA", "KSIEGARNIA",
+        "BOEKHANDEL", "書店", "本屋", "서점", "문고", "书店", "書局"
+    )),
+    CategoryRule(G_ELECTRONICS, listOf(
+        "ELEKTRONİK", "ELEKTRONIK", "BİLGİSAYAR", "BILGISAYAR", "ELECTRONICS", "ÉLECTRONIQUE", "ELECTRÓNICA",
+        "ELETTRONICA", "ELETRÔNICOS", "ELETRONICOS", "ELEKTRONICA", "家電", "전자랜드", "电器", "電器", "数码", "數碼"
+    )),
+    CategoryRule(G_FURNITURE, listOf(
+        "MOBİLYA", "MOBILYA", "YAPI MARKET", "HIRDAVAT", "NALBUR", "FURNITURE", "HARDWARE", "HOME IMPROVEMENT",
+        "MÖBEL", "BAUMARKT", "MEUBLES", "BRICOLAGE", "MUEBLES", "FERRETERÍA", "FERRETERIA", "MOBILI", "FERRAMENTA",
+        "MÓVEIS", "MOVEIS", "MATERIAL DE CONSTRUÇÃO", "MEBLE", "MEUBELS", "BOUWMARKT", "家具", "ホームセンター", "가구", "建材"
+    )),
+    CategoryRule(G_COSMETICS, listOf(
+        "KOZMETİK", "KOZMETIK", "PARFÜMERİ", "PARFUMERI", "COSMETICS", "PERFUMERY", "KOSMETIK", "PARFÜMERIE",
+        "DROGERIE", "PARFUMERIE", "COSMÉTIQUES", "PERFUMERÍA", "PERFUMERIA", "COSMÉTICOS", "COSMETICOS", "PROFUMERIA",
+        "COSMETICI", "PERFUMARIA", "KOSMETYKI", "DROGERIA", "DROGISTERIJ", "化粧品", "화장품", "化妆品", "化妝品"
+    )),
+    CategoryRule(G_HAIR, listOf(
+        "KUAFÖR", "KUAFOR", "BERBER", "BARBER", "BARBERSHOP", "HAIR SALON", "HAIRDRESSER", "FRISEUR", "FRISÖR",
+        "COIFFEUR", "COIFFURE", "PELUQUERÍA", "PELUQUERIA", "BARBERÍA", "PARRUCCHIERE", "BARBIERE", "CABELEIREIRO",
+        "BARBEARIA", "FRYZJER", "KAPPER", "KAPSALON", "美容室", "理容", "미용실", "헤어", "이발", "美发", "美髮", "理发", "理髮"
+    )),
+    CategoryRule(G_APPAREL, listOf(
+        "GİYİM", "GIYIM", "TEKSTİL", "TEKSTIL", "AYAKKABI", "CLOTHING", "APPAREL", "FASHION", "SHOES", "FOOTWEAR",
+        "BEKLEIDUNG", "SCHUHE", "VÊTEMENTS", "VETEMENTS", "CHAUSSURES", "ROPA", "CALZADO", "ZAPATERÍA", "ZAPATERIA",
+        "ABBIGLIAMENTO", "CALZATURE", "VESTUÁRIO", "VESTUARIO", "ROUPAS", "CALÇADOS", "CALCADOS", "ODZIEŻ", "ODZIEZ",
+        "OBUWIE", "KLEDING", "SCHOENEN", "衣料", "洋服", "靴", "의류", "옷", "신발", "服装", "服裝", "服饰", "服飾", "鞋"
+    )),
+    CategoryRule(G_FITNESS, listOf(
+        "SPOR SALONU", "FITNESS", "GYM", "FITNESSSTUDIO", "SALLE DE SPORT", "GIMNASIO", "PALESTRA", "SIŁOWNIA",
+        "SILOWNIA", "SPORTSCHOOL", "ジム", "헬스", "피트니스", "健身"
+    )),
+    CategoryRule(G_ELECTRICITY, listOf("ELEKTRİK FATURASI", "ELEKTRIK FATURASI", "ELECTRICITY", "STROMRECHNUNG", "ÉLECTRICITÉ", "電気料金", "전기요금", "电费", "電費")),
+    CategoryRule(G_GAS_HEATING, listOf("DOĞALGAZ", "DOGALGAZ", "NATURAL GAS", "ERDGAS", "GAZ NATUREL", "GAS NATURAL", "GAS NATURALE", "GÁS NATURAL", "GAZ ZIEMNY", "AARDGAS", "ガス料金", "도시가스", "燃气", "燃氣")),
+    CategoryRule(G_WATER, listOf("SU FATURASI", "SU İDARESİ", "SU IDARESI", "WATER BILL", "WATER UTILITY", "WASSERWERK", "水道料金", "수도요금", "水费", "水費")),
+    CategoryRule(G_INTERNET, listOf("FİBER İNTERNET", "FIBER INTERNET", "İNTERNET HİZMET", "INTERNET HIZMET", "BROADBAND", "インターネット", "인터넷", "宽带", "寬頻")),
+    CategoryRule(G_SHOPPING, listOf("DEPARTMENT STORE", "KAUFHAUS", "GRANDS MAGASINS", "GRANDES ALMACENES", "百貨店", "백화점", "百货", "百貨")),
+    CategoryRule(G_NIGHTLIFE, listOf(
+        "PUB", "MEYHANE", "BİRAHANE", "BIRAHANE", "BIERGARTEN", "BIERKNEIPE", "KNEIPE", "COCKTAIL", "NIGHTCLUB",
+        "BIRRERIA", "CERVECERÍA", "CERVECERIA", "CERVEJARIA", "BROWAR", "KROEG", "居酒屋", "술집", "호프", "酒吧"
+    )),
+    CategoryRule(G_CAFE, listOf(
+        "CAFE", "CAFÉ", "KAFE", "KAHVE", "KAHVECİ", "KAHVECI", "KAHVEEVİ", "COFFEE", "KAFFEE", "CAFFÈ", "CAFFE",
+        "CAFETERIA", "CAFETERÍA", "KOFFIE", "KOFFIEBAR", "KAWIARNIA", "KAWA", "BAKERY", "BOULANGERIE", "BÄCKEREI",
+        "BACKSTUBE", "PANADERÍA", "PANADERIA", "PANETTERIA", "PANIFICIO", "PADARIA", "PIEKARNIA", "BAKKERIJ", "FIRIN",
+        "FIRINI", "PASTANE", "PASTANESİ", "PASTANESI", "PATISSERIE", "PÂTISSERIE", "PASTICCERIA", "KONDITOREI",
+        "CONFEITARIA", "PASTELERÍA", "PASTELERIA", "GELATERIA", "CUKIERNIA", "LODZIARNIA", "TEA HOUSE", "ÇAY EVİ",
+        "カフェ", "喫茶", "珈琲", "コーヒー", "ベーカリー", "커피", "카페", "베이커리", "제과", "咖啡", "面包", "麵包", "烘焙", "茶饮", "茶飲"
+    )),
+    CategoryRule(G_RESTAURANT, listOf(
+        "RESTAURANT", "RESTORAN", "RESTORANI", "RESTORANT", "RESTAURANTE", "RISTORANTE", "TRATTORIA", "OSTERIA",
+        "PIZZERIA", "PİZZA", "PIZZA", "LOKANTA", "LOKANTASI", "LOKANTASİ", "KEBAP", "KEBAB", "KEBAPÇI", "KEBAPCI",
+        "DÖNER", "DONER", "KÖFTE", "KOFTE", "KÖFTECİ", "KOFTECI", "PİDE", "PIDE", "LAHMACUN", "ÇORBA", "BURGER",
+        "GRILL", "STEAKHOUSE", "SUSHI", "BISTRO", "BISTROT", "BRASSERIE", "TAVERNA", "TABERNA", "CHURRASCARIA",
+        "LANCHONETE", "RESTAURACJA", "BAR MLECZNY", "GASTHAUS", "GASTSTÄTTE", "WIRTSHAUS", "IMBISS", "EETCAFÉ",
+        "EETCAFE", "DINER", "EATERY", "TAQUERIA", "NOODLE",
+        "食堂", "レストラン", "ラーメン", "寿司", "焼肉", "定食", "식당", "음식점", "레스토랑", "치킨", "분식", "국밥",
+        "餐厅", "餐廳", "饭店", "火锅", "火鍋", "酒家", "面馆", "麵館", "小吃", "快餐"
+    )),
+    // İtalyan "bar"ı kafedir, Türkçede gece mekânıdır; yalnızca dükkânın yemek-içecek olduğu kesindir.
+    CategoryRule(G_FOOD, listOf("BAR"), nameOnly = true),
+    CategoryRule(G_GROCERY, listOf(
+        "SÜPERMARKET", "SUPERMARKET", "SUPERMARKETS", "HİPERMARKET", "HIPERMARKET", "HYPERMARKET", "GROCERY", "GROCER",
+        "GROCERIES", "BAKKAL", "MANAV", "ŞARKÜTERİ", "SARKUTERI", "KASAP", "KURUYEMİŞ", "KURUYEMIS",
+        "SUPERMARKT", "LEBENSMITTEL", "SUPERMARCHÉ", "SUPERMARCHE", "HYPERMARCHÉ", "ÉPICERIE", "EPICERIE", "PRIMEUR",
+        "SUPERMERCADO", "HIPERMERCADO", "ALIMENTACIÓN", "ALIMENTACION", "FRUTERÍA", "ULTRAMARINOS", "MERCEARIA",
+        "HORTIFRUTI", "ATACADÃO", "ATACADAO", "AÇOUGUE", "SUPERMERCATO", "IPERMERCATO", "ALIMENTARI", "MACELLERIA",
+        "SPOŻYWCZY", "SPOZYWCZY", "SPOŻYWCZE", "SPOZYWCZE", "DELIKATESY", "KRUIDENIER", "SLAGERIJ", "GROENTEBOER",
+        "スーパー", "コンビニ", "マート", "食品", "마트", "슈퍼", "편의점", "식자재", "超市", "超级市场", "超級市場",
+        "便利店", "便利商店", "超商", "生鲜", "生鮮"
+    )),
+    CategoryRule(G_GROCERY, listOf("MARKET", "MARKETİ", "MARKETI", "MARKETLERİ", "MARKETLERI"), nameOnly = true),
+    // Türkiye'de lokanta da market de "… GIDA" unvanını taşır: dükkânın yemek-içecek olduğu kesindir.
+    CategoryRule(G_FOOD, listOf("GIDA", "GİDA", "FOOD", "FOODS", "LEBENSMITTEL"))
+)
+
+/**
+ * Fiş başlığına bakmadan ürün/ödeme satırlarından anlaşılan kesin işaretler: akaryakıt türleri ve
+ * eczane yazısı tüm fişte aranır. Masa numarası ve servis ücreti restoran fişidir.
+ */
+private val FULL_TEXT_RULES: List<CategoryRule> = listOf(
+    CategoryRule(G_FUEL, listOf(
+        "MOTORİN", "MOTORIN", "BENZİN", "BENZIN", "KURŞUNSUZ", "KURSUNSUZ", "AKARYAKIT", "EURODIESEL", "KRAFTSTOFF",
+        "SUPER E10", "SUPER E5", "SUPER 95", "SUPER PLUS", "GAZOLE", "SP95", "SP98", "SANS PLOMB", "GASÓLEO", "GASOLEO",
+        "GASOLINA", "SIN PLOMO", "GASOLIO", "BENZINA", "VERDE 95", "ETANOL", "DIESEL S10", "PALIWO", "BENZYNA",
+        "ON EFECTA", "PB95", "PB 95", "EUROSUPER", "UNLEADED",
+        "レギュラー", "ハイオク", "軽油", "ガソリン", "휘발유", "경유", "汽油", "柴油", "无铅", "無鉛"
+    )),
+    CategoryRule(G_PHARMACY, listOf("ECZANE", "ECZANESİ", "ECZANESI", "APOTHEKE", "PHARMACIE", "APTEKA", "APOTHEEK", "薬局", "약국", "药房", "藥局")),
+    CategoryRule(G_RESTAURANT, listOf(
+        "MASA NO", "MASA:", "GARSON", "SERVİS ÜCRETİ", "SERVIS UCRETI", "TABLE NO", "TABLE #", "SERVER:", "GUESTS",
+        "COVERS", "GRATUITY", "TISCH NR", "TISCHNR", "TRINKGELD", "BEDIENUNG", "COUVERT", "POURBOIRE", "MESA NRO", "MESA Nº", "PROPINA",
+        "COPERTO", "COPERTI", "TAVOLO", "GORJETA", "TAXA DE SERVIÇO", "STOLIK", "NAPIWEK", "TAFEL NR", "FOOI",
+        "テーブル", "卓番", "お通し", "테이블", "봉사료", "桌号", "桌號", "台号", "服务费", "服務費"
+    ))
+)
+
+private fun firstRuleMatch(text: String, rules: List<CategoryRule>, includeNameOnly: Boolean): ReceiptCategoryGuess? {
+    if (text.isBlank()) return null
+    val haystack = normalizeKeyword(text)
+    return rules.firstOrNull { rule ->
+        (includeNameOnly || !rule.nameOnly) && rule.keywords.any { containsNormalizedKeyword(haystack, it) }
+    }?.guess
+}
+
+/**
+ * Kategori ve alt kategori tahmini: önce bilinen zincir, sonra mağaza adı, sonra fişin başı ve sonu
+ * (ad, unvan, web adresi), en son tüm metindeki kesin işaretler. Bulunamazsa GENERAL (kullanıcı seçer).
+ */
+private fun detectReceiptCategory(
+    rows: List<OcrRow>,
+    currency: CurrencyInfo,
+    merchantName: String?,
+    known: KnownMerchant?
+): ReceiptCategoryGuess {
+    known?.guess?.let { return it }
+    merchantName?.let { name -> firstRuleMatch(name, CATEGORY_RULES, includeNameOnly = true)?.let { return it } }
+    // Başlık: fişin ilk ve son satırlarından tutar taşımayanlar (unvan, adres, web adresi); kısa fişte
+    // ilk satırlar ürün de olabilir ve "KAHVE 45,00" kafe sayılmamalı.
+    val header = (rows.take(10) + rows.takeLast(8)).distinct()
+        .filter { extractMoneyTokens(it, currency, allowPlainIntegers = false).isEmpty() }
+        .joinToString("\n") { it.text }
+    firstRuleMatch(header, CATEGORY_RULES, includeNameOnly = false)?.let { return it }
+    val full = rows.joinToString("\n") { it.text }
+    firstRuleMatch(full, FULL_TEXT_RULES, includeNameOnly = false)?.let { return it }
+    return ReceiptCategoryGuess(TransactionCategory.GENERAL)
 }
 
 private fun detectPaymentMethod(text: String): PaymentMethod =
@@ -1746,8 +2181,10 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
             currency = currency
         )
 
-        val category = detectCategory("$fullText\n$rawText")
-        val detectedMerchant = extractMerchantOrNull(rows, currency)
+        val merchantMatch = extractMerchantOrNull(rows, currency)
+        val detectedMerchant = merchantMatch?.name
+        val categoryGuess = detectReceiptCategory(rows, currency, detectedMerchant, merchantMatch?.known)
+        val category = categoryGuess.category
         val merchant = detectedMerchant ?: category.label
         val paymentMethod = detectPaymentMethod(fullText)
         val paymentMethodDetected = detectPaymentMethodOrNull(fullText) != null
@@ -1763,12 +2200,13 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
             discountAmount = discountAmount,
             validationStatus = resolution.validationStatus,
             suggestedCategory = category,
+            suggestedSubCategoryId = categoryGuess.subCategoryId,
             paymentMethod = paymentMethod,
             rawText = rawText,
             currencyDetected = currency.detected,
             merchantDetected = detectedMerchant != null,
             paymentMethodDetected = paymentMethodDetected,
-            chainId = KNOWN_MERCHANTS.firstOrNull { it.name == detectedMerchant }?.chainId
+            chainId = merchantMatch?.known?.chainId
                 ?.takeUnless { it in TURKISH_CHAIN_IDS && currency.detected && currency.code != "TRY" }
         )
     }
@@ -1972,6 +2410,12 @@ fun warmUpReceiptOcr() {
     warmUpRecognizer()
 }
 
+/** Uygulama açılışında: kullanıcının fiş yazı sistemi CJK ise o modelin indirilmesini başlatır (Latin model uygulamada gömülüdür). */
+fun prefetchReceiptOcrModel() {
+    val script = currentReceiptScript()
+    if (script != ReceiptScript.LATIN) warmUpRecognizer(script)
+}
+
 /**
  * Metni seçili yazı sistemiyle okur. CJK modeli henüz indirilmediyse veya hata verirse
  * Latin model ile tekrar dener; tarama hiçbir zaman bu yüzden başarısız olmaz.
@@ -2118,6 +2562,8 @@ data class ReceiptCapture(
     val merchant: String? = null,
     val currencyCode: String? = null,
     val category: TransactionCategory? = null,
+    /** Fişten tahmin edilen yerleşik alt kategori; [category] ile birlikte gelir, yoksa null. */
+    val subCategoryId: String? = null,
     val paymentMethod: PaymentMethod? = null,
     /** Ham tarama sonucu (ortak fiyat paylaşımı ve tarama hakkı için); OCR başarısızsa null. */
     val scan: ReceiptScanResult? = null
@@ -2135,6 +2581,10 @@ internal fun receiptCaptureOf(file: File, scan: ReceiptScanResult?, totalText: S
             scan.currencyDetected && com.gokhan.goflows.data.currency.AppCurrency.fromCode(it) != null
         },
         category = scan.suggestedCategory.takeIf { it != TransactionCategory.GENERAL },
+        // Alt kategori yalnızca kendi kategorisine aitse taşınır ("exp_dining_groceries" → exp_dining).
+        subCategoryId = scan.suggestedSubCategoryId?.takeIf {
+            scan.suggestedCategory != TransactionCategory.GENERAL && it.startsWith(scan.suggestedCategory.id + "_")
+        },
         paymentMethod = scan.paymentMethod.takeIf { scan.paymentMethodDetected },
         scan = scan
     )
