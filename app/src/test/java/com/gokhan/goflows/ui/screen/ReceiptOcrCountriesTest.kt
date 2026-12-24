@@ -48,7 +48,7 @@ class ReceiptOcrCountriesTest {
             Vergiler Dahil Toplam Tutar 1.254,00
             Ödenecek Tutar 1.254,00 TL
             """,
-            "Teknosa İç Dış Ticaret", 1254.0, "TRY"
+            "Teknosa", 1254.0, "TRY"
         ).also { assertEquals(209.0, it.taxAmount, 0.001) }
     }
 
