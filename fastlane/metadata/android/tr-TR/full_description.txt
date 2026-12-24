@@ -22,8 +22,19 @@ Flows, paranın nereye gittiğini ve gönül rahatlığıyla ne kadar harcayabil
 • Her işlemi kendi para biriminde kaydet
 • Toplamlar günlük kurla ana para birimine çevrilir
 
+★ HESAPLAR VE YATIRIMLAR
+• Banka hesapları, nakit ve kartlar tek yerde; aralarında transfer yap
+• Altın, hisse, fon ve kripto yatırımlarını güncel fiyatlarla izle
+
+★ AİLE BÜTÇESİ
+• Aileni kur, üyeleri kodla davet et
+• Birlikte yaşadığın kişilerle harcamaları ve limitleri paylaş
+
 ★ VERİN SENİN KONTROLÜNDE
 • Bakiyeleri tek dokunuşla gizle
 • CSV (Excel) olarak dışa aktar, JSON ile yedekle ve geri yükle
+• Giriş yap; cihazların ve flowsbudget.app web uygulaması arasında eşitle
+• Uygulamayı parmak izi veya cihaz PIN'iyle kilitle
+• Kendi Google Drive'ına otomatik yedekle
 
 English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文 ve Nederlands dillerinde.
