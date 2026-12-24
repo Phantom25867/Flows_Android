@@ -64,6 +64,7 @@ import kotlinx.coroutines.delay
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import org.json.JSONObject
 import java.math.BigDecimal
@@ -1121,10 +1122,12 @@ fun GoFlowsMainScreen(
         // Henüz para verisi yoksa çevrilecek bir şey yoktur; doğrudan geçilir. Boş hesaplar
         // (ör. ilk açılışta oluşan ana hesap) yeni ana birime taşınır.
         if (!hasMoneyData()) {
+            // ViewModel kapsamında yazılır: ilk açılış sorusunda dil de değişirse etkinlik hemen yeniden
+            // kurulur ve ekranın kapsamı iptal olur; hesap eski birimde kalıyordu.
             accountEntities
                 .filter { it.currencyCode.equals(mainCurrency.code, ignoreCase = true) }
                 .forEach { account ->
-                    coroutineScope.launch { transactionViewModel.saveAccount(account.copy(currencyCode = target.code)) }
+                    transactionViewModel.viewModelScope.launch { transactionViewModel.saveAccount(account.copy(currencyCode = target.code)) }
                 }
             currency = target.displayLabel
             return
