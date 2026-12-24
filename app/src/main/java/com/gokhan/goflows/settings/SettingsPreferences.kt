@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -57,7 +59,12 @@ object BalancePrivacy {
 // DATASTORE
 // -----------------------------------------------------------------------------
 
-private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "goflows_settings")
+// Dosya bozulursa (yarım yazım, disk hatası) okuma her açılışta CorruptionException fırlatıp uygulamayı
+// çökertirdi; bozuk dosya varsayılan ayarlarla değiştirilir (ayarlar buluttan da yeniden gelir).
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "goflows_settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 /**
  * Kullanıcı ayarlarını Preferences DataStore'da saklayan tek kaynak.
