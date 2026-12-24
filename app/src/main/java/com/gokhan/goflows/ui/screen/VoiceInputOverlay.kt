@@ -88,6 +88,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.gokhan.goflows.R
 import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
@@ -377,6 +380,25 @@ internal fun VoiceInputOverlay(
         }
     }
 
+    // Uygulama arka plana geçerse dinleme durdurulur (mikrofon açık kalmaz, ekran "dinliyor"da takılmaz).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            val active = uiState == VoiceUiState.Starting || uiState == VoiceUiState.Listening || uiState == VoiceUiState.Processing
+            if (event == Lifecycle.Event.ON_STOP && !delivered && session > 0 && active) {
+                recognizer?.let { runCatching { it.cancel() } }
+                session++
+                if (partialText.isNotBlank()) {
+                    deliver(partialText)
+                } else {
+                    uiState = VoiceUiState.Failed(R.string.voice_error_no_match, FailAction.RETRY)
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     BackHandler { close() }
 
     val level by animateFloatAsState(
@@ -589,7 +611,18 @@ private fun VoiceMicButton(state: VoiceUiState, level: Float, onClick: () -> Uni
         ) {
             Icon(
                 if (failed) Icons.Default.MicOff else Icons.Default.Mic,
-                contentDescription = if (listening) txt(R.string.voice_finish) else null,
+                contentDescription = when {
+                    listening -> txt(R.string.voice_finish)
+                    // Hata ekranında mikrofon ana butonla aynı işi yapar; ekran okuyucu da onu söyler.
+                    state is VoiceUiState.Failed -> txt(
+                        when (state.action) {
+                            FailAction.RETRY -> R.string.tekrar_dene
+                            FailAction.REQUEST_PERMISSION -> R.string.izin_ver
+                            FailAction.OPEN_SETTINGS -> R.string.voice_open_settings
+                        }
+                    )
+                    else -> null
+                },
                 tint = if (failed) GoFlowsColors.textPrimary else GoFlowsColors.onAccent,
                 modifier = Modifier.size(38.dp)
             )
