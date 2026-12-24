@@ -32,6 +32,10 @@ object GoFlowsNotifications {
     const val CHANNEL_PAYMENTS = "payment_reminders"
     const val CHANNEL_DAILY = "daily_reminder"
 
+    /** Günlük hatırlatıcıya dokununca MainActivity'nin açacağı "yeni gider" eylemi. */
+    const val ACTION_ADD_EXPENSE = "app.flowsbudget.action.ADD_EXPENSE"
+    private const val REQUEST_ADD_EXPENSE = 4101
+
     fun ensureChannels(context: Context) {
         Strings.ensure(context)
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -67,13 +71,17 @@ object GoFlowsNotifications {
         context.startActivity(intent)
     }
 
-    fun post(context: Context, channel: String, id: Int, title: String, text: String) {
+    /** Bildirime dokununca uygulama açılır; [openAddExpense] ise doğrudan yeni gider ekranı açılır (günlük hatırlatıcı). */
+    fun post(context: Context, channel: String, id: Int, title: String, text: String, openAddExpense: Boolean = false) {
         if (!canPost(context)) return
         ensureChannels(context)
+        val launch = Intent(context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (openAddExpense) launch.action = ACTION_ADD_EXPENSE
         val openApp = PendingIntent.getActivity(
             context,
-            0,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            if (openAddExpense) REQUEST_ADD_EXPENSE else 0,
+            launch,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = NotificationCompat.Builder(context, channel)

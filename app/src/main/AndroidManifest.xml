@@ -65,6 +65,16 @@
             </intent-filter>
         </service>
 
+        <!-- Saat dilimi / cihaz saati değişince günlük hatırlatıcı yeni yerel saate göre yeniden kurulur. -->
+        <receiver
+            android:name=".notifications.ReminderTimeChangeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+            </intent-filter>
+        </receiver>
+
         <!-- Tam çözünürlüklü fiş fotoğrafının kamera uygulamasına yazdırılması için gerekli. -->
         <provider
             android:name="androidx.core.content.FileProvider"

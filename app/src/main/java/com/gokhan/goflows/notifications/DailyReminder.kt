@@ -61,8 +61,12 @@ object DailyReminder {
 
         if (!force) {
             val enabled = SettingsPreferences(context).currentSettings().dailyReminderEnabled
-            val hasRecordToday = GoFlowsDatabase.getInstance(context, uid).transactionDao().getAllTransactions()
-                .any { DailyReminderSchedule.localDay(it.timestamp, zone) == today }
+            // Yalnızca kullanıcının kendi girdiği kayıtlar sayılır; otomatik işlenen tekrarlayan kayıtlar ("auto_…") sayılmaz.
+            val hasRecordToday = DailyReminderSchedule.hasUserRecordOnDay(
+                GoFlowsDatabase.getInstance(context, uid).transactionDao().getAllTransactions().map { it.id to it.timestamp },
+                today,
+                zone
+            )
             if (!DailyReminderSchedule.shouldSend(enabled, prefs.getString(KEY_LAST_DAY, null), today, hasRecordToday)) {
                 // Kayıt varsa ya da bugün zaten gönderildiyse, aynı gün tekrar denenmesin diye günü işaretle.
                 if (enabled && prefs.getString(KEY_LAST_DAY, null) != today) {
@@ -78,7 +82,8 @@ object DailyReminder {
             GoFlowsNotifications.CHANNEL_DAILY,
             NOTIFICATION_ID,
             txt(R.string.app_name),
-            txt(R.string.gunluk_hatirlatici_metin)
+            txt(R.string.gunluk_hatirlatici_metin),
+            openAddExpense = true
         )
     }
 }

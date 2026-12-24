@@ -63,8 +63,9 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         /**
          * Ayarlara göre işi kurar ya da iptal eder. Açılışta ve ayar değişince çağrılır.
          * Saat veya saat dilimi değiştiyse iş yeniden hesaplanır, değişmediyse bekleyen iş korunur.
+         * [force] = true ise (cihaz saati elle değişti) iş her durumda yeniden hesaplanır.
          */
-        fun sync(context: Context, enabled: Boolean, minutes: Int) {
+        fun sync(context: Context, enabled: Boolean, minutes: Int, force: Boolean = false) {
             val appContext = context.applicationContext
             val prefs = appContext.getSharedPreferences(DEVICE_PREFS, Context.MODE_PRIVATE)
             if (!enabled) {
@@ -75,7 +76,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             val zone = ZoneId.systemDefault()
             val normalized = DailyReminderSchedule.normalize(minutes)
             val marker = "$normalized@${zone.id}"
-            val policy = if (prefs.getString(KEY_SCHEDULED, null) == marker) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
+            val policy = if (!force && prefs.getString(KEY_SCHEDULED, null) == marker) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
             val now = System.currentTimeMillis()
             enqueue(appContext, DailyReminderSchedule.nextTriggerMillis(now, normalized, zone) - now, policy)
             prefs.edit { putString(KEY_SCHEDULED, marker) }
