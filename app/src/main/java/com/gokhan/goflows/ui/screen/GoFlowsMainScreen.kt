@@ -441,7 +441,16 @@ fun GoFlowsMainScreen(
     var cloudSyncEnabled by remember { mutableStateOf(!GuestSession.isGuestUser(userId)) }
     // Hesap silme yarıda kalınca artırılır: eşitleme baştan (ilk eşitleme gibi) kurulur.
     var cloudSyncGeneration by remember { mutableIntStateOf(0) }
-    val autoRecordSync = remember(cloudSyncGeneration) { AutoRecordSyncState() }
+    val autoRecordSync = remember(cloudSyncGeneration) {
+        AutoRecordSyncState().apply {
+            // Misafirde bulut yoktur; beklenecek sunucu verisi de yoktur. Eskiden bu kapı hiç
+            // açılmadığı için misafirde tekrarlayan ödemeler kendiliğinden hiç işlenmiyordu.
+            if (GuestSession.isGuestUser(userId)) {
+                transactionsReady = true
+                cloudDismissed = emptySet()
+            }
+        }
+    }
     // Ailenin dinlenmesi ana ekran açıkken sürer; hesap silme yarıda kalırsa yeni nesille yeniden başlar.
     DisposableEffect(userId, cloudSyncGeneration) {
         transactionViewModel.family.start()

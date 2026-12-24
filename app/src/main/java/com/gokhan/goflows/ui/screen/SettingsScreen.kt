@@ -459,7 +459,9 @@ fun SettingsScreen(
 
     // Kamera çekimi için geçici dosya
 
-    var pendingCameraFile by remember { mutableStateOf<File?>(null) }
+    // Kamera uygulaması açıkken sistem süreci kapatabilir; dosya yolu kaybolmasın diye saklanır
+    // (eskiden süreç yeniden kurulunca çekilen fotoğraf sessizce atılıyordu).
+    var pendingCameraFile by rememberSaveable { mutableStateOf<File?>(null) }
 
 
 
