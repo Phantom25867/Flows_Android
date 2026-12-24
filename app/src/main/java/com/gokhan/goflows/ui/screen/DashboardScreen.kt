@@ -826,7 +826,7 @@ fun RecentTransactionsCard(
                 val accountsById = LocalAccounts.current
                 recentItems.forEach { item ->
                     TransactionMiniRow(
-                        title = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
+                        title = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.displayTitle(),
                         amount = signedAmountText(item),
                         color = amountColorOf(item.type),
                         onClick = { onItemClick(item) }

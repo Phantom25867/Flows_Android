@@ -19,7 +19,9 @@ data class RecurringRecord(
     val dayOfWeek: Int,
     /** Ayın günü (1-31; kısa aylarda ayın son gününe çekilir) */
     val dayOfMonth: Int,
-    val timestampMillis: Long
+    val timestampMillis: Long,
+    /** Yerleşik kategori kimliği; başlık boşsa gösterilecek kategori adını bulmak için. */
+    val categoryId: String = ""
 )
 
 data class UpcomingPayment(
@@ -29,7 +31,8 @@ data class UpcomingPayment(
     val currencyCode: String,
     val dueMillis: Long,
     /** 0 = bugün, 1 = yarın … */
-    val daysLeft: Int
+    val daysLeft: Int,
+    val categoryId: String = ""
 )
 
 object UpcomingPayments {
@@ -64,6 +67,7 @@ object UpcomingPayments {
                     UpcomingPayment(
                         key = key,
                         title = template.title,
+                        categoryId = template.categoryId,
                         amount = template.amount,
                         currencyCode = template.currencyCode,
                         dueMillis = day,

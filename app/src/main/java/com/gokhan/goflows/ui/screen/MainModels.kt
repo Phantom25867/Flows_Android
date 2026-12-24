@@ -25,6 +25,10 @@ import com.gokhan.goflows.data.local.entity.TransactionEntity
 import com.gokhan.goflows.data.model.TransactionType
 import java.util.UUID
 import com.gokhan.goflows.i18n.txt
+import com.gokhan.goflows.i18n.AppLanguage
+import com.gokhan.goflows.i18n.Strings
+import android.content.res.Configuration
+import java.util.Locale
 import androidx.annotation.StringRes
 
 // -----------------------------------------------------------------------------
@@ -113,7 +117,7 @@ enum class PaymentMethod(@StringRes private val labelRes: Int, val icon: ImageVe
 
 enum class TransactionCategory(
     val id: String,
-    @StringRes private val labelRes: Int,
+    @StringRes internal val labelRes: Int,
     val icon: ImageVector,
     val accentColor: Color,
     val defaultType: TransactionType
@@ -424,6 +428,47 @@ internal fun categoryLabelOf(
     custom: Map<String, com.gokhan.goflows.data.local.entity.CategoryEntity>
 ): String = custom[item.categoryId]?.takeIf { it.type == item.type }?.nameKey ?: item.category.label
 
+/**
+ * Başlığın gösterilecek hali. Açıklama boşsa ya da eski kayıtlarda yerleşik bir kategori adıyla birebir
+ * aynıysa (eski sürümler kategori adını o anki dilde başlığa yazıyordu) güncel dildeki kategori adı gösterilir.
+ * Veride değişiklik yapılmaz.
+ */
+internal fun shownTitle(
+    title: String,
+    categoryLabel: String,
+    builtInNames: Set<String> = BuiltInCategoryNames.all
+): String {
+    val trimmed = title.trim()
+    return if (trimmed.isEmpty() || trimmed in builtInNames) categoryLabel else trimmed
+}
+
+internal fun TransactionItem.displayTitle(): String = shownTitle(title, category.label)
+
+/** Düzenleyicinin başlık alanına girecek değer: yerleşik kategori adı kullanıcının yazdığı metin değildir. */
+internal fun editableTitle(title: String, builtInNames: Set<String> = BuiltInCategoryNames.all): String {
+    val trimmed = title.trim()
+    return if (trimmed.isEmpty() || trimmed in builtInNames) "" else trimmed
+}
+
+/**
+ * Yerleşik kategori adlarının desteklenen her dildeki karşılıkları. Eski kayıtların başlıklarını tanımak için
+ * kullanılır; dil değişince yeniden hesaplanmaz çünkü tüm diller birlikte toplanır.
+ */
+internal object BuiltInCategoryNames {
+    val all: Set<String> by lazy {
+        val base = Strings.requireContext()
+        val result = HashSet<String>()
+        AppLanguage.entries.filter { it != AppLanguage.SYSTEM }.forEach { language ->
+            val configuration = Configuration(base.resources.configuration).apply {
+                setLocale(Locale.forLanguageTag(language.tag))
+            }
+            val localized = base.createConfigurationContext(configuration)
+            TransactionCategory.entries.forEach { result += localized.getString(it.labelRes).trim() }
+        }
+        result
+    }
+}
+
 internal fun subCategoryIcon(iconName: String): ImageVector =
     categoryIconOptions.firstOrNull { it.name == iconName }?.icon ?: when (iconName) {
     "shopping_cart" -> Icons.Default.ShoppingCart
@@ -545,6 +590,7 @@ internal fun List<TransactionItem>.toRecurringRecords(): List<RecurringRecord> =
         RecurringRecord(
             key = recurringKey(it),
             title = it.title,
+            categoryId = it.category.id,
             amount = it.amount,
             currencyCode = it.currencyCode,
             frequency = it.recurringFrequency.name,

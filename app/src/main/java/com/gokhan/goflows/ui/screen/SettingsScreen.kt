@@ -3342,7 +3342,7 @@ private fun buildTransactionsCsv(
 
                     dateFormat.format(Date(item.timestampMillis)),
 
-                    item.title,
+                    item.displayTitle(),
 
                     categoryLabelOf(item, customCategories),
 

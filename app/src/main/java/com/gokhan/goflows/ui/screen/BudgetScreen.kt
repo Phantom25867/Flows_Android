@@ -1046,7 +1046,7 @@ internal fun RecurringObligationsCard(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(item.title, color = GoFlowsColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(item.displayTitle(), color = GoFlowsColors.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
                                 "${item.category.label} • ${formatCurrency(item.amount)} • $frequencyLabel",
                                 color = GoFlowsColors.textSecondary,

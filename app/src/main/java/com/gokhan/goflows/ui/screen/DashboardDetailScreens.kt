@@ -118,7 +118,7 @@ internal fun CreditCardSpendingScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = item.title.ifBlank { item.category.label },
+                                text = item.displayTitle(),
                                 color = GoFlowsColors.textPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold

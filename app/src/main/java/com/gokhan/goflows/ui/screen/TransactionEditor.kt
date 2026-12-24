@@ -281,7 +281,7 @@ internal fun TransactionEditorSheet(
                 ?: ""
         )
     }
-    var title by remember { mutableStateOf(existingItem?.title ?: initialTitle.orEmpty()) }
+    var title by remember { mutableStateOf(existingItem?.let { editableTitle(it.title) } ?: initialTitle.orEmpty()) }
     // İşlemin para birimi: mevcut kayıtta kendi birimi, yeni kayıtta ana para birimi.
     var selectedCurrency by remember {
         mutableStateOf(
@@ -451,8 +451,10 @@ internal fun TransactionEditorSheet(
 
     // Başlık boşsa kategori adı kullanılır; özel kategoride bu, kullanıcının verdiği addır (yerleşik "Genel" değil).
     val customCategoryEntities = LocalCategoryEntities.current
+    // Yerleşik kategorilerde başlık boş kalır; gösterilirken güncel dildeki kategori adı kullanılır.
+    // Özel kategori adı kullanıcının kendi metni olduğu için kaydedilir.
     fun defaultTitle(): String =
-        customCategoryEntities[selectedCategoryId]?.takeIf { it.type == type }?.nameKey ?: category.label
+        customCategoryEntities[selectedCategoryId]?.takeIf { it.type == type }?.nameKey.orEmpty()
 
     fun formatCurrentAmount() {
         val parsed = parseMoneyInput(amountText)

@@ -9,6 +9,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.gokhan.goflows.ui.screen.TransactionCategory
+import com.gokhan.goflows.ui.screen.shownTitle
 import com.gokhan.goflows.data.local.GoFlowsDatabase
 import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.data.model.TransactionType
@@ -45,6 +47,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 RecurringRecord(
                     key = it.recurringId?.takeIf { id -> id.isNotBlank() } ?: it.id,
                     title = it.title,
+                    categoryId = it.categoryId,
                     amount = it.amount,
                     currencyCode = it.currencyCode,
                     frequency = it.recurringPeriod ?: "MONTHLY",
@@ -70,7 +73,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 context,
                 GoFlowsNotifications.CHANNEL_PAYMENTS,
                 marker.hashCode(),
-                txt(R.string.yaklasan_odeme, payment.title),
+                txt(R.string.yaklasan_odeme, shownTitle(payment.title, TransactionCategory.fromId(payment.categoryId)?.label.orEmpty())),
                 txt(R.string.tutarindaki_odemen, GoFlowsNotifications.formatMoney(payment.amount, payment.currencyCode, country), whenText)
             )
             newlyNotified += marker

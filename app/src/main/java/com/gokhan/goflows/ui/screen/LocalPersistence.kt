@@ -72,7 +72,7 @@ internal fun decodeTransactionsJson(raw: String): List<TransactionItem>? {
                 add(
                     TransactionItem(
                         id = id,
-                        title = obj.optString("title").trim().ifBlank { category.label },
+                        title = obj.optString("title").trim(),
                         amount = amount,
                         type = type,
                         category = category,
