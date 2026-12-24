@@ -14,6 +14,8 @@ import com.gokhan.goflows.settings.SettingsPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.ZoneId
 import java.util.TimeZone
 
@@ -51,7 +53,12 @@ object DailyReminder {
      * Hatırlatıcıyı gösterir. [force] = true ise (geliştirici testi) ayar, gün ve kayıt kontrolleri atlanır;
      * bildirim izni yine gerekir.
      */
-    suspend fun handle(context: Context, force: Boolean = false) {
+    /** Alarm ve WorkManager işi aynı anda çalışırsa bildirim iki kez gösterilmesin. */
+    private val handleLock = Mutex()
+
+    suspend fun handle(context: Context, force: Boolean = false) = handleLock.withLock { handleLocked(context, force) }
+
+    private suspend fun handleLocked(context: Context, force: Boolean) {
         Strings.ensure(context)
         if (!GoFlowsNotifications.canPost(context)) return
         val uid = GuestSession.activeUserId(context) ?: return

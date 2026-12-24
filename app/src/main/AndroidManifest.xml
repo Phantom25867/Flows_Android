@@ -10,6 +10,8 @@
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <!-- Bütçe sınırı uyarıları ve ödeme hatırlatıcıları (Android 13+ çalışma zamanı izni). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Günlük hatırlatıcı alarmı yeniden başlatmadan sonra yeniden kurulur. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Sesle gider girişi: Google ses tanıması uygulama içinden (sistem penceresi olmadan) çalışır. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
@@ -65,15 +67,22 @@
             </intent-filter>
         </service>
 
-        <!-- Saat dilimi / cihaz saati değişince günlük hatırlatıcı yeni yerel saate göre yeniden kurulur. -->
+        <!-- Saat dilimi / cihaz saati değişince, yeniden başlatma ve güncellemeden sonra günlük hatırlatıcı yeniden kurulur. -->
         <receiver
             android:name=".notifications.ReminderTimeChangeReceiver"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Günlük hatırlatıcı alarmı (Doze'da da çalışır; kesin alarm izni gerekmez). -->
+        <receiver
+            android:name=".notifications.DailyReminderAlarmReceiver"
+            android:exported="false" />
 
         <!-- Tam çözünürlüklü fiş fotoğrafının kamera uygulamasına yazdırılması için gerekli. -->
         <provider

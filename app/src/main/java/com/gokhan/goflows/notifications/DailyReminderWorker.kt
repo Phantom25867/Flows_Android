@@ -49,6 +49,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         }
         val next = DailyReminderSchedule.nextTriggerMillis(nextFrom, minutes, zone)
         enqueue(context, next - now, ExistingWorkPolicy.APPEND_OR_REPLACE)
+        DailyReminderAlarm.schedule(context, minutes, nextFrom)
         return Result.success()
     }
 
@@ -70,6 +71,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             val prefs = appContext.getSharedPreferences(DEVICE_PREFS, Context.MODE_PRIVATE)
             if (!enabled) {
                 WorkManager.getInstance(appContext).cancelUniqueWork(WORK_NAME)
+                DailyReminderAlarm.cancel(appContext)
                 prefs.edit { remove(KEY_SCHEDULED) }
                 return
             }
@@ -79,6 +81,8 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
             val policy = if (!force && prefs.getString(KEY_SCHEDULED, null) == marker) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
             val now = System.currentTimeMillis()
             enqueue(appContext, DailyReminderSchedule.nextTriggerMillis(now, normalized, zone) - now, policy)
+            // Dakikasında gelmesi için alarm da kurulur (her çağrıda; alarmlar yeniden başlatmada silinir).
+            DailyReminderAlarm.schedule(appContext, normalized, now)
             prefs.edit { putString(KEY_SCHEDULED, marker) }
         }
 
