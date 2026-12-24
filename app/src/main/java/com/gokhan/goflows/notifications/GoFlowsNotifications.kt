@@ -103,12 +103,17 @@ object GoFlowsNotifications {
     /** Bildirim metinleri için tutar biçimi (uygulamadaki ülke/para birimi ayarına göre). */
     fun formatMoney(amount: Double, currencyCode: String, countryName: String?): String {
         val currency = AppCurrency.fromCode(currencyCode) ?: AppCurrency.TRY
-        val locale = AppCountry.fromName(countryName).locale
+        // Ülke ayarı boşsa Türkiye'ye düşmesin; cihaz bölgesini kullan.
+        val country = AppCountry.fromStorageOrNull(countryName) ?: AppCountry.deviceDefault()
+        val locale = country.locale
         val format = (NumberFormat.getCurrencyInstance(locale) as? DecimalFormat)?.apply {
             decimalFormatSymbols = decimalFormatSymbols.apply { currencySymbol = currency.symbol }
             minimumFractionDigits = currency.fractionDigits
             maximumFractionDigits = currency.fractionDigits
+            // Uygulamadaki formatCurrency ile aynı yuvarlama.
+            roundingMode = java.math.RoundingMode.HALF_UP
         }
-        return format?.format(amount) ?: "${currency.symbol}$amount"
+        return format?.format(amount)
+            ?: "${currency.symbol}${java.math.BigDecimal(amount).setScale(currency.fractionDigits, java.math.RoundingMode.HALF_UP).toPlainString()}"
     }
 }
