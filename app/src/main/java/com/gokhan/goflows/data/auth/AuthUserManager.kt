@@ -1,16 +1,20 @@
 package com.gokhan.goflows.data.auth
 
+import android.app.Activity
 import android.util.Log
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthCredential
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.userProfileChangeRequest
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -96,7 +100,36 @@ class AuthUserManager(
         syncUserProfileToFirestore(user, isNewUser = result.additionalUserInfo?.isNewUser == true)
     }
 
-    /** Oturumdaki kullanıcının giriş yöntemleri ("password", "google.com"). */
+    /**
+     * Apple ile giriş (Firebase "apple.com" sağlayıcısı). Android'de Apple'ın web akışı tarayıcı sekmesinde açılır;
+     * Firebase konsolunda Apple sağlayıcısı ve Apple Developer'da Services ID tanımlı olmalıdır.
+     * Uygulama akış sırasında kapanıp açılırsa bekleyen sonuç (pendingAuthResult) kullanılır.
+     */
+    suspend fun signInWithApple(activity: Activity): Result<UserProfile> = runAuthCatching {
+        val task = auth.pendingAuthResult ?: auth.startActivityForSignInWithProvider(activity, appleProvider())
+        val result = task.await()
+        val user = result.user ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        syncUserProfileToFirestore(user, isNewUser = result.additionalUserInfo?.isNewUser == true)
+    }
+
+    /** Apple ile yeniden doğrulamadan alınan erişim jetonu: hesap silinmeden hemen önce Apple'da geri alınır. */
+    private var appleAccessTokenToRevoke: String? = null
+
+    /** Hesap silme gibi hassas işlemlerden önce Apple ile yeniden doğrular. */
+    suspend fun reauthenticateWithApple(activity: Activity): Result<Unit> = runAuthCatching {
+        val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        val result = user.startActivityForReauthenticateWithProvider(activity, appleProvider()).await()
+        appleAccessTokenToRevoke = (result.credential as? OAuthCredential)?.accessToken
+        Unit
+    }
+
+    private fun appleProvider(): OAuthProvider =
+        OAuthProvider.newBuilder("apple.com")
+            .setScopes(listOf("email", "name"))
+            .addCustomParameter("locale", Strings.locale.language)
+            .build()
+
+    /** Oturumdaki kullanıcının giriş yöntemleri ("password", "google.com", "apple.com"). */
     fun currentProviders(): Set<String> =
         auth.currentUser?.providerData?.map { it.providerId }?.toSet().orEmpty()
 
@@ -117,6 +150,12 @@ class AuthUserManager(
     /** Firebase Auth kullanıcısını kalıcı olarak siler (önce Firestore verisi silinmiş olmalı). */
     suspend fun deleteCurrentUser(): Result<Unit> = runAuthCatching {
         val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        // Apple ile açılmış hesapta Apple'daki erişim geri alınır (App Store kuralı); olmazsa silme yine sürer.
+        appleAccessTokenToRevoke?.let { token ->
+            appleAccessTokenToRevoke = null
+            runCatching { auth.revokeAccessToken(token).await() }
+                .onFailure { if (it is CancellationException) throw it; Log.w(TAG, "Apple erişimi geri alınamadı", it) }
+        }
         user.delete().await()
         Unit
     }
@@ -241,6 +280,10 @@ class AuthUserManager(
 
     companion object {
         private const val TAG = "AuthUserManager"
+
+        /** Kullanıcı Apple'ın tarayıcı sekmesini kendisi kapattı (hata gösterilmez; Google ile aynı). */
+        fun isWebSignInCancelled(error: Throwable): Boolean =
+            (error as? FirebaseAuthException)?.errorCode == "ERROR_WEB_CONTEXT_CANCELED"
 
         /**
          * Giriş hatası mesajı. Hesap yokken ve şifre yanlışken aynı mesajı verir ki ekran
