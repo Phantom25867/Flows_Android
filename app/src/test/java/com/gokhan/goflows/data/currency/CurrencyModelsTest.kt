@@ -5,6 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Currency
 
 class CurrencyModelsTest {
 
@@ -137,5 +138,75 @@ class CurrencyModelsTest {
         assertEquals(0, AppCurrency.CLP.fractionDigits)
         assertEquals(0, AppCurrency.COP.fractionDigits)
         assertEquals(2, AppCurrency.THB.fractionDigits)
+    }
+    @Test
+    fun `her para birimi ISO kodu gecerli ve ayardan geri okunur`() {
+        assertEquals(AppCurrency.entries.size, AppCurrency.entries.map { it.code }.toSet().size)
+        assertEquals(AppCurrency.entries.size, AppCurrency.entries.map { it.storageName }.toSet().size)
+        AppCurrency.entries.forEach { currency ->
+            assertEquals(currency.name, currency.code)
+            assertEquals(currency.code, Currency.getInstance(currency.code).currencyCode)
+            assertEquals(currency, AppCurrency.fromSetting(currency.displayLabel))
+            assertEquals(currency, AppCurrency.fromSetting(currency.code))
+            assertEquals(currency, AppCurrency.fromCode(currency.code.lowercase()))
+        }
+    }
+
+    @Test
+    fun `ondalik basamak ISO 4217 ile ayni yalniz IDR ve COP tam sayi`() {
+        // Bilinçli istisnalar: ISO 2 basamak der, pratikte kuruşsuz yazılır (CurrencyModels açıklaması).
+        val exceptions = mapOf(AppCurrency.IDR to 0, AppCurrency.COP to 0)
+        AppCurrency.entries.forEach { currency ->
+            val expected = exceptions[currency] ?: Currency.getInstance(currency.code).defaultFractionDigits
+            assertEquals(currency.code, expected, currency.fractionDigits)
+        }
+        assertEquals(0, AppCurrency.JPY.fractionDigits)
+        assertEquals(0, AppCurrency.KRW.fractionDigits)
+        assertEquals(2, AppCurrency.HUF.fractionDigits)
+    }
+
+    @Test
+    fun `sembolden cozumleme once uzun sembolu dener`() {
+        // Eskiden "RM" ve "Rp" ZAR'ın "R" sembolüne düşüyordu.
+        assertEquals(AppCurrency.MYR, AppCurrency.fromSetting("RM"))
+        assertEquals(AppCurrency.IDR, AppCurrency.fromSetting("Rp 15.000"))
+        assertEquals(AppCurrency.BRL, AppCurrency.fromSetting("R$ 45,90"))
+        assertEquals(AppCurrency.ZAR, AppCurrency.fromSetting("R 120"))
+        assertEquals(AppCurrency.TWD, AppCurrency.fromSetting("NT$"))
+        assertEquals(AppCurrency.CNY, AppCurrency.fromSetting("CN¥"))
+        assertEquals(AppCurrency.JPY, AppCurrency.fromSetting("¥"))
+        assertEquals(AppCurrency.MOP, AppCurrency.fromSetting("MOP$"))
+        assertEquals(AppCurrency.USD, AppCurrency.fromSetting("$"))
+    }
+
+    @Test
+    fun `her ulkenin bolgesi ve varsayilan para birimi dogru`() {
+        // ISO 3166 bölge kodu -> resmî para birimi (Hırvatistan 2023'ten, Bulgaristan 1 Ocak 2026'dan beri EUR).
+        val expected = mapOf(
+            "TR" to "TRY", "US" to "USD", "GB" to "GBP", "IE" to "EUR", "CA" to "CAD", "AU" to "AUD",
+            "NZ" to "NZD", "DE" to "EUR", "AT" to "EUR", "CH" to "CHF", "FR" to "EUR", "BE" to "EUR",
+            "NL" to "EUR", "IT" to "EUR", "ES" to "EUR", "PT" to "EUR", "BR" to "BRL", "MX" to "MXN",
+            "PL" to "PLN", "CZ" to "CZK", "HU" to "HUF", "RO" to "RON", "GR" to "EUR", "SE" to "SEK",
+            "NO" to "NOK", "DK" to "DKK", "FI" to "EUR", "JP" to "JPY", "KR" to "KRW", "CN" to "CNY",
+            "HK" to "HKD", "TW" to "TWD", "SG" to "SGD", "IN" to "INR", "ZA" to "ZAR", "AZ" to "AZN",
+            "LU" to "EUR", "SK" to "EUR", "SI" to "EUR", "HR" to "EUR", "EE" to "EUR", "LV" to "EUR",
+            "LT" to "EUR", "CY" to "EUR", "MT" to "EUR", "BG" to "EUR", "AR" to "ARS", "CL" to "CLP",
+            "CO" to "COP", "PE" to "PEN", "AE" to "AED", "SA" to "SAR", "IL" to "ILS", "TH" to "THB",
+            "MY" to "MYR", "ID" to "IDR", "PH" to "PHP", "MO" to "MOP", "KZ" to "KZT", "UA" to "UAH",
+            "GE" to "GEL"
+        )
+        assertEquals(expected.keys, AppCountry.entries.map { it.locale.country }.toSet())
+        assertEquals(AppCountry.entries.size, AppCountry.entries.map { it.storageName }.toSet().size)
+        AppCountry.entries.forEach { country ->
+            assertEquals(country.name, expected[country.locale.country], country.defaultCurrency.code)
+            assertEquals(country, AppCountry.fromName(country.storageName))
+            assertEquals(country, AppCountry.fromRegion(country.locale.country))
+            // Etiket kanonik biçimde yazılır (bulut eşitlemesi localeTag'i olduğu gibi karşılaştırır).
+            assertEquals(country.localeTag, country.locale.toLanguageTag())
+        }
+        // Arapça ve İbranice ülkeler rakamlar Latin kalsın diye İngilizce yerel ayar kullanır.
+        listOf(AppCountry.UAE, AppCountry.SAUDI_ARABIA, AppCountry.ISRAEL).forEach {
+            assertEquals(it.name, "en", it.locale.language)
+        }
     }
 }
