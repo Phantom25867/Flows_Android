@@ -1982,7 +1982,7 @@ private val CATEGORY_RULES: List<CategoryRule> = listOf(
         "ELETTRONICA", "ELETRÔNICOS", "ELETRONICOS", "ELEKTRONICA", "家電", "전자랜드", "电器", "電器", "数码", "數碼"
     )),
     CategoryRule(G_FURNITURE, listOf(
-        "MOBİLYA", "MOBILYA", "YAPI MARKET", "HIRDAVAT", "NALBUR", "FURNITURE", "HARDWARE", "HOME IMPROVEMENT",
+        "MOBİLYA", "MOBILYA", "YAPI MARKET", "HIRDAVAT", "NALBUR", "FURNITURE", "HARDWARE STORE", "HOME IMPROVEMENT",
         "MÖBEL", "BAUMARKT", "MEUBLES", "BRICOLAGE", "MUEBLES", "FERRETERÍA", "FERRETERIA", "MOBILI", "FERRAMENTA",
         "MÓVEIS", "MOVEIS", "MATERIAL DE CONSTRUÇÃO", "MEBLE", "MEUBELS", "BOUWMARKT", "家具", "ホームセンター", "가구", "建材"
     )),

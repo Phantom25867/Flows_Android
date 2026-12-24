@@ -38,7 +38,7 @@ The code is in a few large files rather than many small layers. Use Grep to navi
   
   `DefaultCategoriesSeederTest` reads `MainModels.kt` as text to check the icon mapping; update its path if that mapping moves.
 - **`ui/screen/ReceiptOcr.kt`** handles receipt scanning:
-  - pure parsing logic: `ReceiptTextAnalyzer`, `CurrencyDetector`, `parseAmount`, `parseReceiptText` (totals, VAT/KDV, deposits, discounts, currency and locale detection, merchant name)
+  - pure parsing logic: `ReceiptTextAnalyzer`, `CurrencyDetector`, `parseAmount`, `parseReceiptText` (totals, VAT/KDV, deposits, discounts, currency and locale detection, merchant name, purchase date `extractReceiptDate`, category + built-in subcategory `detectReceiptCategory` / `ReceiptCategoryGuess`). The category comes from the known chain (`KNOWN_MERCHANTS[].guess`), then the merchant name, then the header/footer rows without amounts (`CATEGORY_RULES`), then strong full-text signs (`FULL_TEXT_RULES`: fuel types, table number); item rows never decide it. `KnownMerchant.rowOnlyTokens` count on a receipt only as the whole row ("SOK" is the Turkish street abbreviation). Guessed subcategory ids must exist in `DefaultCategoriesSeeder` (checked by `ReceiptOcrCategoryTest`).
   - Android glue: `ReceiptOcrManager`, `enhanceForOcr`, and the `ReceiptScanScreen` composable
   
   The parsing logic has no Android dependencies, which is why the JVM tests in `app/src/test/.../ui/screen/ReceiptOcr*Test.kt` can test it directly. Keep new parsing code free of Android dependencies so it can still be unit-tested.

@@ -404,4 +404,17 @@ class ReceiptOcrCategoryTest {
         assertEquals(41.82, result.taxAmount, 0.001)
         assertEquals(PaymentMethod.DEBIT_CARD, result.paymentMethod)
     }
+
+    @Test
+    fun `13 uygulama dilinin her biri dogru ML Kit modelini secer`() {
+        val latin = listOf("en" to "US", "tr" to "TR", "de" to "DE", "fr" to "FR", "es" to "ES", "pt" to "BR", "it" to "IT", "pl" to "PL", "nl" to "NL")
+        for ((language, region) in latin) {
+            assertEquals("$language-$region", ReceiptScript.LATIN, ReceiptScript.choose(language, region))
+        }
+        assertEquals(ReceiptScript.JAPANESE, ReceiptScript.choose("ja", "JP", "JPY"))
+        assertEquals(ReceiptScript.KOREAN, ReceiptScript.choose("ko", "KR", "KRW"))
+        // Basitleştirilmiş ve Geleneksel Çince: Locale.language ikisinde de "zh".
+        assertEquals(ReceiptScript.CHINESE, ReceiptScript.choose(Locale.forLanguageTag("zh-Hans-CN").language, "CN", "CNY"))
+        assertEquals(ReceiptScript.CHINESE, ReceiptScript.choose(Locale.forLanguageTag("zh-Hant-TW").language, "TW", "TWD"))
+    }
 }
