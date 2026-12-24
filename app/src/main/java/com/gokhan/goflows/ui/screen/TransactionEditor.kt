@@ -249,6 +249,8 @@ internal fun TransactionEditorSheet(
     presetSubCategoryId: String? = null,
     presetCurrencyCode: String? = null,
     presetPaymentMethod: PaymentMethod? = null,
+    /** Yeni kaydın tarihi (fişteki alışveriş günü); null ise şimdiki zaman. */
+    presetTimestampMillis: Long? = null,
     showTypeSelector: Boolean = true,
     pendingExitRequest: Boolean = false,
     onCancelPendingExit: () -> Unit = {},
@@ -408,7 +410,7 @@ internal fun TransactionEditorSheet(
     // Tekrar günü tekrar ayarlarından elle seçildiyse tarih değişikliği onu ezmez.
     var recurringDayEdited by remember { mutableStateOf(existingItem?.isRecurring == true) }
     // İşlemin tarihi: mevcut kayıtta kendi tarihi, yeni kayıtta şu an. Kullanıcı geçmiş bir günü seçebilir.
-    var pickedTimestamp by remember { mutableLongStateOf(existingItem?.timestampMillis ?: System.currentTimeMillis()) }
+    var pickedTimestamp by remember { mutableLongStateOf(existingItem?.timestampMillis ?: presetTimestampMillis ?: System.currentTimeMillis()) }
     // "Aileye de ekle": yalnızca aile üyesi yeni gelir/gider eklerken görünür, varsayılan kapalı.
     var alsoAddToFamily by remember { mutableStateOf(false) }
     val familyOptionVisible = onAlsoAddToFamily != null && existingItem == null &&

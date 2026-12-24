@@ -231,6 +231,9 @@ fun GoFlowsMainScreen(
     // Döviz kurları: önce cihazdaki son kurlar gösterilir; uygulama açıkken günlük yenilenir
     // (yalnızca kurlar bir günden eskiyse indirilir; ekran arka plana geçince döngü durur).
     LaunchedEffect(Unit) { ExchangeRateRepository.loadCached(context) }
+    // Japonca/Korece/Çince fiş modeli Play Services'ten ilk kullanımda iner; açılışta indirme başlatılır,
+    // böylece ilk fiş Latin modele düşüp Han/Kana/Hangul harfleri kaybolmaz.
+    LaunchedEffect(Unit) { prefetchReceiptOcrModel() }
     val ratesLifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(ratesLifecycleOwner) {
         ratesLifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -694,6 +697,8 @@ fun GoFlowsMainScreen(
     var voicePresetSubCategoryId by remember { mutableStateOf<String?>(null) }
     // Sesli girişte söylenen para birimi (ör. "50 pounds" → GBP); söylenmediyse null ve ana para birimi kullanılır.
     var voicePresetCurrencyCode by remember { mutableStateOf<String?>(null) }
+    // Fişten okunan alışveriş tarihi (yeni kayıt bu tarihle açılır); yoksa null ve kayıt şimdiki zamanla açılır.
+    var receiptPresetTimestamp by remember { mutableStateOf<Long?>(null) }
     var isProcessingGallery by remember { mutableStateOf(false) }
 
     var showReceiptScanner by remember { mutableStateOf(false) }
@@ -719,7 +724,8 @@ fun GoFlowsMainScreen(
         category: TransactionCategory? = null,
         subCategoryId: String? = null,
         currencyCode: String? = null,
-        paymentMethod: PaymentMethod? = null
+        paymentMethod: PaymentMethod? = null,
+        timestampMillis: Long? = null
     ) {
         scannedPhotoPath = photoPath
         scannedTotalText = totalText
@@ -727,6 +733,7 @@ fun GoFlowsMainScreen(
         voicePresetCategory = category
         voicePresetSubCategoryId = subCategoryId
         voicePresetCurrencyCode = currencyCode
+        receiptPresetTimestamp = timestampMillis
         presetPaymentMethod = paymentMethod
         pendingVoicePrice = null
         showAiInputHub = false
@@ -790,15 +797,26 @@ fun GoFlowsMainScreen(
         )
     }
 
-    /** Fişten okunan tutar, mağaza, para birimi, kategori ve ödeme yöntemiyle taslak açar. */
+    /**
+     * Fişten okunan tutar, mağaza (açıklama alanına), para birimi, kategori, alt kategori ve ödeme
+     * yöntemiyle taslak açar. Alt kategori yalnızca cihazdaki kategori listesinde varsa seçilir.
+     */
     fun openReceiptDraft(capture: ReceiptCapture) {
+        val subCategoryId = capture.subCategoryId?.takeIf { id ->
+            expenseCategoryGroups.any { group -> group.category.id == capture.category?.id && group.subCategories.any { it.id == id } }
+        }
         openNewDraft(
             TransactionType.EXPENSE,
             photoPath = capture.file.absolutePath,
             totalText = capture.totalText,
             title = capture.merchant,
             category = capture.category,
+            subCategoryId = subCategoryId,
             currencyCode = capture.currencyCode,
+            // Bugünden önceki bir fişse kayıt fişin gününde, şimdiki saatle açılır.
+            timestampMillis = capture.purchaseDate?.takeIf { it.isBefore(java.time.LocalDate.now()) }?.let { date ->
+                date.atTime(java.time.LocalTime.now()).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            },
             paymentMethod = capture.paymentMethod
         )
     }
@@ -1400,6 +1418,7 @@ fun GoFlowsMainScreen(
                             scannedTotalText = scannedTotalText,
                             initialTitle = voicePrefillTitle,
                             presetCurrencyCode = voicePresetCurrencyCode,
+                            presetTimestampMillis = receiptPresetTimestamp,
                             presetPaymentMethod = presetPaymentMethod,
                             // Yeni kayıtta tür, açıldığı yerden gelir (Gider Ekle / Gelir Ekle / uzun basma);
                             // üstteki Gelir/Gider seçici yalnızca var olan bir kaydı düzenlerken gösterilir.
@@ -1438,6 +1457,7 @@ fun GoFlowsMainScreen(
                                 voicePresetCategory = null
                                 voicePresetSubCategoryId = null
                                 voicePresetCurrencyCode = null
+                                receiptPresetTimestamp = null
                                 presetPaymentMethod = null
                                 editorFromAiFlow = false
                             },
@@ -1454,6 +1474,7 @@ fun GoFlowsMainScreen(
                                     voicePresetCategory = null
                                     voicePresetSubCategoryId = null
                                     voicePresetCurrencyCode = null
+                                    receiptPresetTimestamp = null
                                     presetPaymentMethod = null
                                     editorFromAiFlow = false
                                 }
@@ -1485,6 +1506,7 @@ fun GoFlowsMainScreen(
                                 voicePresetCategory = null
                                 voicePresetSubCategoryId = null
                                 voicePresetCurrencyCode = null
+                                receiptPresetTimestamp = null
                                 presetPaymentMethod = null
                                 editorFromAiFlow = false
                             }
