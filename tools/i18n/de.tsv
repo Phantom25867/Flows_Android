@@ -613,6 +613,8 @@ voice_finish	Fertig
 voice_error_no_match	Das habe ich nicht verstanden. Noch einmal versuchen?
 voice_error_network	Für die Spracheingabe ist eine Internetverbindung nötig.
 voice_error_generic	Die Spracherkennung funktioniert gerade nicht. Versuche es gleich noch einmal.
+voice_error_language	Die Spracherkennung für diese Sprache ist auf diesem Gerät nicht verfügbar. Lade die Sprache in der Google App herunter und versuche es erneut.
+voice_error_microphone	Das Mikrofon ist gerade nicht verfügbar. Vielleicht verwendet es eine andere App.
 voice_permission_needed	Für die Spracheingabe wird die Mikrofonberechtigung benötigt.
 voice_open_settings	Einstellungen öffnen
 gorunum	Darstellung

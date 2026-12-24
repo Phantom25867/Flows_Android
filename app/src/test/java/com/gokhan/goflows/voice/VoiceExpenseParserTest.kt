@@ -246,7 +246,7 @@ class VoiceExpenseParserTest {
         val r = VoiceExpenseParser.parse("maaş yattı 45000 lira", "tr-TR")
         assertEquals(true, r.isIncome)
         assertEquals("inc_salary", r.categoryId)
-        assertNull(r.subCategoryId)
+        assertEquals("inc_salary_primary_salary", r.subCategoryId)
         assertEquals("45000", r.amountText)
         assertEquals("TRY", r.currencyCode)
     }

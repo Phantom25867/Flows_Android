@@ -613,6 +613,8 @@ voice_finish	Bitir
 voice_error_no_match	Seni duyamadım. Tekrar dener misin?
 voice_error_network	Sesle giriş için internet bağlantısı gerekiyor.
 voice_error_generic	Ses tanıma şu an çalışmıyor. Biraz sonra tekrar dene.
+voice_error_language	Bu dil için ses tanıma bu cihazda yok. Google uygulamasından dil paketini indirip tekrar dene.
+voice_error_microphone	Mikrofon şu an kullanılamıyor. Başka bir uygulama kullanıyor olabilir.
 voice_permission_needed	Sesle giriş için mikrofon izni gerekiyor.
 voice_open_settings	Ayarları aç
 gorunum	Görünüm

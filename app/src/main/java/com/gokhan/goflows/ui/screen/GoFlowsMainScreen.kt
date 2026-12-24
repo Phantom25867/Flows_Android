@@ -955,8 +955,16 @@ fun GoFlowsMainScreen(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            val results = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            handleSpokenText(results?.firstOrNull().orEmpty())
+            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+            if (spoken.isNotBlank()) {
+                handleSpokenText(spoken)
+            } else {
+                // Boş sonuçta sessizce hiçbir şey olmuyordu.
+                coroutineScope.launch {
+                    snackbarHostState.currentSnackbarData?.dismiss()
+                    snackbarHostState.showSnackbar(txt(R.string.voice_error_no_match))
+                }
+            }
         }
     }
 
@@ -1616,9 +1624,11 @@ fun GoFlowsMainScreen(
                         return@AiInputHubOverlay
                     }
                     runCatching {
+                        val languageTag = AppLanguage.speechTag(Strings.locale)
                         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, AppLanguage.speechTag(Strings.locale))
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
                             putExtra(RecognizerIntent.EXTRA_PROMPT, txt(R.string.voice_prompt))
                         }
                         voiceLauncher.launch(intent)

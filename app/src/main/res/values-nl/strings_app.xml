@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">Dat heb ik niet verstaan. Nog een keer proberen?</string>
     <string name="voice_error_network">Spraakinvoer heeft een internetverbinding nodig.</string>
     <string name="voice_error_generic">Spraakherkenning werkt nu niet. Probeer het zo opnieuw.</string>
+    <string name="voice_error_language">Spraakherkenning voor deze taal is niet beschikbaar op dit apparaat. Download de taal in de Google-app en probeer het opnieuw.</string>
+    <string name="voice_error_microphone">De microfoon is nu niet beschikbaar. Misschien gebruikt een andere app hem.</string>
     <string name="voice_permission_needed">Spraakinvoer heeft toestemming voor de microfoon nodig.</string>
     <string name="voice_open_settings">Instellingen openen</string>
     <string name="gorunum">Weergave</string>
