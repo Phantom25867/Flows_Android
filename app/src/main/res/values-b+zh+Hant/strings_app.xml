@@ -86,7 +86,7 @@
     <string name="tum_veriler_sifirlandi">所有資料已重置。</string>
     <string name="evet_sifirla">是，重置</string>
     <string name="ad_soyad">姓名</string>
-    <string name="e_posta">電子郵箱</string>
+    <string name="e_posta">電子郵件</string>
     <string name="kaydet">儲存</string>
     <string name="kapat">關閉</string>
     <string name="her_ayin_gunu_yeni">每月第 %1$s 天開始新的預算週期。</string>
@@ -139,8 +139,8 @@
     <string name="birikim_kumbarasina_eklendi">已將 %1$s 存入儲蓄</string>
     <string name="odendi_olarak_islendi">「%1$s」已標記為已付</string>
     <string name="kurlar_guncelleniyor">正在更新匯率…</string>
-    <string name="kurlar_alinamadi_internet_baglan">無法獲取匯率 · 請檢查網路連線</string>
-    <string name="kurlar_henuz_alinmadi">尚未獲取匯率</string>
+    <string name="kurlar_alinamadi_internet_baglan">無法取得匯率 · 請檢查網路連線</string>
+    <string name="kurlar_henuz_alinmadi">尚未取得匯率</string>
     <string name="son_guncelleme_basarisiz">" · 上次更新失敗"</string>
     <string name="guncellendi_kaynak">更新時間：%1$s%2$s</string>
     <string name="para_birimi_de_degissin">也更改貨幣嗎？</string>
@@ -150,8 +150,8 @@
     <string name="kullan">使用 %1$s</string>
     <string name="ile_devam_et">保留 %1$s</string>
     <string name="ana_para_birimi_2">主貨幣：%1$s → %2$s</string>
-    <string name="guncel_doviz_kurlari_aliniyor">正在獲取最新匯率…</string>
-    <string name="mevcut_tutarlari_cevirmek_icin">換算現有金額需要匯率，但無法獲取。請檢查網路連線後重試。</string>
+    <string name="guncel_doviz_kurlari_aliniyor">正在取得最新匯率…</string>
+    <string name="mevcut_tutarlari_cevirmek_icin">換算現有金額需要匯率，但無法取得。請檢查網路連線後重試。</string>
     <string name="guncel_kur_1">當前匯率：1 %1$s = %2$s %3$s</string>
     <string name="kayitlari_oldugu_gibi_koru">保持記錄不變（推薦）</string>
     <string name="eski_islemlerin_olarak_kalir">你過去的交易保持為 %1$s。總額、預算和報表按當日匯率換算為 %2$s 顯示。新交易以 %3$s 錄入。</string>
@@ -326,14 +326,14 @@
     <string name="hesabiniza_giris_yapin">登入你的帳戶</string>
     <string name="bulut_finans_panelinize_erismek">輸入你的資訊以訪問雲端財務面板。</string>
     <string name="giris_yap">登入</string>
-    <string name="e_posta_adresi">電子郵箱地址</string>
+    <string name="e_posta_adresi">電子郵件地址</string>
     <string name="sifre">密碼</string>
     <string name="sifreyi_gizle">隱藏密碼</string>
     <string name="sifreyi_goster">顯示密碼</string>
     <string name="sifremi_unuttum">忘記密碼</string>
-    <string name="lutfen_once_e_posta">請先輸入你的電子郵箱地址。</string>
+    <string name="lutfen_once_e_posta">請先輸入你的電子郵件地址。</string>
     <string name="sifre_sifirlama_baglantisi_adres">密碼重置連結已傳送至 %1$s。</string>
-    <string name="lutfen_e_posta_ve">請輸入電子郵箱和密碼。</string>
+    <string name="lutfen_e_posta_ve">請輸入電子郵件和密碼。</string>
     <string name="sifre_en_az_6">密碼至少需要 6 個字元。</string>
     <string name="hesabiniz_olusturuldu">你的帳戶已建立。</string>
     <string name="basariyla_giris_yapildi">登入成功。</string>
@@ -343,12 +343,12 @@
     <string name="google_ile_giris_yakinda">Google 登入即將推出。</string>
     <string name="google_ile_giris">使用 Google 登入</string>
     <string name="app_logo_large">應用標誌</string>
-    <string name="kullanici_bilgisi_alinamadi">無法獲取使用者資訊</string>
+    <string name="kullanici_bilgisi_alinamadi">無法取得使用者資訊</string>
     <string name="kayit_tamamlanamadi">無法完成註冊</string>
     <string name="sifre_cok_zayif_en">密碼太弱。請至少使用 6 個字元。</string>
-    <string name="bu_e_posta_adresiyle">該電子郵箱已註冊帳戶。</string>
-    <string name="bu_e_posta_adresine">未找到該電子郵箱對應的帳戶。</string>
-    <string name="e_posta_veya_sifre">電子郵箱或密碼不正確。</string>
+    <string name="bu_e_posta_adresiyle">該電子郵件已註冊帳戶。</string>
+    <string name="bu_e_posta_adresine">未找到該電子郵件對應的帳戶。</string>
+    <string name="e_posta_veya_sifre">電子郵件或密碼不正確。</string>
     <string name="internet_baglantisi_yok_lutfen">沒有網路連線，請重試。</string>
     <string name="cok_fazla_deneme_yapildi">嘗試次數過多，請稍後再試。</string>
     <string name="beklenmeyen_bir_hata_olustu">發生意外錯誤。</string>
@@ -387,7 +387,7 @@
     <string name="exp_housing_water_waste">水費與垃圾費</string>
     <string name="exp_housing_internet_tv">寬頻與電視</string>
     <string name="exp_housing_mobile_phone">手機話費</string>
-    <string name="exp_housing_renovation_furniture">裝修與傢俱</string>
+    <string name="exp_housing_renovation_furniture">裝修與家具</string>
     <string name="exp_housing_other">其他</string>
     <string name="exp_housing_home_services">保潔與家政</string>
     <string name="exp_transport">交通</string>
@@ -457,10 +457,10 @@
     <string name="inc_rental_residential">住宅租金</string>
     <string name="inc_rental_commercial_other">商業及其他租金</string>
     <string name="inc_rental_other">其他</string>
-    <string name="inc_digital">數字收入</string>
+    <string name="inc_digital">數位收入</string>
     <string name="inc_digital_apps_software">應用與軟體</string>
     <string name="inc_digital_content_royalties">內容與版稅</string>
-    <string name="inc_digital_products">數字產品</string>
+    <string name="inc_digital_products">數位產品</string>
     <string name="inc_digital_other">其他</string>
     <string name="inc_benefits">補貼</string>
     <string name="inc_benefits_government_support">政府補助</string>
@@ -541,8 +541,8 @@
     <string name="inv_unit_price">單價</string>
     <string name="inv_total_amount">合計：%1$s</string>
     <string name="inv_current_price">當前價格：%1$s</string>
-    <string name="inv_price_loading">正在獲取當前價格…</string>
-    <string name="inv_price_unavailable">無法獲取當前價格，你可以自行輸入。</string>
+    <string name="inv_price_loading">正在取得當前價格…</string>
+    <string name="inv_price_unavailable">無法取得當前價格，你可以自行輸入。</string>
     <string name="inv_available">持有：%1$s</string>
     <string name="inv_sell_too_much">賣出數量不能超過持有數量</string>
     <string name="inv_link_account">更新帳戶餘額</string>
@@ -569,7 +569,7 @@
     <string name="metal_gold_half">土耳其半金幣（yarım）</string>
     <string name="metal_gold_full">土耳其整金幣（tam）</string>
     <string name="metal_gold_ata">阿塔金幣（Cumhuriyet）</string>
-    <string name="metal_gold_ata5">阿塔五枚金幣（beşli）</string>
+    <string name="metal_gold_ata5">阿塔五倍金幣（beşli）</string>
     <string name="metal_gold_gremse">格雷姆斯金幣（Gremse）</string>
     <string name="metal_gold_22k">22K 金手鐲（克）</string>
     <string name="metal_gold_18k">18K 金（克）</string>
@@ -839,12 +839,12 @@
     <string name="limit_artir">提高限額</string>
     <string name="limit_azalt">降低限額</string>
     <string name="kart_harcama_yok">本月沒有信用卡消費。</string>
-    <string name="verify_baslik">驗證你的電子郵箱</string>
+    <string name="verify_baslik">驗證你的電子郵件</string>
     <string name="verify_aciklama">我們已向 %1$s 傳送驗證連結。請點按該連結，然後按下方按鈕。</string>
     <string name="verify_devam">我已驗證，繼續</string>
     <string name="verify_yeniden_gonder">重新傳送連結</string>
     <string name="verify_bekle">%1$d 秒後可重新傳送</string>
-    <string name="verify_henuz_degil">電子郵箱尚未驗證。請點按連結後重試。</string>
+    <string name="verify_henuz_degil">電子郵件尚未驗證。請點按連結後重試。</string>
     <string name="verify_gonderildi">驗證連結已傳送。</string>
     <string name="verify_spam">如果沒有收到郵件，請檢查垃圾郵件資料夾。</string>
     <string name="verify_cikis">使用其他帳戶登入</string>
@@ -869,7 +869,7 @@
         <item quantity="other">已選擇 %1$s 筆交易</item>
     </plurals>
     <plurals name="doviz_kuru_alinamadi_farkli">
-        <item quantity="other">無法獲取匯率：%1$s 筆其他貨幣的交易尚未計入總額。聯網後會自動更正。</item>
+        <item quantity="other">無法取得匯率：%1$s 筆其他貨幣的交易尚未計入總額。聯網後會自動更正。</item>
     </plurals>
     <plurals name="gun_icinde_odeme_yok">
         <item quantity="other">未來 %1$s 天內沒有付款</item>

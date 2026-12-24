@@ -532,7 +532,7 @@ internal fun InvestmentsScreen(
                     }
                     if (PriceRepository.lastRefreshMillis > 0L) {
                         Text(
-                            txt(R.string.inv_updated, formatLocalized("Hm", PriceRepository.lastRefreshMillis)),
+                            txt(R.string.inv_updated, formatLocalized("jmm", PriceRepository.lastRefreshMillis)),
                             color = GoFlowsColors.textSecondary,
                             fontSize = 11.sp
                         )

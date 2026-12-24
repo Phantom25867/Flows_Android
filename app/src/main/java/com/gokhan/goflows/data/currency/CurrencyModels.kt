@@ -14,6 +14,9 @@ fun <T> List<T>.pinnedFirst(pinned: T?): List<T> =
  *
  * [storageName] yalnızca kayıtlı ayar metni ("₺ Türk Lirası (TRY)") için tutulur; ekranda
  * [displayName] ile arayüz dilinde ad gösterilir.
+ *
+ * [fractionDigits] ISO 4217 ile aynıdır; iki bilinçli istisna vardır: IDR ve COP için ISO 2 basamak
+ * der ama fiyatlar ve fişler pratikte kuruşsuz yazılır, bu yüzden 0 kullanılır. Değiştirirsen iOS ve Web'i de değiştir.
  */
 enum class AppCurrency(
     val code: String,
@@ -86,8 +89,13 @@ enum class AppCurrency(
                 fromCode(code)?.let { return it }
             }
             fromCode(value)?.let { return it }
-            return entries.firstOrNull { value.trim().startsWith(it.symbol) } ?: TRY
+            // Uzun semboller önce denenir: "RM" (MYR) ve "Rp" (IDR) "R" (ZAR) ile, "NT$" "$" ile karışmasın.
+            val trimmed = value.trim()
+            return BY_SYMBOL_LENGTH.firstOrNull { trimmed.startsWith(it.symbol) } ?: TRY
         }
+
+        /** Sembol eşleştirmesi için en uzun sembolden kısaya sıralı liste. */
+        private val BY_SYMBOL_LENGTH: List<AppCurrency> by lazy { entries.sortedByDescending { it.symbol.length } }
 
         /**
          * Seçim listelerindeki sıra: dünyada en çok kullanılandan en aza (BIS Üç Yıllık Anketi,
