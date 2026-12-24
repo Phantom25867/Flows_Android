@@ -14,6 +14,22 @@
       },
       "oauth_client": [
         {
+          "client_id": "151874442608-a3aa71uvs750k70bes0mb2oglf9ah3j6.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.flowsbudget",
+            "certificate_hash": "12a52b8942560fba3f730635d8a59c19ea75d744"
+          }
+        },
+        {
+          "client_id": "151874442608-b7gprfo01l4cq4cmi7kvpkntkle5bd2a.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.flowsbudget",
+            "certificate_hash": "847e0a8e02562d94e1cc1ebc1271f1af146620f9"
+          }
+        },
+        {
           "client_id": "151874442608-dt4oecnob7eig052id28ih4qqeu8bam6.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -22,11 +38,27 @@
           }
         },
         {
+          "client_id": "151874442608-j0o9jn0u4cigg9bh4hot97evrai0jj73.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.flowsbudget",
+            "certificate_hash": "4ae8a9cb98a6f934209bb87ba79ee1232d0bdee3"
+          }
+        },
+        {
           "client_id": "151874442608-jfrui2jt7nfrhi60bmiltmghkgcov9sr.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
             "package_name": "app.flowsbudget",
             "certificate_hash": "faa0a5d1175ec7b9ea7961dc3c55ca22345c3f8c"
+          }
+        },
+        {
+          "client_id": "151874442608-jvsdgap8litjjd7esmhnfsk1evka40dl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.flowsbudget",
+            "certificate_hash": "d3396229b0c09cffec27f88cd35b498d70984867"
           }
         },
         {

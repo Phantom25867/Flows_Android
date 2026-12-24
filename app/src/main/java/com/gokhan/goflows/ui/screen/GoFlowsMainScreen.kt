@@ -1248,8 +1248,14 @@ fun GoFlowsMainScreen(
     }
 
     val activity = context as? Activity
+    // Ana sekmelerde geri: Genel Bakış dışındaysa Genel Bakış'a döner; Genel Bakış'taysa uygulama
+    // arka plana alınır. Üstteki ekranların (ayarlar, detaylar, editör vb.) kendi geri işleyicileri var.
     BackHandler(enabled = activeType == null && !showCardManagerSheet && !showSettings && !showReceiptScanner && !showAiInputHub && !showAccounts && !showInvestments && !showFamily && !showMarketPrices && !showLabelFlow && !showSavings && !showCardSpending && detailSection == null) {
-        activity?.moveTaskToBack(true)
+        if (selectedTab != 0) {
+            selectedTab = 0
+        } else {
+            activity?.moveTaskToBack(true)
+        }
     }
 
     // İşlem satırları hesap adlarını buradan okur (gönderen → alan hesap, hesap etiketi).
