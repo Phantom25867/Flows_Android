@@ -24,7 +24,7 @@ import java.util.TimeZone
  * (`type = daily_reminder` veri mesajı) zararsız olduğu için duruyor; aynı gün iki kez gösterilmez.
  * Cihaz şunları kendisi kontrol eder:
  * hatırlatıcı açık mı, bildirim izni var mı, bugün zaten gösterildi mi ve bugün kayıt var mı.
- * Metin, uygulamanın kendi çeviri kaynaklarından (10 dil) alınır.
+ * Metin, uygulamanın kendi çeviri kaynaklarından (13 dil) alınır.
  */
 object DailyReminder {
 

@@ -72,6 +72,16 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
             }
         }
 
+        /**
+         * Firebase Authentication e-postalarının (adres doğrulama, şifre sıfırlama) dil kodu. Firebase Çince
+         * için yazı sistemli etiketi değil bölgeliyi (zh-CN, zh-TW) bekler.
+         */
+        fun authEmailTag(locale: Locale): String = when (locale.language) {
+            "zh" -> if (isTraditionalChinese(locale)) "zh-TW" else "zh-CN"
+            "pt" -> "pt-BR"
+            else -> locale.language
+        }
+
         /** Kullanıcının seçtiği dil (Android 13+ sistem ayarlarından yapılan seçim dahil). */
         fun selected(context: Context): AppLanguage {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

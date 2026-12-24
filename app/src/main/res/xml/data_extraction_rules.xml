@@ -20,7 +20,7 @@
         <exclude domain="sharedpref" path="goflows_rates.xml" />
         <exclude domain="sharedpref" path="goflows_prices.xml" />
         <!-- Firebase oturumu başka cihaza taşınmaz; kullanıcı yeniden giriş yapar ve verisi uid ile eşleşir. -->
-        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.W0RFRkFVTFRd+MToxNTE4NzQ0NDI2MDg6YW5kcm9pZDowNTQyODgwZDg0ZmQ2ZTA0NDVhYmI1.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.W0RFRkFVTFRd+MToxNTE4NzQ0NDI2MDg6YW5kcm9pZDpjNGYzNTAwZGIyYTQzMTU2NDVhYmI1.xml" />
     </cloud-backup>
     <device-transfer>
         <!-- Misafir verisi hesapsızdır ve "yalnızca bu cihazda" sözü verilir: hiçbir yedeğe (bulut ya da cihaz aktarımı) girmez. -->
@@ -31,6 +31,6 @@
         <exclude domain="file" path="avatars/guest" />
         <exclude domain="sharedpref" path="goflows_rates.xml" />
         <exclude domain="sharedpref" path="goflows_prices.xml" />
-        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.W0RFRkFVTFRd+MToxNTE4NzQ0NDI2MDg6YW5kcm9pZDowNTQyODgwZDg0ZmQ2ZTA0NDVhYmI1.xml" />
+        <exclude domain="sharedpref" path="com.google.firebase.auth.api.Store.W0RFRkFVTFRd+MToxNTE4NzQ0NDI2MDg6YW5kcm9pZDpjNGYzNTAwZGIyYTQzMTU2NDVhYmI1.xml" />
     </device-transfer>
 </data-extraction-rules>

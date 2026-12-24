@@ -21,6 +21,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import com.gokhan.goflows.R
+import com.gokhan.goflows.i18n.AppLanguage
+import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.i18n.txt
 
 data class UserProfile(
@@ -70,6 +72,7 @@ class AuthUserManager(
     ): Result<UserProfile> = runAuthCatching {
         val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
         val user = result.user ?: throw IllegalStateException(txt(R.string.kayit_tamamlanamadi))
+        useAppLanguageForEmails()
         // Doğrulama e-postası: adresin gerçekten kullanıcıya ait olduğunu gösterir. Gönderilemezse kayıt bozulmaz.
         runCatching { user.sendEmailVerification().await() }
             .onFailure { if (it is CancellationException) throw it; Log.w(TAG, "Doğrulama e-postası gönderilemedi", it) }
@@ -194,6 +197,7 @@ class AuthUserManager(
     /** Doğrulama bağlantısını yeniden gönderir (Firebase kendi hız sınırını uygular). */
     suspend fun resendVerificationEmail(): Result<Unit> = runAuthCatching {
         val user = auth.currentUser ?: throw IllegalStateException(txt(R.string.kullanici_bilgisi_alinamadi))
+        useAppLanguageForEmails()
         user.sendEmailVerification().await()
         Unit
     }
@@ -202,6 +206,7 @@ class AuthUserManager(
      * Parola sıfırlama e-postası gönderir.
      */
     suspend fun sendPasswordReset(email: String): Result<Unit> = try {
+        useAppLanguageForEmails()
         auth.sendPasswordResetEmail(email.trim()).await()
         Result.success(Unit)
     } catch (e: CancellationException) {
@@ -218,6 +223,11 @@ class AuthUserManager(
      */
     fun signOut() {
         auth.signOut()
+    }
+
+    /** Firebase'in gönderdiği e-postalar uygulamanın dilinde gitsin (ayarlanmazsa İngilizce şablon kullanılır). */
+    private fun useAppLanguageForEmails() {
+        auth.setLanguageCode(AppLanguage.authEmailTag(Strings.locale))
     }
 
     /** Coroutine iptalini yutmadan diğer hataları Result.failure'a çevirir. */
