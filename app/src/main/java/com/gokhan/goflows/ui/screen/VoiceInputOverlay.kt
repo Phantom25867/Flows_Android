@@ -7,6 +7,7 @@ import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.speech.RecognitionListener
@@ -64,6 +65,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -91,6 +93,7 @@ import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.voice.VoiceLevel
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
@@ -106,9 +109,53 @@ private sealed interface VoiceUiState {
 /** Hata ekranındaki ana butonun yapacağı iş. */
 private enum class FailAction { RETRY, REQUEST_PERMISSION, OPEN_SETTINGS }
 
-/** Bu cihazda uygulama içinden (Google penceresi açmadan) ses tanıma kullanılabilir mi. */
+/**
+ * Bu cihazda uygulama içinden (Google penceresi açmadan) ses tanıma kullanılabilir mi. Android 11+ için
+ * manifestteki `<queries>` (RecognitionService) gerekir; Android 12+ cihaz içi tanıyıcı da kabul edilir.
+ */
 internal fun isInAppSpeechAvailable(context: Context): Boolean =
-    SpeechRecognizer.isRecognitionAvailable(context)
+    runCatching { SpeechRecognizer.isRecognitionAvailable(context) }.getOrDefault(false) || isOnDeviceSpeechAvailable(context)
+
+private fun isOnDeviceSpeechAvailable(context: Context): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        runCatching { SpeechRecognizer.isOnDeviceRecognitionAvailable(context) }.getOrDefault(false)
+
+/** Tanıyıcı ana iş parçacığında oluşturulur (Compose); servis yoksa cihaz içi tanıyıcı, o da yoksa null. */
+private fun createRecognizer(context: Context): SpeechRecognizer? = runCatching {
+    if (SpeechRecognizer.isRecognitionAvailable(context)) {
+        SpeechRecognizer.createSpeechRecognizer(context)
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else null
+    } else {
+        null
+    }
+}.getOrNull()
+
+// Dil hata kodları yalnızca Android 13+ SDK'da sabit olarak var; değerleri sabittir.
+private const val ERROR_LANGUAGE_NOT_SUPPORTED = 12
+private const val ERROR_LANGUAGE_UNAVAILABLE = 13
+
+/** Hata kodunun kullanıcıya gösterilecek metni. */
+@StringRes
+private fun voiceErrorMessage(error: Int): Int = when (error) {
+    SpeechRecognizer.ERROR_NO_MATCH,
+    SpeechRecognizer.ERROR_SPEECH_TIMEOUT,
+    // Konuşmadan "Bitir"e basınca tanıyıcı ERROR_CLIENT verir: "duyamadım" doğru mesajdır.
+    SpeechRecognizer.ERROR_CLIENT -> R.string.voice_error_no_match
+    SpeechRecognizer.ERROR_NETWORK,
+    SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
+    SpeechRecognizer.ERROR_SERVER -> R.string.voice_error_network
+    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.voice_permission_needed
+    SpeechRecognizer.ERROR_AUDIO -> R.string.voice_error_microphone
+    ERROR_LANGUAGE_NOT_SUPPORTED, ERROR_LANGUAGE_UNAVAILABLE -> R.string.voice_error_language
+    // ERROR_RECOGNIZER_BUSY (bir kez kendiliğinden yeniden denenir), ERROR_SERVER_DISCONNECTED (11),
+    // ERROR_TOO_MANY_REQUESTS (10) ve diğerleri.
+    else -> R.string.voice_error_generic
+}
+
+/** Tanıyıcı hazır olmazsa ya da konuşma bittikten sonra sonuç gelmezse ekran takılı kalmaz. */
+private const val START_TIMEOUT_MS = 8_000L
+private const val RESULT_TIMEOUT_MS = 10_000L
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -134,61 +181,91 @@ internal fun VoiceInputOverlay(
     var targetLevel by remember { mutableFloatStateOf(0f) }
     // Sonuç bir kez teslim edildikten sonra gelen geç hata/sonuç çağrıları yok sayılır.
     var delivered by remember { mutableStateOf(false) }
+    // Her dinleme oturumunun numarası: yeniden denemeden önceki oturumun geç çağrıları yok sayılır.
+    var session by remember { mutableIntStateOf(0) }
+    var busyRetried by remember { mutableStateOf(false) }
 
-    val recognizer = remember { SpeechRecognizer.createSpeechRecognizer(context) }
+    val recognizer = remember { createRecognizer(context) }
     DisposableEffect(recognizer) {
         onDispose {
-            recognizer.cancel()
-            recognizer.destroy()
+            recognizer?.let {
+                runCatching { it.cancel() }
+                runCatching { it.destroy() }
+            }
         }
     }
 
+    fun hasMicPermission() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+        PackageManager.PERMISSION_GRANTED
+
+    /** Sonucu bir kez teslim eder (kısmi metin dahil); boşsa "duyamadım" gösterilir. */
+    fun deliver(text: String?) {
+        if (delivered) return
+        val spoken = text?.trim().orEmpty()
+        if (spoken.isEmpty()) {
+            uiState = VoiceUiState.Failed(R.string.voice_error_no_match, FailAction.RETRY)
+            return
+        }
+        delivered = true
+        currentOnResult(spoken)
+    }
+
     fun startListening() {
+        val activeRecognizer = recognizer
+        if (activeRecognizer == null) {
+            uiState = VoiceUiState.Failed(R.string.voice_error_generic, FailAction.RETRY)
+            return
+        }
+        // Önceki oturum hâlâ açıksa kapatılır; yoksa tanıyıcı ERROR_RECOGNIZER_BUSY verir.
+        runCatching { activeRecognizer.cancel() }
+        val mySession = ++session
         partialText = ""
         targetLevel = 0f
         uiState = VoiceUiState.Starting
-        recognizer.setRecognitionListener(object : RecognitionListener {
+        activeRecognizer.setRecognitionListener(object : RecognitionListener {
+            private val stale get() = delivered || mySession != session
+
             override fun onReadyForSpeech(params: Bundle?) {
-                if (!delivered) uiState = VoiceUiState.Listening
+                if (!stale) uiState = VoiceUiState.Listening
             }
 
             override fun onBeginningOfSpeech() {
-                if (!delivered) uiState = VoiceUiState.Listening
+                if (!stale) uiState = VoiceUiState.Listening
             }
 
             override fun onRmsChanged(rmsdB: Float) {
-                targetLevel = VoiceLevel.normalize(rmsdB)
+                if (!stale) targetLevel = VoiceLevel.normalize(rmsdB)
             }
 
             override fun onBufferReceived(buffer: ByteArray?) = Unit
 
             override fun onEndOfSpeech() {
+                if (stale) return
                 targetLevel = 0f
-                if (!delivered) uiState = VoiceUiState.Processing
+                uiState = VoiceUiState.Processing
             }
 
             override fun onError(error: Int) {
-                if (delivered) return
+                if (stale) return
                 targetLevel = 0f
-                // Konuşma bittikten sonra kısmi metin geldiyse onu sonuç olarak kullan.
-                if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_CLIENT) &&
-                    partialText.isNotBlank()
+                // Konuşma sürerken kısmi metin geldiyse onu sonuç olarak kullan.
+                if ((error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_CLIENT ||
+                        error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) && partialText.isNotBlank()
                 ) {
-                    delivered = true
-                    currentOnResult(partialText)
+                    deliver(partialText)
+                    return
+                }
+                // Tanıyıcı meşgulse (başka uygulama ya da kapanmamış önceki oturum) bir kez kendiliğinden yeniden denenir.
+                if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY && !busyRetried) {
+                    busyRetried = true
+                    startListening()
                     return
                 }
                 uiState = VoiceUiState.Failed(
-                    messageRes = when (error) {
-                        SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.voice_error_no_match
-                        SpeechRecognizer.ERROR_NETWORK,
-                        SpeechRecognizer.ERROR_NETWORK_TIMEOUT,
-                        SpeechRecognizer.ERROR_SERVER -> R.string.voice_error_network
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.voice_permission_needed
-                        else -> R.string.voice_error_generic
-                    },
-                    action = if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                    messageRes = voiceErrorMessage(error),
+                    // İzin hatası uygulamanın kendi izni yoksa ayarlara yönlendirir; izin varsa sorun tanıma
+                    // servisindedir ve uygulama ayarları işe yaramaz.
+                    action = if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS && !hasMicPermission()) {
                         FailAction.OPEN_SETTINGS
                     } else {
                         FailAction.RETRY
@@ -197,21 +274,17 @@ internal fun VoiceInputOverlay(
             }
 
             override fun onResults(results: Bundle?) {
-                if (delivered) return
+                if (stale) return
                 val text = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     ?.takeIf { it.isNotBlank() }
                     ?: partialText.takeIf { it.isNotBlank() }
-                if (text == null) {
-                    uiState = VoiceUiState.Failed(R.string.voice_error_no_match, FailAction.RETRY)
-                } else {
-                    delivered = true
-                    currentOnResult(text)
-                }
+                deliver(text)
             }
 
             override fun onPartialResults(partialResults: Bundle?) {
+                if (stale) return
                 partialResults
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
@@ -221,18 +294,20 @@ internal fun VoiceInputOverlay(
 
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
+        // Tanıma dili arayüz dilidir (Çincede bölgeli etiket: zh-CN / zh-TW / zh-HK).
+        val languageTag = AppLanguage.speechTag(Strings.locale)
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, AppLanguage.speechTag(Strings.locale))
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, languageTag)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, languageTag)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
         }
-        recognizer.startListening(intent)
+        runCatching { activeRecognizer.startListening(intent) }.onFailure {
+            uiState = VoiceUiState.Failed(R.string.voice_error_generic, FailAction.RETRY)
+        }
     }
-
-    fun hasMicPermission() = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-        PackageManager.PERMISSION_GRANTED
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -255,10 +330,51 @@ internal fun VoiceInputOverlay(
         if (hasMicPermission()) startListening() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    // Bekçi: tanıyıcı hiç hazır olmaz ya da konuşma bittikten sonra sonuç vermezse ekran dönüp durmaz.
+    LaunchedEffect(uiState, session) {
+        val waitingState = uiState
+        if (waitingState != VoiceUiState.Starting && waitingState != VoiceUiState.Processing) return@LaunchedEffect
+        // İzin penceresi açıkken (henüz oturum yok) bekçi çalışmaz.
+        if (session == 0) return@LaunchedEffect
+        delay(if (waitingState == VoiceUiState.Starting) START_TIMEOUT_MS else RESULT_TIMEOUT_MS)
+        if (delivered || uiState != waitingState) return@LaunchedEffect
+        recognizer?.let { runCatching { it.cancel() } }
+        session++
+        if (waitingState == VoiceUiState.Processing && partialText.isNotBlank()) {
+            deliver(partialText)
+        } else {
+            uiState = VoiceUiState.Failed(
+                if (waitingState == VoiceUiState.Processing) R.string.voice_error_no_match else R.string.voice_error_generic,
+                FailAction.RETRY
+            )
+        }
+    }
+
     fun close() {
         delivered = true
-        recognizer.cancel()
+        recognizer?.let { runCatching { it.cancel() } }
         onDismiss()
+    }
+
+    /** Hata ekranındaki ana eylem; ortadaki mikrofon da aynısını yapar (izin/ayar durumunda ölü buton kalmaz). */
+    fun runFailAction(action: FailAction) {
+        when (action) {
+            FailAction.RETRY -> {
+                busyRetried = false
+                if (hasMicPermission()) startListening() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            }
+            FailAction.REQUEST_PERMISSION -> permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            FailAction.OPEN_SETTINGS -> {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                            .setData(Uri.fromParts("package", context.packageName, null))
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+                close()
+            }
+        }
     }
 
     BackHandler { close() }
@@ -362,9 +478,9 @@ internal fun VoiceInputOverlay(
                     when (val state = uiState) {
                         VoiceUiState.Listening, VoiceUiState.Starting -> {
                             uiState = VoiceUiState.Processing
-                            recognizer.stopListening()
+                            recognizer?.let { runCatching { it.stopListening() } }
                         }
-                        is VoiceUiState.Failed -> if (state.action == FailAction.RETRY) startListening()
+                        is VoiceUiState.Failed -> runFailAction(state.action)
                         VoiceUiState.Processing -> Unit
                     }
                 }
@@ -376,7 +492,7 @@ internal fun VoiceInputOverlay(
                     VoiceUiState.Listening, VoiceUiState.Starting -> OutlinedButton(
                         onClick = {
                             uiState = VoiceUiState.Processing
-                            recognizer.stopListening()
+                            recognizer?.let { runCatching { it.stopListening() } }
                         },
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = GoFlowsColors.accent)
@@ -393,23 +509,7 @@ internal fun VoiceInputOverlay(
                             Text(txt(R.string.iptal))
                         }
                         Button(
-                            onClick = {
-                                when (state.action) {
-                                    FailAction.RETRY -> startListening()
-                                    FailAction.REQUEST_PERMISSION ->
-                                        permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                                    FailAction.OPEN_SETTINGS -> {
-                                        runCatching {
-                                            context.startActivity(
-                                                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-                                                    .setData(Uri.fromParts("package", context.packageName, null))
-                                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                            )
-                                        }
-                                        close()
-                                    }
-                                }
-                            },
+                            onClick = { runFailAction(state.action) },
                             shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = GoFlowsColors.accent,

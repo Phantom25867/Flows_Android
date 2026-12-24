@@ -598,6 +598,8 @@ voice_finish	完成
 voice_error_no_match	没听清楚，要再试一次吗？
 voice_error_network	语音输入需要网络连接。
 voice_error_generic	语音识别暂时无法使用，请稍后再试。
+voice_error_language	此设备不支持该语言的语音识别。请在 Google 应用中下载该语言后再试。
+voice_error_microphone	麦克风暂时无法使用，可能正被其他应用占用。
 voice_permission_needed	语音输入需要麦克风权限。
 voice_open_settings	打开设置
 gorunum	外观

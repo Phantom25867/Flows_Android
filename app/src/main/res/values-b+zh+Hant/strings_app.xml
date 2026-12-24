@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">沒聽清楚，要再試一次嗎？</string>
     <string name="voice_error_network">語音輸入需要網路連線。</string>
     <string name="voice_error_generic">語音識別暫時無法使用，請稍後再試。</string>
+    <string name="voice_error_language">此裝置不支援這種語言的語音辨識。請在 Google 應用程式中下載該語言後再試。</string>
+    <string name="voice_error_microphone">麥克風暫時無法使用，可能正被其他應用程式佔用。</string>
     <string name="voice_permission_needed">語音輸入需要麥克風許可權。</string>
     <string name="voice_open_settings">開啟設定</string>
     <string name="gorunum">外觀</string>

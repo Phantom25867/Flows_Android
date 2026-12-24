@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">I didn\'t catch that. Want to try again?</string>
     <string name="voice_error_network">Voice input needs an internet connection.</string>
     <string name="voice_error_generic">Voice recognition isn\'t working right now. Try again in a moment.</string>
+    <string name="voice_error_language">Speech recognition for this language isn\'t available on this device. Download the language in the Google app and try again.</string>
+    <string name="voice_error_microphone">The microphone isn\'t available right now. Another app may be using it.</string>
     <string name="voice_permission_needed">Voice input needs microphone permission.</string>
     <string name="voice_open_settings">Open settings</string>
     <string name="gorunum">Appearance</string>

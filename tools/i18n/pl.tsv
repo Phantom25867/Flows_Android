@@ -643,6 +643,8 @@ voice_finish	Gotowe
 voice_error_no_match	Nie udało się rozpoznać mowy. Spróbujesz jeszcze raz?
 voice_error_network	Wprowadzanie głosowe wymaga połączenia z internetem.
 voice_error_generic	Rozpoznawanie mowy teraz nie działa. Spróbuj ponownie za chwilę.
+voice_error_language	Rozpoznawanie mowy w tym języku jest niedostępne na tym urządzeniu. Pobierz język w aplikacji Google i spróbuj ponownie.
+voice_error_microphone	Mikrofon jest teraz niedostępny. Może używa go inna aplikacja.
 voice_permission_needed	Wprowadzanie głosowe wymaga uprawnienia do mikrofonu.
 voice_open_settings	Otwórz ustawienia
 gorunum	Wygląd

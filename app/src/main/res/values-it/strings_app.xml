@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">Non ho capito. Vuoi riprovare?</string>
     <string name="voice_error_network">L\'inserimento vocale richiede una connessione a Internet.</string>
     <string name="voice_error_generic">Il riconoscimento vocale non funziona al momento. Riprova tra poco.</string>
+    <string name="voice_error_language">Il riconoscimento vocale per questa lingua non è disponibile su questo dispositivo. Scarica la lingua nell\'app Google e riprova.</string>
+    <string name="voice_error_microphone">Il microfono non è disponibile al momento. Forse lo sta usando un\'altra app.</string>
     <string name="voice_permission_needed">L\'inserimento vocale richiede l\'autorizzazione al microfono.</string>
     <string name="voice_open_settings">Apri impostazioni</string>
     <string name="gorunum">Aspetto</string>

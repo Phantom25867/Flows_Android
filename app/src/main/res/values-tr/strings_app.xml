@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">Seni duyamadım. Tekrar dener misin?</string>
     <string name="voice_error_network">Sesle giriş için internet bağlantısı gerekiyor.</string>
     <string name="voice_error_generic">Ses tanıma şu an çalışmıyor. Biraz sonra tekrar dene.</string>
+    <string name="voice_error_language">Bu dil için ses tanıma bu cihazda yok. Google uygulamasından dil paketini indirip tekrar dene.</string>
+    <string name="voice_error_microphone">Mikrofon şu an kullanılamıyor. Başka bir uygulama kullanıyor olabilir.</string>
     <string name="voice_permission_needed">Sesle giriş için mikrofon izni gerekiyor.</string>
     <string name="voice_open_settings">Ayarları aç</string>
     <string name="gorunum">Görünüm</string>

@@ -628,6 +628,8 @@ voice_finish	Fine
 voice_error_no_match	Non ho capito. Vuoi riprovare?
 voice_error_network	L'inserimento vocale richiede una connessione a Internet.
 voice_error_generic	Il riconoscimento vocale non funziona al momento. Riprova tra poco.
+voice_error_language	Il riconoscimento vocale per questa lingua non è disponibile su questo dispositivo. Scarica la lingua nell'app Google e riprova.
+voice_error_microphone	Il microfono non è disponibile al momento. Forse lo sta usando un'altra app.
 voice_permission_needed	L'inserimento vocale richiede l'autorizzazione al microfono.
 voice_open_settings	Apri impostazioni
 gorunum	Aspetto
