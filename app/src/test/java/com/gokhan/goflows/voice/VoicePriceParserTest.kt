@@ -68,6 +68,17 @@ class VoicePriceParserTest {
     }
 
     @Test
+    fun `tam genislikli ve rakamli bin tutar urun adina karismaz`() {
+        // Tutar aralıkları hazırlanmış metne göredir; ürün adı o metinden çıkarılır.
+        val r = parseVoicePriceItem("Migros, süt, ７０ TL", "tr-TR")!!
+        assertEquals(70.0, r.price, 0.0)
+        assertEquals("Süt", r.productName)
+        val big = parseVoicePriceItem("Migros, televizyon, 2 bin 500 lira", "tr-TR")!!
+        assertEquals(2500.0, big.price, 0.0)
+        assertEquals("Televizyon", big.productName)
+    }
+
+    @Test
     fun `ingilizce`() {
         val r = parseVoicePriceItem("Lidl, bread, 2.49 euros", "en-US")!!
         assertEquals("lidl", r.chainId)

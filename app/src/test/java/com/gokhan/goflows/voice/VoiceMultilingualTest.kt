@@ -41,6 +41,7 @@ class VoiceMultilingualTest {
         check("Kahve Dünyası'nda 120 lira", "tr-TR", "120", "exp_dining_cafes", "Kahve Dünyası")
         check("Opet'te 1500 lira benzin aldım", "tr-TR", "1500", "exp_transport_fuel_ev_charging", "Opet")
         check("Trendyol'dan ayakkabı 1500 lira", "tr-TR", "1500", "exp_shopping_apparel_footwear", "Trendyol")
+        check("Şok'ta 85 lira", "tr-TR", "85", "exp_dining_groceries", "Şok")
         check("bugün Mado'da 300 lira dondurma", "tr-TR", "300", null, "Mado")
         check("Bugün Mado'da 300 lira dondurma", "tr-TR", "300", null, "Mado")
     }
@@ -285,6 +286,13 @@ class VoiceMultilingualTest {
     fun `sigorta primi gelir sayilmaz`() {
         // Fransızca "prime" sigorta primi de demektir; gelir kelimesi olarak kullanılmaz.
         assertFalse(VoiceExpenseParser.parse("prime d'assurance 50 euros", "fr-FR").isIncome)
+        assertFalse(VoiceExpenseParser.parse("iade kargo ücreti 30 lira", "tr-TR").isIncome)
+        assertFalse(VoiceExpenseParser.parse("receita médica 50 reais", "pt-BR").isIncome)
+        assertFalse(VoiceExpenseParser.parse("biglietto di entrata 15 euro", "it-IT").isIncome)
+        assertFalse(VoiceExpenseParser.parse("sigorta primi 900 lira", "tr-TR").isIncome)
+        val fee = VoiceExpenseParser.parse("prowizja bankowa 5 zł", "pl-PL")
+        assertFalse(fee.isIncome)
+        assertEquals("exp_finance_bank_fees_interest", fee.subCategoryId)
     }
 
     // --- Uç durumlar ---

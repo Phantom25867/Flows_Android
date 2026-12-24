@@ -61,7 +61,7 @@ object VoiceExpenseParser {
                 "fr" to listOf("prime de fin d'année", "treizième mois"),
                 "it" to listOf("tredicesima", "quattordicesima", "premio di produzione"),
                 "pt" to listOf("bônus", "bónus", "décimo terceiro"),
-                "pl" to listOf("premia", "prowizja"),
+                "pl" to listOf("premia", "trzynastka"),
                 "ja" to listOf("ボーナス", "賞与"),
                 "ko" to listOf("보너스", "상여금"),
                 "zh" to listOf("奖金", "獎金", "年终奖", "年終獎"),
@@ -88,7 +88,8 @@ object VoiceExpenseParser {
         IncomeRule(
             "inc_other_refunds_reimbursements",
             mapOf(
-                "tr" to listOf("iade", "iadesi", "para iadesi", "iade geldi"),
+                // Yalın "iade" gider de olabilir ("iade kargo ücreti"); yalnızca para geri geldiğini anlatanlar.
+                "tr" to listOf("iadesi", "para iadesi", "iade geldi", "iade aldım"),
                 "en" to listOf("refund", "refunded", "reimbursement", "reimbursed"),
                 "de" to listOf("erstattung", "rückerstattung", "erstattet"),
                 "es" to listOf("reembolso", "devolución"),
@@ -127,8 +128,9 @@ object VoiceExpenseParser {
                 "de" to listOf("einnahme", "einnahmen", "verdient", "einkommen"),
                 "es" to listOf("ingreso", "ingresos", "gané", "cobré"),
                 "fr" to listOf("revenu", "revenus", "gagné", "j'ai reçu"),
-                "it" to listOf("entrata", "entrate", "guadagnato", "incassato"),
-                "pt" to listOf("receita", "ganhei", "recebi"),
+                // "entrata" (giriş: "biglietto di entrata") ve "receita" (reçete: "receita médica") gelir sayılmaz.
+                "it" to listOf("reddito", "guadagnato", "incassato"),
+                "pt" to listOf("renda extra", "ganhei", "recebi"),
                 "pl" to listOf("przychód", "dochód", "zarobiłem", "zarobiłam"),
                 "ja" to listOf("収入"),
                 "ko" to listOf("수입"),
@@ -202,7 +204,7 @@ object VoiceExpenseParser {
                 "tesco", "sainsbury", "walmart", "costco", "kroger", "mercadona", "auchan", "leclerc", "intermarché", "esselunga", "conad",
                 "biedronka", "biedronce", "żabka", "żabce", "pão de açúcar", "albert heijn", "セブンイレブン", "ファミリーマート", "ファミマ", "ローソン", "7-eleven", "seven eleven", "continente", "pingo doce", "イオン", "이마트", "홈플러스", "롯데마트", "세븐일레븐",
                 "全聯", "全联", "家乐福", "家樂福"),
-            weakBrands = listOf("jumbo")
+            weakBrands = listOf("jumbo", "şok")
         ),
         Rule(
             "exp_dining_cafes",
@@ -968,7 +970,7 @@ object VoiceExpenseParser {
         // günler, aylar, bayramlar
         "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday", "january", "february", "march",
         "april", "may", "june", "july", "august", "september", "october", "november", "december", "christmas", "easter",
-        "weihnachten", "ostern", "noël", "navidad", "natal", "natale", "pasqua", "kerst", "kerstmis",
+        "weihnachten", "ostern", "noël", "navidad", "natal", "natale", "pasqua", "kerst", "kerstmis", "święta", "wielkanoc",
         "bugün", "dün", "sabah", "akşam", "öğle", "öğlen", "gece", "hafta", "pazartesi", "salı", "çarşamba", "perşembe",
         "cuma", "cumartesi",
         // aile ve kişiler
