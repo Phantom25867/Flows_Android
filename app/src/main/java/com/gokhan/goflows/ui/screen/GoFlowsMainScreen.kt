@@ -1756,6 +1756,8 @@ fun GoFlowsMainScreen(
                     // katkılar dahil hiçbir finansal veri geride kalmaz.
                     transactions.clear()
                     categoryLimits.clear()
+                    // Web'de özel kategorilere konan limitler de silinir; yoksa bütçe yazımı onları buluta geri yazardı.
+                    foreignCategoryLimits.clear()
                     savingsContributions.clear()
                     savingsCurrent = 0.0
                     savingsTarget = 0.0

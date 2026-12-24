@@ -48,6 +48,14 @@ jobs:
       - name: Yayın paketini derle (imzasız AAB)
         run: bash ./gradlew --no-daemon bundleRelease
 
+      - name: GECICI teshis (manifest izinleri, native kutuphane hizalamasi)
+        run: |
+          m=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | grep -i merged | head -1)
+          echo "manifest: $m"
+          grep -n "uses-permission\|exported=\"true\"\|<service\|<receiver\|<provider" "$m" || true
+          mkdir -p /tmp/aab && cd /tmp/aab && unzip -q -o "$GITHUB_WORKSPACE/app/build/outputs/bundle/release/app-release.aab" 'base/lib/*' || true
+          for f in $(find /tmp/aab -name '*.so'); do echo "$f $(readelf -lW "$f" | awk '/LOAD/{print $NF}' | sort -u | tr '\n' ' ')"; done
+
       - name: Raporları sakla
         if: failure()
         uses: actions/upload-artifact@v4
