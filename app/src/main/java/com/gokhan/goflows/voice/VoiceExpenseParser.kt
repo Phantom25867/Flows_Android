@@ -200,7 +200,8 @@ object VoiceExpenseParser {
             ),
             brands = listOf("migros", "bim", "a101", "şok market", "carrefour", "hakmar", "file market", "lidl", "aldi", "rewe", "edeka", "kaufland",
                 "tesco", "sainsbury", "walmart", "costco", "kroger", "mercadona", "auchan", "leclerc", "intermarché", "esselunga", "conad",
-                "biedronka", "biedronce", "żabka", "żabce", "pão de açúcar", "albert heijn", "セブンイレブン", "ファミリーマート", "ファミマ", "ローソン", "7-eleven", "seven eleven", "continente", "pingo doce", "イオン", "이마트", "홈플러스"),
+                "biedronka", "biedronce", "żabka", "żabce", "pão de açúcar", "albert heijn", "セブンイレブン", "ファミリーマート", "ファミマ", "ローソン", "7-eleven", "seven eleven", "continente", "pingo doce", "イオン", "이마트", "홈플러스", "롯데마트", "세븐일레븐",
+                "全聯", "全联", "家乐福", "家樂福"),
             weakBrands = listOf("jumbo")
         ),
         Rule(
@@ -211,7 +212,8 @@ object VoiceExpenseParser {
                 "it" to listOf("caffè", "caffe"), "pl" to listOf("kawa", "kawiarnia"), "ja" to listOf("コーヒー", "カフェ"), "ko" to listOf("커피", "카페"), "zh" to listOf("咖啡", "奶茶"),
                 "nl" to listOf("koffie", "koffietentje")
             ),
-            brands = listOf("starbucks", "costa coffee", "tim hortons", "dunkin", "kahve dünyası", "espresso lab", "스타벅스", "ドトール")
+            brands = listOf("starbucks", "costa coffee", "tim hortons", "dunkin", "kahve dünyası", "espresso lab", "스타벅스", "ドトール",
+                "スターバックス", "スタバ", "星巴克", "瑞幸")
         ),
         Rule(
             "exp_dining_restaurants",
@@ -224,7 +226,8 @@ object VoiceExpenseParser {
                 "ja" to listOf("レストラン", "外食", "ランチ", "ディナー"), "ko" to listOf("식당", "외식", "점심", "저녁"), "zh" to listOf("餐厅", "餐廳", "饭店", "飯店", "吃饭", "吃飯", "喫飯", "午饭", "午飯", "晚饭", "晚飯", "早饭", "早飯", "午餐", "晚餐"),
                 "nl" to listOf("restaurant", "uit eten", "lunch", "diner")
             ),
-            brands = listOf("mcdonald", "burger king", "kfc", "domino", "pizza hut", "popeyes", "five guys"),
+            brands = listOf("mcdonald", "burger king", "kfc", "domino", "pizza hut", "popeyes", "five guys",
+                "マクドナルド", "吉野家", "すき家", "맥도날드", "롯데리아", "麦当劳", "麥當勞", "肯德基"),
             weakBrands = listOf("subway")
         ),
         Rule(
@@ -654,6 +657,9 @@ object VoiceExpenseParser {
         val regex: Regex = when {
             isLatinWord && exact -> Regex(LATIN_BEFORE_PATTERN + Regex.escape(text) + """(?!\p{L})""")
             isLatinWord -> Regex(LATIN_BEFORE_PATTERN + Regex.escape(text) + """\p{L}{0,3}(?!\p{L})""")
+            // "块/塊" aynı zamanda "parça" ölçü sözcüğüdür ("两块蛋糕" = iki dilim pasta): ardından başka bir
+            // Çince sözcük geliyorsa para birimi sayılmaz; "30块", "30块钱", "三块五" para birimidir.
+            text == "块" || text == "塊" -> Regex(Regex.escape(text) + """(?![\p{IsHan}&&[^钱錢零一二两兩三四五六七八九十]])""")
             else -> Regex(Regex.escape(text))
         }
     }
@@ -1152,7 +1158,51 @@ object VoiceExpenseParser {
      * Tanınan metni ayrıştırmaya hazırlar: tam genişlikli rakam, harf ve noktalama ("５００円", "１，５００") ASCII'ye,
      * CJK birimli sayılar ("1万円", "3만 5천원", "五百円", "오천 원") rakama çevrilir.
      */
-    internal fun normalizeSpoken(spokenText: String): String {
+    /** Rakamdan sonra söylenen büyüklük kelimeleri: "2 bin", "1,5 milyon", "3 mil", "2 tysiące", "5 thousand". */
+    private val WORD_MULTIPLIERS: Map<String, Long> = mapOf(
+        "bin" to 1_000L, "thousand" to 1_000L, "tausend" to 1_000L, "mille" to 1_000L, "mila" to 1_000L, "mil" to 1_000L,
+        "tysiąc" to 1_000L, "tysiące" to 1_000L, "tysięcy" to 1_000L, "duizend" to 1_000L,
+        "milyon" to 1_000_000L, "million" to 1_000_000L, "millions" to 1_000_000L, "millionen" to 1_000_000L,
+        "millón" to 1_000_000L, "millones" to 1_000_000L, "milhão" to 1_000_000L, "milhões" to 1_000_000L,
+        "milione" to 1_000_000L, "milioni" to 1_000_000L, "milion" to 1_000_000L, "miliony" to 1_000_000L,
+        "milionów" to 1_000_000L, "miljoen" to 1_000_000L
+    )
+
+    private val WORD_MULTIPLIER_REGEX = Regex(
+        """(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*(""" + WORD_MULTIPLIERS.keys.sortedByDescending { it.length }.joinToString("|") +
+            """)(?![\p{L}])(?:\s+(\d{1,3})(?![\d.,]))?""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** Para birimi kelimesi ya da simgesi metnin bu konumunda (baştaki boşluklardan sonra) başlıyor mu. */
+    private fun currencyStartsAt(text: String, from: Int): Boolean {
+        var k = from
+        while (k < text.length && text[k].isWhitespace()) k++
+        if (k >= text.length) return false
+        val rest = fold(text.substring(k))
+        return currencyMentions(rest).any { it.start == 0 }
+    }
+
+    /**
+     * "2 bin 500 lira" → "2500 lira", "1,5 milyon" → "1500000". Sondaki birimsiz sayı ("2 bin 500") yalnızca
+     * ardından para birimi geliyorsa ya da metin bitiyorsa eklenir. Rakamsız "bin lira" çevrilmez: "iki bin lira"
+     * gibi yazıyla söylenen sayıda tutar yanlış (1000) olurdu; yanlış tutar hiç tutar olmamasından kötüdür.
+     */
+    private fun convertWordMultipliers(text: String, language: String): String =
+        WORD_MULTIPLIER_REGEX.replace(text) { m ->
+            val multiplier = WORD_MULTIPLIERS[m.groupValues[2].lowercase(Locale.ROOT)] ?: return@replace m.value
+            val base = normalizeNumber(m.groupValues[1], language)?.toBigDecimalOrNull() ?: return@replace m.value
+            var value = base * java.math.BigDecimal.valueOf(multiplier)
+            val trailing = m.groups[3]
+            var rest = ""
+            if (trailing != null) {
+                val after = trailing.range.last + 1
+                if (after == text.length || currencyStartsAt(text, after)) value += trailing.value.toBigDecimal() else rest = " " + trailing.value
+            }
+            value.stripTrailingZeros().toPlainString() + rest
+        }
+
+    internal fun normalizeSpoken(spokenText: String, language: String = "en"): String {
         val ascii = String(CharArray(spokenText.length) { index ->
             val c = spokenText[index]
             when (c) {
@@ -1164,7 +1214,7 @@ object VoiceExpenseParser {
                 else -> c
             }
         })
-        val withDigits = convertDigitMultipliers(ascii)
+        val withDigits = convertDigitMultipliers(convertWordMultipliers(ascii, language))
         val withHan = HAN_NUMERAL_BEFORE_UNIT.replace(withDigits) { m ->
             // Tek başına "一" ("一块儿" = birlikte) sayıya çevrilmez.
             if (m.value == "一") m.value else cjkNumeralValue(m.value)?.toString() ?: m.value
@@ -1179,7 +1229,7 @@ object VoiceExpenseParser {
     fun parse(spokenText: String, languageCode: String, mainCurrencyCode: String? = null): Result {
         val language = languageCode.substringBefore('-').lowercase(Locale.ROOT)
         val locale = Locale.forLanguageTag(languageCode)
-        val text = normalizeSpoken(spokenText.trim())
+        val text = normalizeSpoken(spokenText.trim(), language)
         if (text.isBlank()) return Result(null, null, null, null)
         val lower = text.lowercase(locale)
         // Aynı uzunlukta küçük harf: konumlar metinle birebir örtüşür (İ → i uzunluğu değiştirmez).
@@ -1237,7 +1287,7 @@ object VoiceExpenseParser {
     /** Sesli harcamadaki tutar çözümünün aynısı (sesle fiyat için); tutar yoksa null. */
     internal fun spokenAmount(spokenText: String, languageCode: String, mainCurrencyCode: String? = null): SpokenAmount? {
         val language = languageCode.substringBefore('-').lowercase(Locale.ROOT)
-        val text = normalizeSpoken(spokenText)
+        val text = normalizeSpoken(spokenText, language)
         val flat = fold(text)
         val mentions = currencyMentions(flat)
         val amount = extractAmount(flat, language, mentions) ?: return null

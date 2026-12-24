@@ -193,6 +193,7 @@ class VoiceMultilingualTest {
         // Ödeme aracı ve genel kelime mağaza değildir.
         check("カードで3000円払った", "ja-JP", "3000", null, null)
         check("ランチで1000円", "ja-JP", "1000", "exp_dining_restaurants", null)
+        check("マクドナルドで800円", "ja-JP", "800", "exp_dining_restaurants", "マクドナルド")
     }
 
     @Test
@@ -212,6 +213,8 @@ class VoiceMultilingualTest {
         check("편의점에서 오천 원", "ko-KR", "5000", null, "편의점")
         check("집에서 배달 2만원", "ko-KR", "20000", "exp_dining_online_food", null)
         check("택시비 만원", "ko-KR", "10000", "exp_transport_taxi_rideshare", null)
+        check("맥도날드에서 9천원", "ko-KR", "9000", "exp_dining_restaurants", "맥도날드")
+        check("관리비 15만원", "ko-KR", "150000", "exp_housing_dues", null)
     }
 
     @Test
@@ -230,6 +233,10 @@ class VoiceMultilingualTest {
         check("在淘宝上买衣服200元", "zh-Hans", "200", "exp_shopping_apparel_footwear", "淘宝")
         check("午饭三十块", "zh-Hans", "30", "exp_dining_restaurants", null, "CNY")
         check("打车两百块", "zh-Hans", "200", "exp_transport_taxi_rideshare", null)
+        check("咖啡30块钱", "zh-Hans", "30", "exp_dining_cafes", null, "CNY")
+        // "两块蛋糕" (iki dilim pasta) tutar değildir; tutar 30 元'dir.
+        check("两块蛋糕30元", "zh-Hans", "30", null, null, "CNY")
+        check("在肯德基花了50块", "zh-Hans", "50", "exp_dining_restaurants", "肯德基")
         // "现在" (şimdi) içindeki "在" yer bildirmez.
         check("现在花了100元", "zh-Hans", "100", null, null)
         check("在家吃饭100元", "zh-Hans", "100", "exp_dining_restaurants", null)
@@ -316,6 +323,22 @@ class VoiceMultilingualTest {
         check("coffee at Starbucks 5 dollars", "tr-TR", "5", "exp_dining_cafes", "Starbucks", "USD")
         // Arayüz Almanca, cümle Türkçe.
         check("Migros'ta 100 lira", "de-DE", "100", "exp_dining_groceries", "Migros", "TRY")
+    }
+
+    @Test
+    fun `rakamla soylenen bin ve milyon`() {
+        check("kira 2 bin 500 lira", "tr-TR", "2500", "exp_housing_rent_mortgage", null, "TRY")
+        check("kasko 1,5 bin lira", "tr-TR", "1500", "exp_transport_insurance_registration", null)
+        check("rent 2 thousand dollars", "en-US", "2000", "exp_housing_rent_mortgage", null, "USD")
+        check("Miete 1 Tausend Euro", "de-DE", "1000", "exp_housing_rent_mortgage", null, "EUR")
+        check("loyer 2 mille euros", "fr-FR", "2000", "exp_housing_rent_mortgage", null)
+        check("alquiler 1,2 mil euros", "es-ES", "1200", "exp_housing_rent_mortgage", null)
+        check("aluguel 3 mil reais", "pt-BR", "3000", "exp_housing_rent_mortgage", null, "BRL")
+        check("czynsz 2 tysiące złotych", "pl-PL", "2000", "exp_housing_rent_mortgage", null, "PLN")
+        check("huur 1 duizend euro", "nl-NL", "1000", "exp_housing_rent_mortgage", null)
+        // Yazıyla söylenen sayıdaki "bin" tek başına 1000 sayılmaz (yanlış tutar yazılmasın).
+        assertNull(VoiceExpenseParser.parse("iki bin lira kira", "tr-TR").amountText)
+        assertEquals("1000", VoiceExpenseParser.normalizeSpoken("1 bin", "tr"))
     }
 
     // --- Sayı yardımcıları ---
