@@ -1052,7 +1052,7 @@ fun SettingsScreen(
                                 SettingsSubRow(
                                     icon = Icons.Default.AccessTime,
                                     title = txt(R.string.gonderim_saati),
-                                    value = DailyReminderSchedule.format(state.dailyReminderMinutes),
+                                    value = formatReminderTime(state.dailyReminderMinutes),
                                     onClick = { showReminderTimeDialog = true }
                                 )
                             }
@@ -2859,7 +2859,7 @@ private fun ReminderTimeDialog(
                 DailyReminderSchedule.options.forEach { minutes ->
                     val selected = minutes == selectedMinutes
                     Text(
-                        text = DailyReminderSchedule.format(minutes),
+                        text = formatReminderTime(minutes),
                         color = if (selected) GoFlowsColors.accent else GoFlowsColors.textPrimary,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                         fontSize = 16.sp,
@@ -3763,4 +3763,15 @@ private fun emailTextFile(
 } catch (e: Exception) {
     e.printStackTrace()
     EmailResult.FAILED
+}
+
+
+/** Hatırlatıcı saatini arayüz dilinin saat düzeniyle yazar (en "9:00 PM", tr "21:00"). */
+private fun formatReminderTime(minutes: Int): String {
+    val millis = java.time.LocalDate.now()
+        .atTime(minutes / 60, minutes % 60)
+        .atZone(java.time.ZoneId.systemDefault())
+        .toInstant()
+        .toEpochMilli()
+    return formatLocalized("jmm", millis)
 }
