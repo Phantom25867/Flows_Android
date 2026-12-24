@@ -1,6 +1,7 @@
 package com.gokhan.goflows.data.auth
 
 import android.content.Context
+import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -47,10 +48,30 @@ object GoogleSignInHelper {
             Result.failure(IllegalStateException("Beklenmeyen kimlik türü: ${credential.type}"))
         }
     } catch (e: GetCredentialCancellationException) {
-        Result.failure(Cancelled())
+        // Uygulamanın imza anahtarı (SHA-1) Google/Firebase'de kayıtlı değilse Play Hizmetleri hesap
+        // seçicide hesaba dokunulunca "[16] Account reauth failed" ile İPTAL döndürür. Bu kullanıcı
+        // iptali sayılırsa ekranda hiçbir şey olmuyordu; artık hata olarak gösterilir ve loglanır.
+        if (isUserCancel(e.message)) {
+            Result.failure(Cancelled())
+        } else {
+            Log.w(TAG, "Google ile giriş iptal döndü (yapılandırma hatası olabilir): ${e.type} ${e.message}", e)
+            Result.failure(e)
+        }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
+        Log.w(TAG, "Google ile giriş başarısız: ${e.javaClass.simpleName} ${e.message}", e)
         Result.failure(e)
+    }
+
+    private const val TAG = "GoogleSignIn"
+
+    /**
+     * İptal hatası gerçekten kullanıcıdan mı geldi? Play Hizmetleri yapılandırma hatalarını da iptal
+     * olarak bildirir ("[16] Account reauth failed", "developer console is not set up"); bunlar değildir.
+     */
+    internal fun isUserCancel(message: String?): Boolean {
+        val m = message?.lowercase() ?: return true
+        return !(m.contains("[16]") || m.contains("reauth") || m.contains("developer console") || m.contains("[10]") || m.contains("28444"))
     }
 }
