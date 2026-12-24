@@ -483,6 +483,9 @@ internal fun MarketLabelFlow(
             onClose = onClose
         )
         else -> androidx.compose.runtime.key(captureToken) {
+            // Çekim ekranında da geri tuşu akışı kapatır (yedek kameranın kendi işleyicisi sonra
+            // eklendiği için açıkken öncelik ondadır). Eskiden alttaki ekran kapanıyor ya da uygulamadan çıkılıyordu.
+            BackHandler(onBack = onClose)
             LabelCaptureScreen(
                 onClose = onClose,
                 onRead = { lines ->
