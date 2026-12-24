@@ -682,7 +682,7 @@
     <string name="fam_joined">Je bent lid geworden van het gezin.</string>
     <string name="fam_loading">Gezin laden… Er is een internetverbinding nodig.</string>
     <string name="fam_tab_summary">Overzicht</string>
-    <string name="fam_tab_transactions">Records</string>
+    <string name="fam_tab_transactions">Transacties</string>
     <string name="fam_tab_limits">Limieten</string>
     <string name="fam_tab_members">Leden</string>
     <string name="fam_period_expense">Gezinsuitgaven deze periode</string>

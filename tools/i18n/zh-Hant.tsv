@@ -85,7 +85,7 @@ silme_islemini_onayliyor_musunuz	確認刪除嗎？
 tum_veriler_sifirlandi	所有資料已重置。
 evet_sifirla	是，重置
 ad_soyad	姓名
-e_posta	電子郵箱
+e_posta	電子郵件
 kaydet	儲存
 kapat	關閉
 her_ayin_gunu_yeni	每月第 %1$s 天開始新的預算週期。
@@ -140,8 +140,8 @@ ana_para_birimi_olarak	主貨幣已設為 %1$s（%2$s）
 birikim_kumbarasina_eklendi	已將 %1$s 存入儲蓄
 odendi_olarak_islendi	「%1$s」已標記為已付
 kurlar_guncelleniyor	正在更新匯率…
-kurlar_alinamadi_internet_baglan	無法獲取匯率 · 請檢查網路連線
-kurlar_henuz_alinmadi	尚未獲取匯率
+kurlar_alinamadi_internet_baglan	無法取得匯率 · 請檢查網路連線
+kurlar_henuz_alinmadi	尚未取得匯率
 son_guncelleme_basarisiz	 · 上次更新失敗
 guncellendi_kaynak	更新時間：%1$s%2$s
 para_birimi_de_degissin	也更改貨幣嗎？
@@ -151,8 +151,8 @@ istersen_ile_devam_edebilirsin	你也可以繼續使用 %1$s，數字仍會按 %
 kullan	使用 %1$s
 ile_devam_et	保留 %1$s
 ana_para_birimi_2	主貨幣：%1$s → %2$s
-guncel_doviz_kurlari_aliniyor	正在獲取最新匯率…
-mevcut_tutarlari_cevirmek_icin	換算現有金額需要匯率，但無法獲取。請檢查網路連線後重試。
+guncel_doviz_kurlari_aliniyor	正在取得最新匯率…
+mevcut_tutarlari_cevirmek_icin	換算現有金額需要匯率，但無法取得。請檢查網路連線後重試。
 guncel_kur_1	當前匯率：1 %1$s = %2$s %3$s
 kayitlari_oldugu_gibi_koru	保持記錄不變（推薦）
 eski_islemlerin_olarak_kalir	你過去的交易保持為 %1$s。總額、預算和報表按當日匯率換算為 %2$s 顯示。新交易以 %3$s 錄入。
@@ -286,7 +286,7 @@ aylik	每月
 islem_kaydedilmedi	交易未儲存
 islemi_kaydetmeden_cikiyorsunuz	你將在未儲存此交易的情況下離開。要儲存還是刪除？
 kaydi_sil	刪除記錄
-doviz_kuru_alinamadi_farkli#other	無法獲取匯率：%1$s 筆其他貨幣的交易尚未計入總額。聯網後會自動更正。
+doviz_kuru_alinamadi_farkli#other	無法取得匯率：%1$s 筆其他貨幣的交易尚未計入總額。聯網後會自動更正。
 kucult	收起
 buyut	展開
 hedef	目標：%1$s%%
@@ -333,14 +333,14 @@ yeni_hesap_olustur	建立新帳戶
 hesabiniza_giris_yapin	登入你的帳戶
 bulut_finans_panelinize_erismek	輸入你的資訊以訪問雲端財務面板。
 giris_yap	登入
-e_posta_adresi	電子郵箱地址
+e_posta_adresi	電子郵件地址
 sifre	密碼
 sifreyi_gizle	隱藏密碼
 sifreyi_goster	顯示密碼
 sifremi_unuttum	忘記密碼
-lutfen_once_e_posta	請先輸入你的電子郵箱地址。
+lutfen_once_e_posta	請先輸入你的電子郵件地址。
 sifre_sifirlama_baglantisi_adres	密碼重置連結已傳送至 %1$s。
-lutfen_e_posta_ve	請輸入電子郵箱和密碼。
+lutfen_e_posta_ve	請輸入電子郵件和密碼。
 sifre_en_az_6	密碼至少需要 6 個字元。
 hesabiniz_olusturuldu	你的帳戶已建立。
 basariyla_giris_yapildi	登入成功。
@@ -350,12 +350,12 @@ veya_alternatif_giris	 或使用以下方式登入
 google_ile_giris_yakinda	Google 登入即將推出。
 google_ile_giris	使用 Google 登入
 app_logo_large	應用標誌
-kullanici_bilgisi_alinamadi	無法獲取使用者資訊
+kullanici_bilgisi_alinamadi	無法取得使用者資訊
 kayit_tamamlanamadi	無法完成註冊
 sifre_cok_zayif_en	密碼太弱。請至少使用 6 個字元。
-bu_e_posta_adresiyle	該電子郵箱已註冊帳戶。
-bu_e_posta_adresine	未找到該電子郵箱對應的帳戶。
-e_posta_veya_sifre	電子郵箱或密碼不正確。
+bu_e_posta_adresiyle	該電子郵件已註冊帳戶。
+bu_e_posta_adresine	未找到該電子郵件對應的帳戶。
+e_posta_veya_sifre	電子郵件或密碼不正確。
 internet_baglantisi_yok_lutfen	沒有網路連線，請重試。
 cok_fazla_deneme_yapildi	嘗試次數過多，請稍後再試。
 beklenmeyen_bir_hata_olustu	發生意外錯誤。
@@ -397,7 +397,7 @@ exp_housing_gas_heating	燃氣與供暖
 exp_housing_water_waste	水費與垃圾費
 exp_housing_internet_tv	寬頻與電視
 exp_housing_mobile_phone	手機話費
-exp_housing_renovation_furniture	裝修與傢俱
+exp_housing_renovation_furniture	裝修與家具
 exp_housing_other	其他
 exp_housing_home_services	保潔與家政
 exp_transport	交通
@@ -467,10 +467,10 @@ inc_rental	租金
 inc_rental_residential	住宅租金
 inc_rental_commercial_other	商業及其他租金
 inc_rental_other	其他
-inc_digital	數字收入
+inc_digital	數位收入
 inc_digital_apps_software	應用與軟體
 inc_digital_content_royalties	內容與版稅
-inc_digital_products	數字產品
+inc_digital_products	數位產品
 inc_digital_other	其他
 inc_benefits	補貼
 inc_benefits_government_support	政府補助
@@ -552,8 +552,8 @@ inv_quantity	數量
 inv_unit_price	單價
 inv_total_amount	合計：%1$s
 inv_current_price	當前價格：%1$s
-inv_price_loading	正在獲取當前價格…
-inv_price_unavailable	無法獲取當前價格，你可以自行輸入。
+inv_price_loading	正在取得當前價格…
+inv_price_unavailable	無法取得當前價格，你可以自行輸入。
 inv_available	持有：%1$s
 inv_sell_too_much	賣出數量不能超過持有數量
 inv_link_account	更新帳戶餘額
@@ -581,7 +581,7 @@ metal_gold_quarter	土耳其四分之一金幣（çeyrek）
 metal_gold_half	土耳其半金幣（yarım）
 metal_gold_full	土耳其整金幣（tam）
 metal_gold_ata	阿塔金幣（Cumhuriyet）
-metal_gold_ata5	阿塔五枚金幣（beşli）
+metal_gold_ata5	阿塔五倍金幣（beşli）
 metal_gold_gremse	格雷姆斯金幣（Gremse）
 metal_gold_22k	22K 金手鐲（克）
 metal_gold_18k	18K 金（克）
@@ -853,12 +853,12 @@ birikim_etiket_disari	預算之外
 limit_artir	提高限額
 limit_azalt	降低限額
 kart_harcama_yok	本月沒有信用卡消費。
-verify_baslik	驗證你的電子郵箱
+verify_baslik	驗證你的電子郵件
 verify_aciklama	我們已向 %1$s 傳送驗證連結。請點按該連結，然後按下方按鈕。
 verify_devam	我已驗證，繼續
 verify_yeniden_gonder	重新傳送連結
 verify_bekle	%1$d 秒後可重新傳送
-verify_henuz_degil	電子郵箱尚未驗證。請點按連結後重試。
+verify_henuz_degil	電子郵件尚未驗證。請點按連結後重試。
 verify_gonderildi	驗證連結已傳送。
 verify_spam	如果沒有收到郵件，請檢查垃圾郵件資料夾。
 verify_cikis	使用其他帳戶登入

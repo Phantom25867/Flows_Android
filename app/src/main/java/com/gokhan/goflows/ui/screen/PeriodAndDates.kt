@@ -136,12 +136,11 @@ internal fun formatDayGroupHeader(dayStartMillis: Long): Pair<String, String> {
     return primary to secondary
 }
 
-internal fun formatTimeHHmm(millis: Long): String {
-    val cal = Calendar.getInstance().apply { timeInMillis = millis }
-    val hour = cal.get(Calendar.HOUR_OF_DAY).toString().padStart(2, '0')
-    val minute = cal.get(Calendar.MINUTE).toString().padStart(2, '0')
-    return "$hour:$minute"
-}
+/**
+ * İşlem saatini arayüz dilinin saat düzeniyle yazar (tr "14:30", en "2:30 PM", ja "14:30").
+ * Eskiden her dilde 24 saatlik sabit biçim kullanılıyordu; ayrıntı ekranlarındaki "jmm" ile uyumlu.
+ */
+internal fun formatTimeHHmm(millis: Long): String = formatLocalized("jmm", millis)
 
 // -----------------------------------------------------------------------------
 // KART DİZİLİM KURALLARI

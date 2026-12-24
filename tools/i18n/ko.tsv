@@ -450,7 +450,7 @@ exp_general	기타
 exp_general_uncategorized	미분류 지출
 inc_salary	급여
 inc_salary_primary_salary	주 급여
-inc_salary_bonus_commission	상여금 및 수수료
+inc_salary_bonus_commission	상여금 및 커미션
 inc_salary_overtime	초과 근무 수당
 inc_salary_other	기타
 inc_business	사업
@@ -480,7 +480,7 @@ inc_benefits_other	기타
 inc_benefits_child_support	양육비·위자료
 inc_other	기타
 inc_other_gifts_allowance	선물 및 용돈
-inc_other_refunds_reimbursements	환불 및 상환
+inc_other_refunds_reimbursements	환불 및 환급
 inc_other_miscellaneous	기타 수입
 acc_title	계좌
 acc_card_desc	계좌 잔액과 총자산
@@ -581,7 +581,7 @@ metal_gold_quarter	쿼터 금화 (çeyrek)
 metal_gold_half	하프 금화 (yarım)
 metal_gold_full	풀 금화 (tam)
 metal_gold_ata	아타 금화 (Cumhuriyet)
-metal_gold_ata5	아타 5개 세트 (beşli)
+metal_gold_ata5	아타 5배 금화 (beşli)
 metal_gold_gremse	그렘세 금화
 metal_gold_22k	22K 금팔찌 (그램)
 metal_gold_18k	18K 금 (그램)
