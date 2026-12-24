@@ -1,6 +1,7 @@
 package com.gokhan.goflows
 
 import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import android.content.res.Configuration
 import android.os.Build
@@ -35,6 +36,7 @@ import com.gokhan.goflows.data.local.UserDataStore
 import com.gokhan.goflows.i18n.AppLanguage
 import com.gokhan.goflows.i18n.Strings
 import com.gokhan.goflows.notifications.DailyReminderWorker
+import com.gokhan.goflows.notifications.LaunchRequests
 import com.gokhan.goflows.settings.SettingsPreferences
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -43,6 +45,7 @@ import com.gokhan.goflows.security.AppLock
 import com.gokhan.goflows.ui.screen.AppLockScreen
 import com.gokhan.goflows.ui.screen.GoFlowsMainScreen
 import com.gokhan.goflows.ui.screen.LoginScreen
+import com.gokhan.goflows.ui.screen.NotificationPermissionOnce
 import com.gokhan.goflows.ui.screen.SplashScreen
 import com.gokhan.goflows.ui.screen.VerifyEmailScreen
 import com.gokhan.goflows.ui.theme.GoFlowsTheme
@@ -61,6 +64,8 @@ class MainActivity : FragmentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         Strings.bind(this)
+        // Bildirimden açıldıysa (ör. günlük hatırlatıcı → yeni gider). Yeniden oluşturmada tekrar işlenmez.
+        if (savedInstanceState == null) LaunchRequests.handle(intent)
         com.gokhan.goflows.notifications.DailyReminder.registerDevice(this, lifecycleScope)
         // Günlük hatırlatıcı cihazda yerel iş olarak çalışır; açılışta ve saat/açık ayarı değişince yeniden kurulur.
         lifecycleScope.launch {
@@ -96,6 +101,12 @@ class MainActivity : FragmentActivity() {
                 GoFlowsApp()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Uygulama açıkken bildirime dokunulursa (SINGLE_TOP) aynı etkinliğe gelir.
+        LaunchRequests.handle(intent)
     }
 
     override fun onStart() {
@@ -207,6 +218,8 @@ private fun GoFlowsApp() {
                 LaunchedEffect(Unit) { stage = AppStage.Login }
             } else {
                 val locked = AppLock.locked
+                // Android 13+: bildirim izni (günlük hatırlatıcı varsayılan açık) ana ekrana ilk girişte bir kez sorulur.
+                NotificationPermissionOnce()
                 Box(Modifier.fillMaxSize()) {
                     // Kilitliyken alttaki ekran erişilebilirlik ağacından da gizlenir; durumu (ör. açık taslak) korunur.
                     Box(if (locked) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {

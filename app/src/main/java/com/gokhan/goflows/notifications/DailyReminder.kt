@@ -14,6 +14,8 @@ import com.gokhan.goflows.settings.SettingsPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.ZoneId
 import java.util.TimeZone
 
@@ -51,7 +53,12 @@ object DailyReminder {
      * Hatırlatıcıyı gösterir. [force] = true ise (geliştirici testi) ayar, gün ve kayıt kontrolleri atlanır;
      * bildirim izni yine gerekir.
      */
-    suspend fun handle(context: Context, force: Boolean = false) {
+    /** Alarm ve WorkManager işi aynı anda çalışırsa bildirim iki kez gösterilmesin. */
+    private val handleLock = Mutex()
+
+    suspend fun handle(context: Context, force: Boolean = false) = handleLock.withLock { handleLocked(context, force) }
+
+    private suspend fun handleLocked(context: Context, force: Boolean) {
         Strings.ensure(context)
         if (!GoFlowsNotifications.canPost(context)) return
         val uid = GuestSession.activeUserId(context) ?: return
@@ -61,8 +68,12 @@ object DailyReminder {
 
         if (!force) {
             val enabled = SettingsPreferences(context).currentSettings().dailyReminderEnabled
-            val hasRecordToday = GoFlowsDatabase.getInstance(context, uid).transactionDao().getAllTransactions()
-                .any { DailyReminderSchedule.localDay(it.timestamp, zone) == today }
+            // Yalnızca kullanıcının kendi girdiği kayıtlar sayılır; otomatik işlenen tekrarlayan kayıtlar ("auto_…") sayılmaz.
+            val hasRecordToday = DailyReminderSchedule.hasUserRecordOnDay(
+                GoFlowsDatabase.getInstance(context, uid).transactionDao().getAllTransactions().map { it.id to it.timestamp },
+                today,
+                zone
+            )
             if (!DailyReminderSchedule.shouldSend(enabled, prefs.getString(KEY_LAST_DAY, null), today, hasRecordToday)) {
                 // Kayıt varsa ya da bugün zaten gönderildiyse, aynı gün tekrar denenmesin diye günü işaretle.
                 if (enabled && prefs.getString(KEY_LAST_DAY, null) != today) {
@@ -78,7 +89,8 @@ object DailyReminder {
             GoFlowsNotifications.CHANNEL_DAILY,
             NOTIFICATION_ID,
             txt(R.string.app_name),
-            txt(R.string.gunluk_hatirlatici_metin)
+            txt(R.string.gunluk_hatirlatici_metin),
+            openAddExpense = true
         )
     }
 }

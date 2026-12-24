@@ -18,7 +18,7 @@ object DailyReminderSchedule {
     const val MIN_MINUTES = 19 * 60
     const val MAX_MINUTES = 23 * 60 + 30
     const val STEP_MINUTES = 15
-    const val DEFAULT_MINUTES = 21 * 60 + 30
+    const val DEFAULT_MINUTES = 21 * 60
 
     /** Seçilebilir tüm saatler (dakika olarak), artan sırada. */
     val options: List<Int> = (MIN_MINUTES..MAX_MINUTES step STEP_MINUTES).toList()
@@ -42,6 +42,14 @@ object DailyReminderSchedule {
      */
     fun shouldSend(enabled: Boolean, lastSentDay: String?, today: String, hasRecordToday: Boolean): Boolean =
         enabled && lastSentDay != today && !hasRecordToday
+
+    /**
+     * Bugün kullanıcının kendi girdiği bir kayıt var mı? Kendiliğinden işlenen tekrarlayan kayıtlar
+     * ([autoPrefix] ile başlayan kimlikler, ör. "auto_<plan>_<gün>") sayılmaz; o gün otomatik bir
+     * fatura işlendi diye "bugün kayıt girdin" denmez. Gelir, gider ve transfer kullanıcı girişi sayılır.
+     */
+    fun hasUserRecordOnDay(records: List<Pair<String, Long>>, today: String, zone: ZoneId, autoPrefix: String = "auto_"): Boolean =
+        records.any { (id, timestamp) -> !id.startsWith(autoPrefix) && localDay(timestamp, zone) == today }
 
     /**
      * İş, seçilen saatten en çok bu kadar dakika önce çalışırsa da "vakti gelmiş" sayılır
