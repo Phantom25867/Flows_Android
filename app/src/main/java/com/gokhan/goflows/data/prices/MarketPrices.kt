@@ -19,8 +19,11 @@ object MarketPrices {
     /**
      * Ayda ücretsiz fiş tarama sayısı. `null` = sınırsız (sayaç yazılmaz).
      * Değer değişebilir; tek yerde durur.
+     *
+     * Kapalı test süresince 100 (normalde 10). Üretim sürümünden önce 10'a geri alınacak.
+     * Firestore kuralları aylık sayıyı sınırlamadığı için yalnız bu değer yeterli.
      */
-    val FREE_MONTHLY_SCANS: Int? = 10
+    val FREE_MONTHLY_SCANS: Int? = 100
 
     /** Günde en çok bu kadar etiketten hak kazanılır (kurallarla aynı). */
     const val MAX_DAILY_LABELS = 10
