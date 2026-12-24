@@ -833,7 +833,7 @@ tekrarlayan_otomatik_islendi	Automatycznie zapisano płatności cykliczne: %1$d
 gunluk_hatirlatici	Codzienne przypomnienie
 gunluk_hatirlatici_aciklama	Przypomnij o wybranej porze, jeśli dziś nic nie zapisano
 gonderim_saati	Godzina przypomnienia
-gunluk_hatirlatici_metin	Dzisiaj nic jeszcze nie zapisałeś. Nie zapomnij dodać wydatków!
+gunluk_hatirlatici_metin	Dziś nie ma jeszcze żadnych wpisów. Nie zapomnij dodać wydatków!
 n_3_acik	Włączone: %1$s/3
 region_setup_country_hint	Wybierz kraj, w którym korzystasz z aplikacji. Kwoty będą wyświetlane w formacie tego kraju.
 region_setup_currency_hint	Zaproponowaliśmy walutę Twojego kraju. Zmień ją, jeśli chcesz; możesz to też zrobić później w Ustawieniach.

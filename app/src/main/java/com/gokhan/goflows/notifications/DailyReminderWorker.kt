@@ -49,6 +49,7 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         }
         val next = DailyReminderSchedule.nextTriggerMillis(nextFrom, minutes, zone)
         enqueue(context, next - now, ExistingWorkPolicy.APPEND_OR_REPLACE)
+        DailyReminderAlarm.schedule(context, minutes, nextFrom)
         return Result.success()
     }
 
@@ -63,21 +64,25 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         /**
          * Ayarlara göre işi kurar ya da iptal eder. Açılışta ve ayar değişince çağrılır.
          * Saat veya saat dilimi değiştiyse iş yeniden hesaplanır, değişmediyse bekleyen iş korunur.
+         * [force] = true ise (cihaz saati elle değişti) iş her durumda yeniden hesaplanır.
          */
-        fun sync(context: Context, enabled: Boolean, minutes: Int) {
+        fun sync(context: Context, enabled: Boolean, minutes: Int, force: Boolean = false) {
             val appContext = context.applicationContext
             val prefs = appContext.getSharedPreferences(DEVICE_PREFS, Context.MODE_PRIVATE)
             if (!enabled) {
                 WorkManager.getInstance(appContext).cancelUniqueWork(WORK_NAME)
+                DailyReminderAlarm.cancel(appContext)
                 prefs.edit { remove(KEY_SCHEDULED) }
                 return
             }
             val zone = ZoneId.systemDefault()
             val normalized = DailyReminderSchedule.normalize(minutes)
             val marker = "$normalized@${zone.id}"
-            val policy = if (prefs.getString(KEY_SCHEDULED, null) == marker) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
+            val policy = if (!force && prefs.getString(KEY_SCHEDULED, null) == marker) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE
             val now = System.currentTimeMillis()
             enqueue(appContext, DailyReminderSchedule.nextTriggerMillis(now, normalized, zone) - now, policy)
+            // Dakikasında gelmesi için alarm da kurulur (her çağrıda; alarmlar yeniden başlatmada silinir).
+            DailyReminderAlarm.schedule(appContext, normalized, now)
             prefs.edit { putString(KEY_SCHEDULED, marker) }
         }
 

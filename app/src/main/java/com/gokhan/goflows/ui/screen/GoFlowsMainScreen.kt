@@ -76,6 +76,7 @@ import com.gokhan.goflows.i18n.txt
 import com.gokhan.goflows.voice.VoiceExpenseParser
 import com.gokhan.goflows.voice.VoicePriceItem
 import com.gokhan.goflows.voice.parseVoicePriceItem
+import com.gokhan.goflows.notifications.LaunchRequests
 import com.gokhan.goflows.i18n.txtPlural
 import com.gokhan.goflows.i18n.Strings
 import com.google.firebase.auth.FirebaseAuth
@@ -1003,6 +1004,18 @@ fun GoFlowsMainScreen(
 
     val hideCard: (String) -> Unit = { id ->
         updateCard(id) { it.copy(isVisible = false) }
+    }
+
+    // Günlük hatırlatıcı bildirimine dokunuldu: üstteki ekranlar kapanır ve yeni gider düzenleyicisi açılır.
+    val addExpenseRequested = LaunchRequests.addExpense
+    LaunchedEffect(addExpenseRequested) {
+        if (addExpenseRequested) {
+            LaunchRequests.addExpense = false
+            showSettings = false
+            showReceiptScanner = false
+            showVoiceInput = false
+            openNewDraft(TransactionType.EXPENSE)
+        }
     }
 
     // İşlemler listesi ve Genel Bakış "Son işlemler" satırı aynı düzenleyiciyi açar;

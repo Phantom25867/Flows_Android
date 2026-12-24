@@ -17,8 +17,8 @@ class DailyReminderScheduleTest {
     }
 
     @Test
-    fun `varsayılan saat 21_30 ve seçeneklerin içindedir`() {
-        assertEquals("21:30", DailyReminderSchedule.format(DailyReminderSchedule.DEFAULT_MINUTES))
+    fun `varsayılan saat 21_00 ve seçeneklerin içindedir`() {
+        assertEquals("21:00", DailyReminderSchedule.format(DailyReminderSchedule.DEFAULT_MINUTES))
         assertTrue(DailyReminderSchedule.DEFAULT_MINUTES in DailyReminderSchedule.options)
     }
 
@@ -102,5 +102,23 @@ class DailyReminderScheduleTest {
     @Test
     fun `gece yarısından sonra gecikmeli çalışan iş göstermez`() {
         assertFalse(DailyReminderSchedule.isDue(at("2026-12-17T00:20"), 21 * 60 + 30, istanbul))
+    }
+
+    @Test
+    fun `kendiliğinden işlenen tekrarlayan kayıt bugün kayıt girildi sayılmaz`() {
+        val today = DailyReminderSchedule.localDay(at("2026-12-16T12:00"), istanbul)
+        val autoOnly = listOf("auto_kira_20261216" to at("2026-12-16T00:05"))
+        assertFalse(DailyReminderSchedule.hasUserRecordOnDay(autoOnly, today, istanbul))
+        val userToday = autoOnly + ("abc-123" to at("2026-12-16T13:10"))
+        assertTrue(DailyReminderSchedule.hasUserRecordOnDay(userToday, today, istanbul))
+        val userYesterday = listOf("abc-123" to at("2026-12-15T23:50"))
+        assertFalse(DailyReminderSchedule.hasUserRecordOnDay(userYesterday, today, istanbul))
+    }
+
+    @Test
+    fun `varsayılan 21_00 için bir sonraki çalışma aynı akşamdır`() {
+        val target = DailyReminderSchedule.DEFAULT_MINUTES
+        assertEquals(at("2026-12-16T21:00"), DailyReminderSchedule.nextTriggerMillis(at("2026-12-16T20:59"), target, istanbul))
+        assertEquals(at("2026-12-17T21:00"), DailyReminderSchedule.nextTriggerMillis(at("2026-12-16T21:00"), target, istanbul))
     }
 }
