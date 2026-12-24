@@ -557,8 +557,10 @@ internal fun AiInputHubOverlay(
     onManualEntry: () -> Unit,
     onIncomeEntry: () -> Unit
 ) {
-    BackHandler(enabled = !isProcessingGallery) {
-        onDismiss()
+    // Fotoğraf okunurken geri tuşu yutulur: işleyici kapalı kalınca ana ekranınki de kapalı olduğu için
+    // sistem uygulamadan çıkıyordu (Android 11 ve altında okuma yarıda kalıyordu).
+    BackHandler {
+        if (!isProcessingGallery) onDismiss()
     }
 
     Box(

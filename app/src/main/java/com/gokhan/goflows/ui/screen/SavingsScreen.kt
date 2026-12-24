@@ -1,5 +1,6 @@
 package com.gokhan.goflows.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -43,6 +44,9 @@ internal fun SavingsScreen(
     onUpdateGoal: (target: Double, current: Double) -> Unit,
     onAddToSavings: (amount: Double, fromBudget: Boolean) -> Unit
 ) {
+    // Sistem geri tuşu da ekranı kapatır; ana ekranın geri işleyicisi bu ekran açıkken kapalıdır ve
+    // eskiden geri tuşu uygulamadan çıkıyordu.
+    BackHandler(onBack = onBack)
     val suggestedBoost = savingsSuggestedBoost(safeToSpend, current, target)
     var showTargetDialog by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }

@@ -1,5 +1,6 @@
 package com.gokhan.goflows.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -30,6 +31,9 @@ internal fun DashboardDetailFrame(
     onBack: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    // Sistem geri tuşu da ekranı kapatır; ana ekranın geri işleyicisi bu ekran açıkken kapalıdır ve
+    // eskiden geri tuşu uygulamadan çıkıyordu.
+    BackHandler(onBack = onBack)
     Column(
         modifier = Modifier
             .fillMaxSize()

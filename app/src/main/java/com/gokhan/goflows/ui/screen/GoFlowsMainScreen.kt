@@ -64,6 +64,7 @@ import kotlinx.coroutines.delay
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import org.json.JSONObject
 import java.math.BigDecimal
@@ -442,7 +443,16 @@ fun GoFlowsMainScreen(
     var cloudSyncEnabled by remember { mutableStateOf(!GuestSession.isGuestUser(userId)) }
     // Hesap silme yarıda kalınca artırılır: eşitleme baştan (ilk eşitleme gibi) kurulur.
     var cloudSyncGeneration by remember { mutableIntStateOf(0) }
-    val autoRecordSync = remember(cloudSyncGeneration) { AutoRecordSyncState() }
+    val autoRecordSync = remember(cloudSyncGeneration) {
+        AutoRecordSyncState().apply {
+            // Misafirde bulut yoktur; beklenecek sunucu verisi de yoktur. Eskiden bu kapı hiç
+            // açılmadığı için misafirde tekrarlayan ödemeler kendiliğinden hiç işlenmiyordu.
+            if (GuestSession.isGuestUser(userId)) {
+                transactionsReady = true
+                cloudDismissed = emptySet()
+            }
+        }
+    }
     // Ailenin dinlenmesi ana ekran açıkken sürer; hesap silme yarıda kalırsa yeni nesille yeniden başlar.
     DisposableEffect(userId, cloudSyncGeneration) {
         transactionViewModel.family.start()
@@ -1050,7 +1060,8 @@ fun GoFlowsMainScreen(
         if (ids.isEmpty()) return
         coroutineScope.launch { settingsPrefs.addDismissedAutoRecords(ids) }
         // Diğer cihazlar da bilsin: yoksa onlar aynı günü yeniden üretip buluta geri yazar.
-        transactionViewModel.cloud.pushAutoRecordDismissals(ids)
+        // Misafirin verisi buluta gitmez (hesabı da yoktur).
+        if (!isGuest) transactionViewModel.cloud.pushAutoRecordDismissals(ids)
     }
 
     fun deleteTransactionWithUndo(item: TransactionItem) {
@@ -1125,10 +1136,12 @@ fun GoFlowsMainScreen(
         // Henüz para verisi yoksa çevrilecek bir şey yoktur; doğrudan geçilir. Boş hesaplar
         // (ör. ilk açılışta oluşan ana hesap) yeni ana birime taşınır.
         if (!hasMoneyData()) {
+            // ViewModel kapsamında yazılır: ilk açılış sorusunda dil de değişirse etkinlik hemen yeniden
+            // kurulur ve ekranın kapsamı iptal olur; hesap eski birimde kalıyordu.
             accountEntities
                 .filter { it.currencyCode.equals(mainCurrency.code, ignoreCase = true) }
                 .forEach { account ->
-                    coroutineScope.launch { transactionViewModel.saveAccount(account.copy(currencyCode = target.code)) }
+                    transactionViewModel.viewModelScope.launch { transactionViewModel.saveAccount(account.copy(currencyCode = target.code)) }
                 }
             currency = target.displayLabel
             return
@@ -1760,6 +1773,8 @@ fun GoFlowsMainScreen(
                     // katkılar dahil hiçbir finansal veri geride kalmaz.
                     transactions.clear()
                     categoryLimits.clear()
+                    // Web'de özel kategorilere konan limitler de silinir; yoksa bütçe yazımı onları buluta geri yazardı.
+                    foreignCategoryLimits.clear()
                     savingsContributions.clear()
                     savingsCurrent = 0.0
                     savingsTarget = 0.0
