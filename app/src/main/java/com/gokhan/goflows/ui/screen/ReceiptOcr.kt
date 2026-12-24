@@ -1445,7 +1445,8 @@ private fun extractTaxAmount(rows: List<OcrRow>, currency: CurrencyInfo): Double
     if (taxRows.isEmpty()) return 0.0
 
     val totalTaxRow = taxRows.lastOrNull { row ->
-        containsAnyKeyword(row.text, listOf("TOPLAM", "TOTAL", "SUMME", "GESAMT", "SUMA", "TOTAAL", "CELKEM", "ÖSSZESEN", "I ALT", "YHTEENSÄ", "ΣΥΝΟΛΟ", "CƏMİ"))
+        // Türk fişlerinin "TOPKDV" / "TOP KDV" satırı KDV toplamıdır; oran satırlarıyla (KDV %1, %20) toplanmamalı.
+        containsAnyKeyword(row.text, listOf("TOPLAM", "TOPKDV", "TOP KDV", "TOTAL", "SUMME", "GESAMT", "SUMA", "TOTAAL", "CELKEM", "ÖSSZESEN", "I ALT", "YHTEENSÄ", "ΣΥΝΟΛΟ", "CƏMİ", "合計", "合计", "總計", "합계"))
     }
     if (totalTaxRow != null) {
         val token = extractMoneyTokens(totalTaxRow, currency, allowPlainIntegers = true)
@@ -2046,7 +2047,7 @@ private val CATEGORY_RULES: List<CategoryRule> = listOf(
     )),
     CategoryRule(G_GROCERY, listOf("MARKET", "MARKETİ", "MARKETI", "MARKETLERİ", "MARKETLERI"), nameOnly = true),
     // Türkiye'de lokanta da market de "… GIDA" unvanını taşır: dükkânın yemek-içecek olduğu kesindir.
-    CategoryRule(G_FOOD, listOf("GIDA", "GİDA", "FOOD", "FOODS", "LEBENSMITTEL"))
+    CategoryRule(G_FOOD, listOf("GIDA", "GİDA", "FOOD", "FOODS", "LEBENSMITTEL", "BÜFE", "BUFE", "KIOSK", "SNACK BAR"))
 )
 
 /**
@@ -2119,6 +2120,7 @@ private fun detectPaymentMethodOrNull(text: String): PaymentMethod? {
         "DEBIT", "DÉBITO", "DEBITO", "BANKA KARTI", "BANK CARD", "EC-KARTE", "EC KARTE", "CARTE BANCAIRE", "GIROCARD",
         "KARTA DEBETOWA", "DEBETOWA", "BANCOMAT", "PIN", "BANCONTACT", "DANKORT", "BANKKORT", "PANKKIKORTTI", "MULTIBANCO",
         "EFTPOS", "NETS", "MAESTRO", "BANKKÁRTYA", "TARJETA DE DÉBITO", "CARTÃO DE DÉBITO", "CARTAO DE DEBITO", "PINPAS",
+        "PINNEN", "GEPIND", "CB", "CARTE BLEUE",
         "체크카드", "借记卡", "簽帳"
     )
     val credit = listOf(

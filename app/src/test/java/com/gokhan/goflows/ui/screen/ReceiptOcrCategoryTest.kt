@@ -384,4 +384,24 @@ class ReceiptOcrCategoryTest {
         val itBar = scan("it-IT", "Bar Centrale\nCAFFE 1,20\nTOTALE COMPLESSIVO 1,20\nCARTA DI CREDITO 1,20")
         assertEquals(PaymentMethod.CREDIT_CARD, itBar.paymentMethod)
     }
+
+    @Test
+    fun `tr - TOPKDV ile oran satirlari iki kez toplanmaz`() {
+        val result = scan(
+            "tr-TR",
+            """
+            MİGROS TİCARET A.Ş.
+            EKMEK %1 *15,00
+            DETERJAN %20 *250,00
+            TOPKDV *41,82
+            KDV %1 *0,15
+            KDV %20 *41,67
+            TOPLAM *265,00
+            BANKA KARTI *265,00
+            """
+        )
+        assertEquals(265.0, result.totalAmount!!, 0.001)
+        assertEquals(41.82, result.taxAmount, 0.001)
+        assertEquals(PaymentMethod.DEBIT_CARD, result.paymentMethod)
+    }
 }
