@@ -106,7 +106,7 @@ fun IslemlerContent(
         val q = searchQuery.searchKey()
         monthTransactions.filter { item ->
             val matchesQuery = q.isEmpty() ||
-                    item.title.searchKey().contains(q) ||
+                    item.displayTitle().searchKey().contains(q) ||
                     categoryLabelOf(item, customCategories).searchKey().contains(q) ||
                     item.note.searchKey().contains(q) ||
                     formatAmount(item.amount, stripZeros = true).searchKey().contains(q) ||
@@ -816,7 +816,7 @@ internal fun SwipeableTransactionRow(
                 val accountsById = LocalAccounts.current
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.title,
+                        text = if (item.type == TransactionType.TRANSFER) transferRouteLabel(item, accountsById) else item.displayTitle(),
                         color = GoFlowsColors.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,

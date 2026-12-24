@@ -770,7 +770,7 @@ private fun FamilyTransactionsTab(
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            e.title.ifBlank { category.label },
+                            shownTitle(e.title, category.label),
                             color = GoFlowsColors.textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -1010,7 +1010,7 @@ private fun FamilyTransactionDialog(
                             recurringDayOfMonth = 1,
                             recurringId = null
                         )).copy(
-                            title = title.trim().ifEmpty { label },
+                            title = title.trim(),
                             amount = value,
                             currencyCode = currency.code,
                             type = type,

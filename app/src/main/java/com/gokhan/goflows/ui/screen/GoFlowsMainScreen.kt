@@ -937,10 +937,7 @@ fun GoFlowsMainScreen(
                 java.text.DecimalFormat("0.##", java.text.DecimalFormatSymbols.getInstance(CurrencyPreference.locale))
                     .format(value)
             },
-            title = parsed.title
-                ?: parsed.subCategoryId?.let { CategoryNameResolver.resolve(context, it) }
-                ?: category?.label
-                ?: txt(if (parsed.isIncome) R.string.gelir else R.string.harcama),
+            title = parsed.title,
             category = category,
             subCategoryId = parsed.subCategoryId,
             currencyCode = parsed.currencyCode
@@ -1062,7 +1059,7 @@ fun GoFlowsMainScreen(
         }
 
         val safeItem = item.copy(
-            title = item.title.trim().ifBlank { safeCategory.label },
+            title = item.title.trim(),
             amount = safeAmount,
             originalAmount = null,
             category = safeCategory,
@@ -1098,7 +1095,7 @@ fun GoFlowsMainScreen(
         coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
-                message = txt(R.string.silindi, item.title),
+                message = txt(R.string.silindi, item.displayTitle()),
                 actionLabel = txt(R.string.geri_al),
                 duration = SnackbarDuration.Short
             )
@@ -1145,7 +1142,7 @@ fun GoFlowsMainScreen(
         coroutineScope.launch {
             snackbarHostState.currentSnackbarData?.dismiss()
             snackbarHostState.showSnackbar(
-                message = txt(R.string.bugune_tekrarlandi, item.title),
+                message = txt(R.string.bugune_tekrarlandi, item.displayTitle()),
                 duration = SnackbarDuration.Short
             )
         }
