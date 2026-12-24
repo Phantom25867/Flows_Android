@@ -36,4 +36,12 @@ class AppLanguageTest {
         assertEquals("nl", AppLanguage.speechTag(Locale.forLanguageTag("nl")))
         assertEquals("tr-TR", AppLanguage.speechTag(Locale.forLanguageTag("tr-TR")))
     }
+
+    @Test
+    fun `firebase e-postalari icin dil kodu`() {
+        assertEquals("tr", AppLanguage.authEmailTag(Locale.forLanguageTag("tr-TR")))
+        assertEquals("pt-BR", AppLanguage.authEmailTag(Locale.forLanguageTag("pt-BR")))
+        assertEquals("zh-CN", AppLanguage.authEmailTag(Locale.forLanguageTag("zh-Hans")))
+        assertEquals("zh-TW", AppLanguage.authEmailTag(Locale.forLanguageTag("zh-Hant")))
+    }
 }

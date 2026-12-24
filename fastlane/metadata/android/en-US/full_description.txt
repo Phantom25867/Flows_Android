@@ -22,8 +22,19 @@ Flows makes it easy to see where your money goes and what you can safely spend.
 • Record each transaction in its own currency
 • Totals are converted to your main currency at daily exchange rates
 
+★ ACCOUNTS AND INVESTMENTS
+• Bank accounts, cash and cards in one place, with transfers between them
+• Track gold, stocks, funds and crypto with up-to-date prices
+
+★ FAMILY BUDGET
+• Set up a family and invite members with a code
+• Share expenses and limits with the people you live with
+
 ★ YOUR DATA, YOUR CONTROL
 • Hide balances with one tap
 • Export to CSV (Excel) and back up / restore as JSON
+• Sign in to sync across your devices and the web app at flowsbudget.app
+• Lock the app with your fingerprint or device PIN
+• Back up automatically to your own Google Drive
 
-Available in English, Türkçe, Deutsch, Français, Español, Português, Italiano, Polski, 日本語, 한국어, 简体中文, 繁體中文 and Nederlands.
+Available in English, Deutsch, Français, Español, Português, Italiano, Polski, Türkçe, 日本語, 한국어, 简体中文, 繁體中文 and Nederlands.
