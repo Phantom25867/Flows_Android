@@ -185,12 +185,14 @@ object VoiceExpenseParser {
         Rule(
             "exp_dining_groceries",
             mapOf(
-                "tr" to listOf("market", "manav", "süpermarket", "bakkal", "kasap"), "en" to listOf("grocery", "groceries", "supermarket"),
-                "de" to listOf("supermarkt", "lebensmittel", "wocheneinkauf"), "fr" to listOf("courses", "supermarché", "épicerie"),
-                "es" to listOf("supermercado", "la compra", "mercado"), "pt" to listOf("mercado", "supermercado", "feira"),
-                "it" to listOf("spesa", "supermercato", "alimentari"), "pl" to listOf("zakupy spożywcze", "spożywcze", "spożywczy"),
-                "ja" to listOf("スーパー", "食料品"), "ko" to listOf("마트", "장보기", "슈퍼"), "zh" to listOf("超市", "买菜", "買菜", "菜市场", "菜市場", "便利店", "杂货", "雜貨"),
-                "nl" to listOf("boodschappen", "supermarkt")
+                "tr" to listOf("market", "manav", "süpermarket", "bakkal", "kasap", "fırın", "ekmek", "süt", "sebze", "meyve"),
+                "en" to listOf("grocery", "groceries", "supermarket", "bakery", "bread", "milk"),
+                "de" to listOf("supermarkt", "lebensmittel", "wocheneinkauf", "bäcker", "bäckerei", "brot", "milch"),
+                "fr" to listOf("courses", "supermarché", "épicerie", "boulangerie", "pain"),
+                "es" to listOf("supermercado", "la compra", "mercado", "panadería", "pan"), "pt" to listOf("mercado", "supermercado", "feira", "padaria", "pão"),
+                "it" to listOf("spesa", "supermercato", "alimentari", "panificio", "pane"), "pl" to listOf("zakupy spożywcze", "spożywcze", "spożywczy", "piekarnia", "chleb"),
+                "ja" to listOf("スーパー", "食料品", "パン屋"), "ko" to listOf("마트", "장보기", "슈퍼", "빵집"), "zh" to listOf("超市", "买菜", "買菜", "菜市场", "菜市場", "便利店", "杂货", "雜貨", "面包", "麵包"),
+                "nl" to listOf("boodschappen", "supermarkt", "bakker", "brood")
             ),
             weakKeywords = mapOf(
                 "es" to listOf("compra", "compras"), "de" to listOf("einkauf", "einkaufen"), "pl" to listOf("zakupy", "sklep"),
@@ -204,7 +206,7 @@ object VoiceExpenseParser {
         Rule(
             "exp_dining_cafes",
             mapOf(
-                "tr" to listOf("kahve", "kafe"), "en" to listOf("coffee", "cafe", "café"), "de" to listOf("kaffee", "café"),
+                "tr" to listOf("kahve", "kafe", "çay"), "en" to listOf("coffee", "cafe", "café", "tea"), "de" to listOf("kaffee", "café"),
                 "fr" to listOf("café"), "es" to listOf("café", "cafetería"), "pt" to listOf("café", "cafeteria"),
                 "it" to listOf("caffè", "caffe"), "pl" to listOf("kawa", "kawiarnia"), "ja" to listOf("コーヒー", "カフェ"), "ko" to listOf("커피", "카페"), "zh" to listOf("咖啡", "奶茶"),
                 "nl" to listOf("koffie", "koffietentje")
@@ -214,7 +216,8 @@ object VoiceExpenseParser {
         Rule(
             "exp_dining_restaurants",
             mapOf(
-                "tr" to listOf("restoran", "lokanta", "yemek"), "en" to listOf("restaurant", "dinner", "lunch", "breakfast"),
+                "tr" to listOf("restoran", "lokanta", "yemek", "kahvaltı", "döner", "kebap", "lahmacun", "pide"),
+                "en" to listOf("restaurant", "dinner", "lunch", "breakfast", "pizza", "burger", "kebab"),
                 "de" to listOf("restaurant", "essen", "mittagessen", "abendessen"), "fr" to listOf("restaurant", "dîner", "déjeuner"),
                 "es" to listOf("restaurante", "cena", "comida", "almuerzo"), "pt" to listOf("restaurante", "jantar", "almoço"),
                 "it" to listOf("ristorante", "cena", "pranzo", "pizzeria"), "pl" to listOf("restauracja", "obiad", "kolacja"),
@@ -1027,8 +1030,8 @@ object VoiceExpenseParser {
             words.removeAt(0)
         }
         if (words.isEmpty()) return null
-        if (words.any { fold(it.first) in NOT_A_MERCHANT }) return null
         val name = words.joinToString(" ") { it.first }
+        if (fold(name) in NOT_A_MERCHANT || words.any { fold(it.first) in NOT_A_MERCHANT }) return null
         if (name.length > MAX_MERCHANT_LENGTH || name.none { it.isLetter() }) return null
         // Tek kelimelik genel ad ("Supermarkt", "Restaurant") mağaza adı değildir.
         if (words.size == 1 && isGenericWord(name)) return null

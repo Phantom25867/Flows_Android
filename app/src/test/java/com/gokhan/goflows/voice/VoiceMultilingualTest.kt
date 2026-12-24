@@ -64,6 +64,9 @@ class VoiceMultilingualTest {
         check("kahveye 45 lira verdim", "tr-TR", "45", "exp_dining_cafes", null, "TRY")
         check("12 kahve", "tr-TR", "12", "exp_dining_cafes", null)
         check("kahve 1.250,75 lira", "tr-TR", "1250.75", "exp_dining_cafes", null)
+        check("döner 150 lira", "tr-TR", "150", "exp_dining_restaurants", null)
+        check("ekmek 15 lira", "tr-TR", "15", "exp_dining_groceries", null)
+        check("çay 20 lira", "tr-TR", "20", "exp_dining_cafes", null)
     }
 
     @Test
@@ -90,6 +93,8 @@ class VoiceMultilingualTest {
     fun `ingilizce kisi ve sehir magaza degildir`() {
         check("lunch in Paris 30 euros", "en-US", "30", "exp_dining_restaurants", null, "EUR")
         check("paid 30 dollars at the gas station", "en-US", "30", "exp_transport_fuel_ev_charging", null)
+        check("dinner in New York 80 dollars", "en-US", "80", "exp_dining_restaurants", null)
+        check("got 100 dollars from Dad", "en-US", "100", null, null)
     }
 
     @Test
@@ -109,6 +114,8 @@ class VoiceMultilingualTest {
         check("Essen bei Freunden 20 Euro", "de-DE", "20", "exp_dining_restaurants", null)
         // "einkaufen" genel kelimedir: ayakkabı alışverişi market sayılmaz.
         check("Schuhe einkaufen 80 Euro", "de-DE", "80", "exp_shopping_apparel_footwear", null)
+        check("Pizza 12 Euro", "de-DE", "12", "exp_dining_restaurants", null)
+        check("Brot beim Bäcker 4,20 Euro", "de-DE", "4.20", "exp_dining_groceries", null)
     }
 
     // --- Fransızca ---
@@ -140,6 +147,7 @@ class VoiceMultilingualTest {
         check("gastei 50 reais no Pão de Açúcar", "pt-BR", "50", "exp_dining_groceries", "Pão de Açúcar", "BRL")
         check("almoço no Outback 90 reais", "pt-BR", "90", "exp_dining_restaurants", "Outback")
         check("gasolina no posto 200 reais", "pt-BR", "200", "exp_transport_fuel_ev_charging", null)
+        check("jantar em São Paulo 120 reais", "pt-BR", "120", "exp_dining_restaurants", null)
         // Portekizce "compras" (alışveriş) İspanyolca "compra" (market) sayılmaz.
         check("compras na Renner 150 reais", "pt-BR", "150", null, "Renner")
     }
