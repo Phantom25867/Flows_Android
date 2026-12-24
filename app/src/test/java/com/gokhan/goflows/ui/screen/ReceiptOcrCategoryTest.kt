@@ -371,4 +371,17 @@ class ReceiptOcrCategoryTest {
         assertEquals(LocalDate.of(2026, 11, 12), dateOf("tr-TR", "BİM\n12.11.2026\nTOPLAM *10,00"))
         assertEquals(LocalDate.of(2026, 11, 12), dateOf("en-US", "Target\n11/12/2026\nTotal 10.00"))
     }
+
+    @Test
+    fun `odeme yontemi kelime olarak aranir`() {
+        val us = scan("en-US", "Walmart\nCashier: John\nMilk 3.49\nTOTAL 3.49\nVISA CREDIT 3.49")
+        assertEquals(PaymentMethod.CREDIT_CARD, us.paymentMethod)
+        assertTrue(us.paymentMethodDetected)
+        val trCard = scan("tr-TR", "MİGROS\nSÜT *42,50\nTOPLAM *42,50\nKREDİ KARTI *42,50")
+        assertEquals(PaymentMethod.CREDIT_CARD, trCard.paymentMethod)
+        val deCash = scan("de-DE", "REWE\nMilch 1,19\nSUMME EUR 1,19\nBAR EUR 5,00\nRückgeld 3,81")
+        assertEquals(PaymentMethod.CASH, deCash.paymentMethod)
+        val itBar = scan("it-IT", "Bar Centrale\nCAFFE 1,20\nTOTALE COMPLESSIVO 1,20\nCARTA DI CREDITO 1,20")
+        assertEquals(PaymentMethod.CREDIT_CARD, itBar.paymentMethod)
+    }
 }

@@ -15,7 +15,9 @@ class ReceiptCaptureTest {
         currencyDetected: Boolean = true,
         merchantDetected: Boolean = true,
         paymentMethodDetected: Boolean = true,
-        paymentMethod: PaymentMethod = PaymentMethod.CASH
+        paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        subCategoryId: String? = null,
+        purchaseDate: java.time.LocalDate? = null
     ) = ReceiptScanResult(
         merchantName = merchant,
         currencyCode = currency,
@@ -27,7 +29,9 @@ class ReceiptCaptureTest {
         discountAmount = 0.0,
         validationStatus = ValidationStatus.values().first(),
         suggestedCategory = category,
+        suggestedSubCategoryId = subCategoryId,
         paymentMethod = paymentMethod,
+        purchaseDate = purchaseDate,
         currencyDetected = currencyDetected,
         merchantDetected = merchantDetected,
         paymentMethodDetected = paymentMethodDetected
@@ -72,5 +76,23 @@ class ReceiptCaptureTest {
         val c = receiptCaptureOf(file, null, "5")
         assertNull(c.merchant)
         assertEquals("5", c.totalText)
+    }
+
+    @Test
+    fun subCategoryAndDateAreCarried() {
+        val c = receiptCaptureOf(
+            file,
+            scan(subCategoryId = "exp_dining_groceries", purchaseDate = java.time.LocalDate.of(2026, 12, 20)),
+            null
+        )
+        assertEquals("exp_dining_groceries", c.subCategoryId)
+        assertEquals(java.time.LocalDate.of(2026, 12, 20), c.purchaseDate)
+    }
+
+    @Test
+    fun subCategoryOfAnotherCategoryIsDropped() {
+        // Alt kategori kendi kategorisine ait değilse taşınmaz (yanlış eşleşme düzenleyiciyi bozmasın).
+        assertNull(receiptCaptureOf(file, scan(subCategoryId = "exp_health_pharmacy_medicine"), null).subCategoryId)
+        assertNull(receiptCaptureOf(file, scan(category = TransactionCategory.GENERAL, subCategoryId = "exp_general_uncategorized"), null).subCategoryId)
     }
 }

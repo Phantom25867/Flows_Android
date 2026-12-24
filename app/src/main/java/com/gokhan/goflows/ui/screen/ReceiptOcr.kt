@@ -2105,31 +2105,33 @@ private fun detectPaymentMethod(text: String): PaymentMethod =
     detectPaymentMethodOrNull(text) ?: PaymentMethod.CREDIT_CARD
 
 /** Fişte nakit ya da banka kartı açıkça yazıyorsa onu, yazmıyorsa null döner. */
+/**
+ * Fişte nakit, banka kartı ya da kredi kartı açıkça yazıyorsa onu, yazmıyorsa null döner.
+ * Hepsi kelime olarak aranır: "CASHIER" (kasiyer) ve "CASHBACK" nakit, "SHOPPING" içindeki "PIN" banka kartı sayılmaz.
+ */
 private fun detectPaymentMethodOrNull(text: String): PaymentMethod? {
-    val normalized = normalizeForMatch(text)
     val cash = listOf(
-        "CASH", "NAKİT", "NAKIT", "EFEKTIV", "ESPECIES", "EFECTIVO", "CONTANT", "PEŞİN", "PESIN",
-        "DINHEIRO", "GOTÓWKA", "GOTOWKA"
+        "CASH", "NAKİT", "NAKIT", "EFEKTIV", "ESPECIES", "EFECTIVO", "CONTANT", "CONTANTE", "CONTANTI", "PEŞİN", "PESIN",
+        "DINHEIRO", "GOTÓWKA", "GOTOWKA", "BAR", "BARGELD", "BAR EUR", "KONTANT", "ESPÈCES", "ESPECES", "NUMERAR",
+        "NUMERÁRIO", "HOTOVOST", "KÉSZPÉNZ", "KÄTEINEN", "ΜΕΤΡΗΤΑ", "NAĞD", "現金", "现金", "현금", "お預り", "お預かり"
     )
     val debit = listOf(
-        "DEBIT", "DÉBITO", "BANKA KARTI", "BANK CARD", "EC-KARTE", "CARTE BANCAIRE", "GIROCARD", "DEBETOWA", "BANCOMAT"
+        "DEBIT", "DÉBITO", "DEBITO", "BANKA KARTI", "BANK CARD", "EC-KARTE", "EC KARTE", "CARTE BANCAIRE", "GIROCARD",
+        "KARTA DEBETOWA", "DEBETOWA", "BANCOMAT", "PIN", "BANCONTACT", "DANKORT", "BANKKORT", "PANKKIKORTTI", "MULTIBANCO",
+        "EFTPOS", "NETS", "MAESTRO", "BANKKÁRTYA", "TARJETA DE DÉBITO", "CARTÃO DE DÉBITO", "CARTAO DE DEBITO", "PINPAS",
+        "체크카드", "借记卡", "簽帳"
     )
-
-    // Kısa ya da başka kelimenin içinde geçebilen işaretler ("PIN" ⊂ "SHOPPING") kelime olarak aranır.
-    val cashWords = listOf(
-        "KONTANT", "ESPÈCES", "ESPECES", "NUMERAR", "NUMERÁRIO", "HOTOVOST", "KÉSZPÉNZ", "KÄTEINEN",
-        "ΜΕΤΡΗΤΑ", "NAĞD", "现金", "現金", "현금"
+    val credit = listOf(
+        "KREDİ KARTI", "KREDI KARTI", "CREDIT CARD", "CREDIT", "VISA", "MASTERCARD", "MASTER CARD", "AMEX", "AMERICAN EXPRESS",
+        "KREDITKARTE", "CARTE DE CRÉDIT", "CARTE DE CREDIT", "TARJETA DE CRÉDITO", "TARJETA DE CREDITO", "CARTÃO DE CRÉDITO",
+        "CARTAO DE CREDITO", "CARTA DI CREDITO", "KARTA KREDYTOWA", "CREDITCARD", "クレジット", "신용카드", "신용", "信用卡"
     )
-    val debitWords = listOf(
-        "PIN", "BANCONTACT", "DANKORT", "BANKKORT", "PANKKIKORTTI", "MULTIBANCO", "EFTPOS", "NETS",
-        "MAESTRO", "BANKKÁRTYA", "KARTA DEBETOWA", "TARJETA DE DÉBITO"
-    )
-
+    // "BAR" Almanca nakittir ama Türkçe/İtalyanca mekân adıdır: yalnızca tutar ya da para birimiyle birlikte sayılır.
+    val withoutVenueBar = Regex("""(?i)(?<!\p{L})BAR(?!\s*(?:EUR|CHF|€|[0-9]|GEGEBEN))(?!\p{L})""").replace(text, " ")
     return when {
-        cash.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.CASH
-        containsAnyKeyword(text, cashWords) -> PaymentMethod.CASH
-        debit.any { normalized.contains(normalizeForMatch(it)) } -> PaymentMethod.DEBIT_CARD
-        containsAnyKeyword(text, debitWords) -> PaymentMethod.DEBIT_CARD
+        containsAnyKeyword(withoutVenueBar, cash) -> PaymentMethod.CASH
+        containsAnyKeyword(text, debit) -> PaymentMethod.DEBIT_CARD
+        containsAnyKeyword(text, credit) -> PaymentMethod.CREDIT_CARD
         else -> null
     }
 }
