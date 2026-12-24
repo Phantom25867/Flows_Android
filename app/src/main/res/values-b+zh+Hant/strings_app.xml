@@ -852,6 +852,9 @@
     <string name="verify_cikis">使用其他帳戶登入</string>
     <string name="region_setup_title">開始設定應用</string>
     <string name="region_setup_hint">我們推薦了國家/地區、語言和貨幣。點按即可更改，之後也可以在設定中更改。</string>
+    <string name="apple_ile_giris">使用 Apple 登入</string>
+    <string name="apple_giris_basarisiz">Apple 登入失敗，請重試。</string>
+    <string name="hesap_silme_apple">系統會要求你再次使用 Apple 帳號登入以確認。</string>
     <plurals name="sabit_odemeler_vadesinden_gun">
         <item quantity="other">固定付款會在到期前 %1$s 天提醒</item>
     </plurals>

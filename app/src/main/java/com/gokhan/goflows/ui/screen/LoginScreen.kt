@@ -78,6 +78,34 @@ fun LoginScreen(
         }
     }
 
+    // Apple ile giriş: Apple'ın web akışı tarayıcı sekmesinde açılır. Kullanıcı sekmeyi kapatırsa sessiz kalınır,
+    // gerçek hatada mesaj ve günlük kaydı (Google ile aynı).
+    fun signInWithApple() {
+        val activity = context.findActivity() ?: return
+        scope.launch {
+            isLoading = true
+            val signIn = authManager.signInWithApple(activity)
+            isLoading = false
+            signIn
+                .onSuccess { profile ->
+                    val name = profile.displayName.ifBlank { profile.email.substringBefore("@") }
+                    Toast.makeText(context, txt(R.string.basariyla_giris_yapildi), Toast.LENGTH_SHORT).show()
+                    onLoginSuccess(profile.email, name)
+                }
+                .onFailure {
+                    if (!AuthUserManager.isWebSignInCancelled(it)) {
+                        Log.w("LoginScreen", "Apple ile giriş başarısız", it)
+                        val message = if (it is com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+                            AuthUserManager.errorMessage(it)
+                        } else {
+                            txt(R.string.apple_giris_basarisiz)
+                        }
+                        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    }
+                }
+        }
+    }
+
     // Kart ekrandan uzun olabilir (misafir girişi eklendi); kaydırılabilir olsun ki alt kısım kesilmesin.
     Box(
         modifier = Modifier
@@ -384,6 +412,38 @@ fun LoginScreen(
                     }
                 }
 
+                // Apple ile giriş (Apple'ın kurallarına uygun: siyah zemin, beyaz logo ve metin).
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { signInWithApple() },
+                    enabled = !isLoading,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(40.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.Black, contentColor = Color.White)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_apple_logo),
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = txt(R.string.apple_ile_giris),
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+
                 // Misafir girişi: hesap ve internet gerekmez; veriler yalnızca bu cihazda tutulur.
                 Spacer(Modifier.height(12.dp))
                 Text(
@@ -450,4 +510,9 @@ fun AppLogoLarge() {
             contentScale = ContentScale.Fit
         )
     }
+}
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

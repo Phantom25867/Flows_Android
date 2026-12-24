@@ -30,11 +30,12 @@ import com.gokhan.goflows.i18n.txt
 /**
  * Hesabı ve buluttaki bütün veriyi kalıcı olarak silme onayı (uygulama mağazalarının istediği
  * uygulama içi silme). Şifreli hesapta şifre istenir; Google hesabında onaydan sonra Google
- * hesap seçici açılır. [onConfirm] sonucu hata mesajıyla (başarıda null) geri bildirir.
+ * hesap seçici, Apple hesabında Apple'ın giriş sayfası açılır. [onConfirm] sonucu hata mesajıyla (başarıda null) geri bildirir.
  */
 @Composable
 internal fun DeleteAccountDialog(
     usesPassword: Boolean,
+    usesApple: Boolean = false,
     onDismiss: () -> Unit,
     onConfirm: (password: String, onResult: (error: String?) -> Unit) -> Unit
 ) {
@@ -69,7 +70,7 @@ internal fun DeleteAccountDialog(
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else {
-                    Text(txt(R.string.hesap_silme_google), color = GoFlowsColors.textSecondary, fontSize = 13.sp)
+                    Text(txt(if (usesApple) R.string.hesap_silme_apple else R.string.hesap_silme_google), color = GoFlowsColors.textSecondary, fontSize = 13.sp)
                 }
                 error?.let { Text(it, color = GoFlowsColors.red, fontSize = 13.sp) }
             }

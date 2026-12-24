@@ -350,6 +350,7 @@ fun SettingsScreen(
     guestMode: Boolean = false,
     /** Hesap şifreyle mi açıldı (silme onayında şifre istenir) yoksa yalnızca Google ile mi. */
     accountUsesPassword: Boolean = true,
+    accountUsesApple: Boolean = false,
     /** Hesabı ve buluttaki bütün veriyi siler; sonuç hata mesajıyla (başarıda null) döner. */
     onDeleteAccount: ((password: String, onResult: (String?) -> Unit) -> Unit)? = null,
     /** Firebase kullanıcısının kendi tercihleri (Drive bağlantısı burada tutulur). */
@@ -2192,6 +2193,7 @@ fun SettingsScreen(
     if (showDeleteAccount && onDeleteAccount != null) {
         DeleteAccountDialog(
             usesPassword = accountUsesPassword,
+            usesApple = accountUsesApple,
             onDismiss = { showDeleteAccount = false },
             onConfirm = onDeleteAccount
         )

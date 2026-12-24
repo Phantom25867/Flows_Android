@@ -666,8 +666,22 @@ fun GoFlowsMainScreen(
     }
 
     val accountUsesPassword = remember(userId) { "password" in accountAuth.currentProviders() }
+    // Şifre ya da Google yoksa ve Apple ile açılmışsa yeniden doğrulama Apple ile yapılır.
+    val accountUsesApple = remember(userId) {
+        accountAuth.currentProviders().let { "apple.com" in it && "password" !in it && "google.com" !in it }
+    }
     val deleteAccount: (String, (String?) -> Unit) -> Unit = { password, onResult ->
-        if (accountUsesPassword) {
+        // Bağlam dil sarmalayıcısı (ContextWrapper) olabilir; asıl Activity'ye inilir.
+        var base: android.content.Context? = context
+        while (base is android.content.ContextWrapper && base !is Activity) base = base.baseContext
+        val activity = base as? Activity
+        if (accountUsesApple && activity != null) {
+            coroutineScope.launch {
+                accountAuth.reauthenticateWithApple(activity)
+                    .onSuccess { finishAccountDeletion(onResult) }
+                    .onFailure { onResult(if (AuthUserManager.isWebSignInCancelled(it)) null else txt(R.string.apple_giris_basarisiz)) }
+            }
+        } else if (accountUsesPassword) {
             coroutineScope.launch {
                 accountAuth.reauthenticateWithPassword(password)
                     .onSuccess { finishAccountDeletion(onResult) }
@@ -1829,6 +1843,7 @@ fun GoFlowsMainScreen(
                 },
                 onLogout = onLogout,
                 accountUsesPassword = accountUsesPassword,
+                accountUsesApple = accountUsesApple,
                 onDeleteAccount = deleteAccount,
                 onOpenFamily = { showFamily = true },
                 onOpenAccounts = { showSettings = false; returnToSettings = true; showAccounts = true },
