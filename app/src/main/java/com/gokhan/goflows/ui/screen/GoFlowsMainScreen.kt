@@ -1047,7 +1047,8 @@ fun GoFlowsMainScreen(
         if (ids.isEmpty()) return
         coroutineScope.launch { settingsPrefs.addDismissedAutoRecords(ids) }
         // Diğer cihazlar da bilsin: yoksa onlar aynı günü yeniden üretip buluta geri yazar.
-        transactionViewModel.cloud.pushAutoRecordDismissals(ids)
+        // Misafirin verisi buluta gitmez (hesabı da yoktur).
+        if (!isGuest) transactionViewModel.cloud.pushAutoRecordDismissals(ids)
     }
 
     fun deleteTransactionWithUndo(item: TransactionItem) {
