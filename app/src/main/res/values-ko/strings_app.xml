@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">잘 듣지 못했어요. 다시 시도해 주세요.</string>
     <string name="voice_error_network">음성 입력에는 인터넷 연결이 필요해요.</string>
     <string name="voice_error_generic">지금은 음성 인식을 사용할 수 없어요. 잠시 후 다시 시도해 주세요.</string>
+    <string name="voice_error_language">이 기기에서는 이 언어의 음성 인식을 사용할 수 없어요. Google 앱에서 언어를 다운로드한 후 다시 시도해 주세요.</string>
+    <string name="voice_error_microphone">지금은 마이크를 사용할 수 없어요. 다른 앱이 사용 중일 수 있어요.</string>
     <string name="voice_permission_needed">음성 입력에는 마이크 권한이 필요해요.</string>
     <string name="voice_open_settings">설정 열기</string>
     <string name="gorunum">화면 스타일</string>

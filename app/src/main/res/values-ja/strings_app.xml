@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">聞き取れませんでした。もう一度お試しください。</string>
     <string name="voice_error_network">音声入力にはインターネット接続が必要です。</string>
     <string name="voice_error_generic">現在、音声認識を利用できません。しばらくしてからもう一度お試しください。</string>
+    <string name="voice_error_language">この端末ではこの言語の音声認識を利用できません。Google アプリで言語をダウンロードしてから、もう一度お試しください。</string>
+    <string name="voice_error_microphone">現在マイクを使用できません。別のアプリが使用している可能性があります。</string>
     <string name="voice_permission_needed">音声入力にはマイクの許可が必要です。</string>
     <string name="voice_open_settings">設定を開く</string>
     <string name="gorunum">外観</string>

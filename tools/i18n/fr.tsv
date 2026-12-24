@@ -628,6 +628,8 @@ voice_finish	Terminer
 voice_error_no_match	Je n'ai pas compris. Voulez-vous réessayer ?
 voice_error_network	La saisie vocale nécessite une connexion Internet.
 voice_error_generic	La reconnaissance vocale ne fonctionne pas pour le moment. Réessayez dans un instant.
+voice_error_language	La reconnaissance vocale n'est pas disponible pour cette langue sur cet appareil. Téléchargez la langue dans l'application Google, puis réessayez.
+voice_error_microphone	Le micro n'est pas disponible pour le moment. Une autre application l'utilise peut-être.
 voice_permission_needed	La saisie vocale nécessite l'autorisation d'accès au micro.
 voice_open_settings	Ouvrir les paramètres
 gorunum	Apparence

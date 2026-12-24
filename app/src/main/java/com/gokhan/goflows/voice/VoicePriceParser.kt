@@ -41,8 +41,9 @@ fun parseVoicePriceItem(text: String, languageCode: String, mainCurrencyCode: St
     val price = MarketPrices.normalizePrice(amount.amountText.toDoubleOrNull()) ?: return null
     val locale = Locale.forLanguageTag(languageCode)
 
-    // Tutar ve para birimi kelimeleri boşlukla silinir (konumlar korunur).
-    val chars = text.toCharArray()
+    // Tutar ve para birimi kelimeleri boşlukla silinir (konumlar korunur). Aralıklar hazırlanmış metne göredir
+    // (tam genişlikli rakamlar, "1万円" gibi yazımlar çevrilmiş), bu yüzden o metin kullanılır.
+    val chars = amount.text.toCharArray()
     amount.consumed.forEach { range -> for (i in range) if (i in chars.indices) chars[i] = ' ' }
     val blanked = String(chars)
 

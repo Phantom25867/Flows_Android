@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">Não entendi. Quer tentar de novo?</string>
     <string name="voice_error_network">A entrada por voz precisa de conexão com a internet.</string>
     <string name="voice_error_generic">O reconhecimento de voz não está funcionando agora. Tente de novo em instantes.</string>
+    <string name="voice_error_language">O reconhecimento de voz não está disponível para este idioma neste aparelho. Baixe o idioma no app Google e tente de novo.</string>
+    <string name="voice_error_microphone">O microfone não está disponível agora. Outro app pode estar usando.</string>
     <string name="voice_permission_needed">A entrada por voz precisa de permissão para usar o microfone.</string>
     <string name="voice_open_settings">Abrir configurações</string>
     <string name="gorunum">Aparência</string>

@@ -586,6 +586,8 @@
     <string name="voice_error_no_match">Nie udało się rozpoznać mowy. Spróbujesz jeszcze raz?</string>
     <string name="voice_error_network">Wprowadzanie głosowe wymaga połączenia z internetem.</string>
     <string name="voice_error_generic">Rozpoznawanie mowy teraz nie działa. Spróbuj ponownie za chwilę.</string>
+    <string name="voice_error_language">Rozpoznawanie mowy w tym języku jest niedostępne na tym urządzeniu. Pobierz język w aplikacji Google i spróbuj ponownie.</string>
+    <string name="voice_error_microphone">Mikrofon jest teraz niedostępny. Może używa go inna aplikacja.</string>
     <string name="voice_permission_needed">Wprowadzanie głosowe wymaga uprawnienia do mikrofonu.</string>
     <string name="voice_open_settings">Otwórz ustawienia</string>
     <string name="gorunum">Wygląd</string>

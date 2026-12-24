@@ -628,6 +628,8 @@ voice_finish	Listo
 voice_error_no_match	No te he entendido. ¿Lo intentas de nuevo?
 voice_error_network	La entrada por voz necesita conexión a internet.
 voice_error_generic	El reconocimiento de voz no funciona ahora. Inténtalo de nuevo en un momento.
+voice_error_language	El reconocimiento de voz no está disponible para este idioma en este dispositivo. Descarga el idioma en la app de Google e inténtalo de nuevo.
+voice_error_microphone	El micrófono no está disponible ahora. Puede que otra app lo esté usando.
 voice_permission_needed	La entrada por voz necesita permiso para usar el micrófono.
 voice_open_settings	Abrir ajustes
 gorunum	Apariencia
