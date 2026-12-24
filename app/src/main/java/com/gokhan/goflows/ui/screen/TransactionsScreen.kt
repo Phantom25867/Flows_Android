@@ -71,6 +71,15 @@ fun IslemlerContent(
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val inSelectionMode = selectedIds.isNotEmpty()
 
+    // Arama veya filtre açıkken geri tuşu önce bunları temizler; sonraki basışta ana ekran Genel Bakış'a döner.
+    val hasActiveFilter = searchQuery.isNotBlank() || activeFilter != QuickFilter.ALL || selectedCategory != null || selectedCustomId != null
+    BackHandler(enabled = hasActiveFilter && !inSelectionMode) {
+        searchQuery = ""
+        activeFilter = QuickFilter.ALL
+        selectedCategory = null
+        selectedCustomId = null
+    }
+
     BackHandler(enabled = inSelectionMode) {
         selectedIds = emptySet()
     }
