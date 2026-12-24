@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.LocalDate
 import java.util.Locale
 
 /**
@@ -335,5 +336,39 @@ class ReceiptOcrCategoryTest {
         for (id in RECEIPT_GUESS_SUBCATEGORY_IDS) {
             assertTrue("$id yerleşik alt kategori değil", id in seeded)
         }
+    }
+
+    private val today = LocalDate.of(2026, 12, 24)
+
+    private fun dateOf(languageTag: String, text: String): LocalDate? =
+        ReceiptTextAnalyzer(Locale.forLanguageTag(languageTag)) { today }.analyze(text.trimIndent()).purchaseDate
+
+    @Test
+    fun `alisveris tarihi her dilin yazimiyla okunur`() {
+        assertEquals(LocalDate.of(2026, 12, 22), dateOf("tr-TR", "MİGROS\nTARİH: 22.12.2026 SAAT: 14:22\nTOPLAM *50,00"))
+        assertEquals(LocalDate.of(2026, 12, 20), dateOf("de-DE", "REWE\n20.12.26 18:03\nSUMME EUR 9,99"))
+        assertEquals(LocalDate.of(2026, 12, 5), dateOf("fr-FR", "Carrefour\n05/12/2026 10:15\nTOTAL 12,00"))
+        assertEquals(LocalDate.of(2026, 12, 5), dateOf("es-ES", "MERCADONA\n05/12/2026\nTOTAL 3,00"))
+        assertEquals(LocalDate.of(2026, 12, 5), dateOf("pt-BR", "Drogasil\n05/12/2026 09:00:12\nTOTAL R$ 9,90"))
+        assertEquals(LocalDate.of(2026, 12, 5), dateOf("it-IT", "Conad\n05-12-2026 11:00\nTOTALE COMPLESSIVO 4,00"))
+        assertEquals(LocalDate.of(2026, 12, 5), dateOf("pl-PL", "Biedronka\n2026-12-05\nSUMA PLN 5,00"))
+        assertEquals(LocalDate.of(2026, 12, 5), dateOf("nl-NL", "Albert Heijn\n05-12-2026 12:00\nTOTAAL 3,00"))
+        // ABD: ay başta.
+        assertEquals(LocalDate.of(2026, 12, 5), dateOf("en-US", "Walmart\n12/05/2026 3:41 PM\nTOTAL 9.99"))
+        assertEquals(LocalDate.of(2026, 12, 23), dateOf("ja-JP", "ローソン\n2026年12月23日(水) 12:30\n合計 ¥540"))
+        assertEquals(LocalDate.of(2026, 12, 23), dateOf("ko-KR", "이마트\n2026년 12월 23일 12:30\n합계 11,000원"))
+        assertEquals(LocalDate.of(2026, 12, 23), dateOf("ko-KR", "GS25\n2026.12.23 12:30\n합계 3,000원"))
+        assertEquals(LocalDate.of(2026, 12, 23), dateOf("zh-CN", "盒马\n2026-12-23 12:30:00\n合计 ¥58.00"))
+        assertEquals(LocalDate.of(2026, 12, 23), dateOf("zh-TW", "全聯\n2026/12/23 12:30\n總計 NT$120"))
+    }
+
+    @Test
+    fun `gelecek ve cok eski tarih ile kanun numarasi alisveris tarihi sayilmaz`() {
+        // Son kullanma tarihi gelecekte, kanun numarası tarih değil: tarih bulunmaz.
+        assertNull(dateOf("pt-BR", "Mercado\nLei 12.741/2012\nVALIDADE 05/03/2027\nTOTAL R$ 9,90"))
+        assertNull(dateOf("tr-TR", "BİM\nTARİH: 01.01.2020\nTOPLAM *10,00"))
+        // Gün/ay belirsizse ülkenin sırası, o geçersizse (gelecek) diğeri.
+        assertEquals(LocalDate.of(2026, 11, 12), dateOf("tr-TR", "BİM\n12.11.2026\nTOPLAM *10,00"))
+        assertEquals(LocalDate.of(2026, 11, 12), dateOf("en-US", "Target\n11/12/2026\nTotal 10.00"))
     }
 }

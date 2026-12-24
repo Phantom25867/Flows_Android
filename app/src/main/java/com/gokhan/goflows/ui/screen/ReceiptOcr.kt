@@ -99,6 +99,7 @@ import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.Normalizer
 import java.util.Currency
+import java.time.LocalDate
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
@@ -230,7 +231,9 @@ data class ReceiptScanResult(
     /** false: ödeme yöntemi fişte yazmıyor, [paymentMethod] varsayılandır. */
     val paymentMethodDetected: Boolean = true,
     /** Bilinen market zincirinin kimliği ("bim", "a101"…); ortak fiyat listesinde kullanılır. Bilinmiyorsa null. */
-    val chainId: String? = null
+    val chainId: String? = null,
+    /** Fişteki alışveriş tarihi (son bir yıl içindeyse); okunamazsa null ve kayıt bugünün tarihiyle açılır. */
+    val purchaseDate: LocalDate? = null
 ) {
     /** GoFlows ana ekranının mevcut sözleşmesiyle uyumluluk alanları. */
     val title: String get() = merchantName
@@ -2132,10 +2135,58 @@ private fun detectPaymentMethodOrNull(text: String): PaymentMethod? {
 }
 
 // -----------------------------------------------------------------------------
+// ALIŞVERİŞ TARİHİ
+// -----------------------------------------------------------------------------
+
+// Yıl başta: 2026-12-24, 2026/12/24, 2026.12.24 (ja, zh, ko, ISO) ve 2026年12月24日 / 2026년 12월 24일.
+private val YEAR_FIRST_DATE = Regex("""(?<!\d)(20\d{2})[ ]*[-/.年년][ ]*(\d{1,2})[ ]*[-/.月월][ ]*(\d{1,2})(?!\d)""")
+// Gün/ay başta: 24.12.2026, 24/12/26, 12/24/2026 (ABD), 24-12-2026.
+private val DAY_FIRST_DATE = Regex("""(?<![\d.,/])(\d{1,2})[ ]?([./-])[ ]?(\d{1,2})[ ]?\2[ ]?(20\d{2}|\d{2})(?![\d.,/])""")
+
+/** Ay/gün sırası ay başta olan ülkeler (ABD ve birkaç ülke); diğerlerinde gün başta yazılır. */
+private val MONTH_FIRST_COUNTRIES = setOf("US", "PH", "PR", "GU", "AS", "UM", "VI", "FM", "MH", "PW", "BZ")
+
+private fun safeDate(year: Int, month: Int, day: Int): LocalDate? =
+    if (month in 1..12 && day in 1..31) runCatching { LocalDate.of(year, month, day) }.getOrNull() else null
+
+/**
+ * Fişteki alışveriş tarihini bulur. Geçerli sayılması için [today]'den en çok bir gün sonra ve en çok
+ * 370 gün önce olmalıdır (son kullanma tarihi, kanun numarası gibi tarihler elenir). Gün ile ay
+ * belirsizse (24/12 değil 05/06 gibi) önce ülkenin yazım sırası, o tarih geçersizse diğeri denenir.
+ */
+internal fun extractReceiptDate(text: String, locale: Locale, today: LocalDate): LocalDate? {
+    val earliest = today.minusDays(370)
+    val latest = today.plusDays(1)
+    fun plausible(date: LocalDate?) = date != null && !date.isBefore(earliest) && !date.isAfter(latest)
+    val monthFirst = locale.country.uppercase(Locale.ROOT) in MONTH_FIRST_COUNTRIES
+    val candidates = mutableListOf<Pair<Int, LocalDate>>()
+
+    for (match in YEAR_FIRST_DATE.findAll(text)) {
+        val (y, m, d) = match.destructured
+        safeDate(y.toInt(), m.toInt(), d.toInt())?.takeIf { plausible(it) }?.let { candidates += match.range.first to it }
+    }
+    for (match in DAY_FIRST_DATE.findAll(text)) {
+        val first = match.groupValues[1].toInt()
+        val second = match.groupValues[3].toInt()
+        val rawYear = match.groupValues[4]
+        val year = if (rawYear.length == 2) 2000 + rawYear.toInt() else rawYear.toInt()
+        val dayFirst = safeDate(year, second, first)
+        val monthFirstDate = safeDate(year, first, second)
+        val ordered = if (monthFirst) listOf(monthFirstDate, dayFirst) else listOf(dayFirst, monthFirstDate)
+        ordered.firstOrNull { plausible(it) }?.let { candidates += match.range.first to it }
+    }
+    // Fişin başındaki (ilk geçen) tarih alışveriş tarihidir; alt bilgideki iade son tarihi değil.
+    return candidates.minByOrNull { it.first }?.second
+}
+
+// -----------------------------------------------------------------------------
 // SAF METİN AYRIŞTIRICI
 // -----------------------------------------------------------------------------
 
-class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
+class ReceiptTextAnalyzer(
+    private val locale: Locale = Locale.getDefault(),
+    private val today: () -> LocalDate = { LocalDate.now() }
+) {
 
     fun analyze(rawText: String): ReceiptScanResult = analyze(rawTextToLines(rawText))
 
@@ -2206,6 +2257,7 @@ class ReceiptTextAnalyzer(private val locale: Locale = Locale.getDefault()) {
             currencyDetected = currency.detected,
             merchantDetected = detectedMerchant != null,
             paymentMethodDetected = paymentMethodDetected,
+            purchaseDate = extractReceiptDate(rawText, locale, today()),
             chainId = merchantMatch?.known?.chainId
                 ?.takeUnless { it in TURKISH_CHAIN_IDS && currency.detected && currency.code != "TRY" }
         )
@@ -2564,6 +2616,8 @@ data class ReceiptCapture(
     val category: TransactionCategory? = null,
     /** Fişten tahmin edilen yerleşik alt kategori; [category] ile birlikte gelir, yoksa null. */
     val subCategoryId: String? = null,
+    /** Fişteki alışveriş tarihi; okunamazsa null (kayıt bugünle açılır). */
+    val purchaseDate: LocalDate? = null,
     val paymentMethod: PaymentMethod? = null,
     /** Ham tarama sonucu (ortak fiyat paylaşımı ve tarama hakkı için); OCR başarısızsa null. */
     val scan: ReceiptScanResult? = null
@@ -2586,6 +2640,7 @@ internal fun receiptCaptureOf(file: File, scan: ReceiptScanResult?, totalText: S
             scan.suggestedCategory != TransactionCategory.GENERAL && it.startsWith(scan.suggestedCategory.id + "_")
         },
         paymentMethod = scan.paymentMethod.takeIf { scan.paymentMethodDetected },
+        purchaseDate = scan.purchaseDate,
         scan = scan
     )
 }

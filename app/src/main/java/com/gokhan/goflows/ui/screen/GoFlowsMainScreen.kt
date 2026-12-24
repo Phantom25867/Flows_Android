@@ -687,6 +687,8 @@ fun GoFlowsMainScreen(
     var voicePresetSubCategoryId by remember { mutableStateOf<String?>(null) }
     // Sesli girişte söylenen para birimi (ör. "50 pounds" → GBP); söylenmediyse null ve ana para birimi kullanılır.
     var voicePresetCurrencyCode by remember { mutableStateOf<String?>(null) }
+    // Fişten okunan alışveriş tarihi (yeni kayıt bu tarihle açılır); yoksa null ve kayıt şimdiki zamanla açılır.
+    var receiptPresetTimestamp by remember { mutableStateOf<Long?>(null) }
     var isProcessingGallery by remember { mutableStateOf(false) }
 
     var showReceiptScanner by remember { mutableStateOf(false) }
@@ -712,7 +714,8 @@ fun GoFlowsMainScreen(
         category: TransactionCategory? = null,
         subCategoryId: String? = null,
         currencyCode: String? = null,
-        paymentMethod: PaymentMethod? = null
+        paymentMethod: PaymentMethod? = null,
+        timestampMillis: Long? = null
     ) {
         scannedPhotoPath = photoPath
         scannedTotalText = totalText
@@ -720,6 +723,7 @@ fun GoFlowsMainScreen(
         voicePresetCategory = category
         voicePresetSubCategoryId = subCategoryId
         voicePresetCurrencyCode = currencyCode
+        receiptPresetTimestamp = timestampMillis
         presetPaymentMethod = paymentMethod
         pendingVoicePrice = null
         showAiInputHub = false
@@ -799,6 +803,10 @@ fun GoFlowsMainScreen(
             category = capture.category,
             subCategoryId = subCategoryId,
             currencyCode = capture.currencyCode,
+            // Bugünden önceki bir fişse kayıt fişin gününde, şimdiki saatle açılır.
+            timestampMillis = capture.purchaseDate?.takeIf { it.isBefore(java.time.LocalDate.now()) }?.let { date ->
+                date.atTime(java.time.LocalTime.now()).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+            },
             paymentMethod = capture.paymentMethod
         )
     }
@@ -1389,6 +1397,7 @@ fun GoFlowsMainScreen(
                             scannedTotalText = scannedTotalText,
                             initialTitle = voicePrefillTitle,
                             presetCurrencyCode = voicePresetCurrencyCode,
+                            presetTimestampMillis = receiptPresetTimestamp,
                             presetPaymentMethod = presetPaymentMethod,
                             // Yeni kayıtta tür, açıldığı yerden gelir (Gider Ekle / Gelir Ekle / uzun basma);
                             // üstteki Gelir/Gider seçici yalnızca var olan bir kaydı düzenlerken gösterilir.
@@ -1427,6 +1436,7 @@ fun GoFlowsMainScreen(
                                 voicePresetCategory = null
                                 voicePresetSubCategoryId = null
                                 voicePresetCurrencyCode = null
+                                receiptPresetTimestamp = null
                                 presetPaymentMethod = null
                                 editorFromAiFlow = false
                             },
@@ -1443,6 +1453,7 @@ fun GoFlowsMainScreen(
                                     voicePresetCategory = null
                                     voicePresetSubCategoryId = null
                                     voicePresetCurrencyCode = null
+                                    receiptPresetTimestamp = null
                                     presetPaymentMethod = null
                                     editorFromAiFlow = false
                                 }
@@ -1474,6 +1485,7 @@ fun GoFlowsMainScreen(
                                 voicePresetCategory = null
                                 voicePresetSubCategoryId = null
                                 voicePresetCurrencyCode = null
+                                receiptPresetTimestamp = null
                                 presetPaymentMethod = null
                                 editorFromAiFlow = false
                             }
